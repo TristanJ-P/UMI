@@ -19,7 +19,7 @@ fn expired_grant_is_refused_on_the_next_read() {
     let temp = TempDb::new();
     let mut session = open(&temp);
     session.add("me", SECRET).unwrap();
-    let grant = session.create_grant("Desk", "me", "hour", 1_000).unwrap();
+    let (grant, _token) = session.create_grant("Desk", "me", "hour", 1_000).unwrap();
     let pack = session.read_grant_at(grant.id, "me", 3_600_999).unwrap();
     assert!(pack.contains(SECRET));
     let err = session
@@ -37,8 +37,8 @@ fn revoked_grant_is_refused_on_the_next_read() {
     let temp = TempDb::new();
     let mut session = open(&temp);
     session.add("me", SECRET).unwrap();
-    let first = session.create_grant("Desk", "me", "never", 50).unwrap();
-    let second = session.create_grant("Lamp", "work", "never", 60).unwrap();
+    let (first, _token) = session.create_grant("Desk", "me", "never", 50).unwrap();
+    let (second, _other) = session.create_grant("Lamp", "work", "never", 60).unwrap();
     session.read_grant_at(first.id, "me", 70).unwrap();
     session.revoke_grant(first.id, 80).unwrap();
     let err = session.read_grant_at(first.id, "me", 90).unwrap_err();
@@ -61,7 +61,7 @@ fn work_grant_cannot_read_me() {
     let mut session = open(&temp);
     session.add("me", SECRET).unwrap();
     session.add("work", "Makes paper boats.").unwrap();
-    let grant = session.create_grant("Desk", "work", "never", 10).unwrap();
+    let (grant, _token) = session.create_grant("Desk", "work", "never", 10).unwrap();
     let err = session.read_grant_at(grant.id, "me", 20).unwrap_err();
     assert_eq!(err.detail(), "scope");
     let err = session.read_grant_at(grant.id, "both", 20).unwrap_err();
@@ -84,9 +84,10 @@ fn grant_read_log_omits_memory_text() {
     let temp = TempDb::new();
     let mut session = open(&temp);
     session.add("me", SECRET).unwrap();
-    let grant = session.create_grant("Desk", "both", "day", 5).unwrap();
+    let (grant, token) = session.create_grant("Desk", "both", "day", 5).unwrap();
     assert!(grant.read_only);
     assert_eq!(grant.last_used_unix_ms, None);
+    assert!(!session.snapshot_json().unwrap().contains(&token));
     session.read_grant_at(grant.id, "both", 15).unwrap();
     let page = session.snapshot_json().unwrap();
     let reads = reads_section(&page);

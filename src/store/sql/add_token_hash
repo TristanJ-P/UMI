@@ -1,0 +1,1 @@
+alter table grants add column token_hash text

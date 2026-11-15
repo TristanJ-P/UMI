@@ -12,6 +12,7 @@ use crate::catalog;
 use crate::error::{Error, ErrorKind};
 use crate::pack::{local_stamp_now, render_pack, PackKind, Phrases};
 use crate::store::{Grant, Item, ReadLogEntry, Store, Tag};
+use crate::token::{hash_token, new_token};
 
 const WINDOW_KEYS: &[&str] = &[
     "add_item",
@@ -66,9 +67,13 @@ const WINDOW_KEYS: &[&str] = &[
     "grant_revoke_note",
     "grant_revoked",
     "grant_scope_label",
+    "grant_token_once",
     "grant_turn_on",
     "grant_week",
     "items_heading",
+    "mcp_config",
+    "mcp_listen",
+    "mcp_origin",
     "no_data_dir",
     "no_items",
     "save_item",
@@ -253,7 +258,7 @@ impl Session {
         scope: &str,
         expiry: &str,
         now_unix_ms: i64,
-    ) -> Result<Grant, Error> {
+    ) -> Result<(Grant, String), Error> {
         let expires = match expiry {
             "never" => None,
             "hour" => Some(now_unix_ms.saturating_add(3_600_000)),
@@ -262,13 +267,22 @@ impl Session {
             "month" => Some(now_unix_ms.saturating_add(2_592_000_000)),
             _ => return Err(Error::new(ErrorKind::Query, "bad_expiry")),
         };
-        self.store.create_grant(name, scope, now_unix_ms, expires)
+        let token = new_token()?;
+        let grant =
+            self.store
+                .create_grant(name, scope, now_unix_ms, expires, &hash_token(&token))?;
+        Ok((grant, token))
     }
 
     pub fn create_grant_json(&mut self, name: &str, scope: &str, expiry: &str) -> String {
         let now = now_unix_ms();
-        let result = self.create_grant(name, scope, expiry, now).map(|_| ());
-        self.after_change(result)
+        match self.create_grant(name, scope, expiry, now) {
+            Ok((_, token)) => match self.snapshot_json() {
+                Ok(page) => with_token(&page, &token),
+                Err(err) => error_json(machine_code(&err)),
+            },
+            Err(err) => error_json(machine_code(&err)),
+        }
     }
 
     /// Revoke one grant. The next read is refused.
@@ -320,6 +334,34 @@ impl Session {
         let pack = self.pack(kind)?;
         self.store.record_read(grant_id, kind, now_unix_ms)?;
         Ok(pack)
+    }
+
+    /// Read a pack when the caller presents the grant token.
+    ///
+    /// The plain token is not stored. A missing, wrong, revoked, or expired
+    /// token is refused and is not logged.
+    pub fn list_reads(&self) -> Result<Vec<ReadLogEntry>, Error> {
+        self.store.list_reads()
+    }
+
+    pub fn read_with_token(&mut self, token: &str, kind: &str) -> Result<String, Error> {
+        self.read_with_token_at(token, kind, now_unix_ms())
+    }
+
+    pub fn read_with_token_at(
+        &mut self,
+        token: &str,
+        kind: &str,
+        now_unix_ms: i64,
+    ) -> Result<String, Error> {
+        if token.is_empty() {
+            return Err(Error::new(ErrorKind::Query, "token"));
+        }
+        let grant = self
+            .store
+            .get_grant_by_hash(&hash_token(token))?
+            .ok_or_else(|| Error::new(ErrorKind::Query, "token"))?;
+        self.read_grant_at(grant.id, kind, now_unix_ms)
     }
 
     pub fn read_grant_json(&mut self, grant_id: i64, kind: &str) -> String {
@@ -412,7 +454,7 @@ impl Session {
 fn machine_code(err: &Error) -> &str {
     match err.detail() {
         "revoked" | "expired" | "scope" | "missing_grant" | "bad_scope" | "bad_expiry"
-        | "blank_name" => err.detail(),
+        | "blank_name" | "token" | "origin" => err.detail(),
         _ => err.code(),
     }
 }
@@ -424,6 +466,18 @@ fn scope_allows(scope: &str, pack: &str) -> bool {
         "work" => pack == "work",
         _ => false,
     }
+}
+
+fn with_token(page: &str, token: &str) -> String {
+    let mut out = page.to_string();
+    if out.ends_with('}') {
+        out.pop();
+        out.push(',');
+        push_key(&mut out, "token");
+        push_json_string(&mut out, token);
+        out.push('}');
+    }
+    out
 }
 
 fn error_json(code: &str) -> String {

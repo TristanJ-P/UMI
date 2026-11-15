@@ -160,7 +160,7 @@
     "native_speaker_check": "pending"
   },
   "grant_paste_manual": {
-    "text": "グラントがオンになるまで、パックのコピーと貼り付けは手作業のままです。グラントはパックを代わりに貼り付けません。",
+    "text": "パックのコピーと貼り付けは手作業のままです。グラントはパックを代わりに貼り付けません。",
     "native_speaker_check": "pending"
   },
   "grant_read_both": {
@@ -211,6 +211,10 @@
     "text": "範囲",
     "native_speaker_check": "pending"
   },
+  "grant_token_once": {
+    "text": "このトークンは一度だけ表示されます。別のアプリに貼り付けると、そこでは平文のまま残ります。取り消しても、次の読み取りは拒否されます。",
+    "native_speaker_check": "pending"
+  },
   "grant_turn_on": {
     "text": "グラントをオンにする",
     "native_speaker_check": "pending"
@@ -237,6 +241,18 @@
   },
   "items_heading": {
     "text": "項目",
+    "native_speaker_check": "pending"
+  },
+  "mcp_config": {
+    "text": "次の項目は、自分で別のアプリに貼り付けてください。UMIはそのアプリを編集しません。originは下の値です。tokenは一度だけ表示されたトークンです。packはme、work、またはbothです。",
+    "native_speaker_check": "pending"
+  },
+  "mcp_listen": {
+    "text": "読み取りサーバーは127.0.0.1だけを待ち受けます。すべてのネットワークインターフェースでは待ち受けません。",
+    "native_speaker_check": "pending"
+  },
+  "mcp_origin": {
+    "text": "http://127.0.0.1",
     "native_speaker_check": "pending"
   },
   "local_time": {
