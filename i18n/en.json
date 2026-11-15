@@ -212,6 +212,9 @@
   "pack_name_work": {
     "text": "About my work"
   },
+  "same_file": {
+    "text": "This path is the memory file this window opened. From the window folder, cargo run -- mcp opens this same file when UMI_MEMORY_FILE is the same, or when it is unset for both. On Windows, unset uses the local app data folder. Create a grant, copy the token, call read_pack, then revoke. The next tool call is refused."
+  },
   "save_item": {
     "text": "Save"
   },

@@ -13,7 +13,7 @@ use std::path::PathBuf;
 use std::sync::Mutex;
 
 use tauri::Manager;
-use umi::{catalog_text, memory_file, Session};
+use umi::{absolute_memory_path, catalog_text, memory_file, Session};
 
 const EN: &str = include_str!("../../i18n/en.json");
 const JA: &str = include_str!("../../i18n/ja.json");
@@ -124,11 +124,19 @@ fn open_session() -> Result<Session, String> {
 }
 
 fn memory_path() -> Result<PathBuf, String> {
-    if let Some(path) = std::env::var_os("UMI_MEMORY_FILE") {
+    let path = if let Some(path) = std::env::var_os("UMI_MEMORY_FILE") {
         if !path.is_empty() {
-            return Ok(PathBuf::from(path));
+            PathBuf::from(path)
+        } else {
+            default_memory_path()?
         }
-    }
+    } else {
+        default_memory_path()?
+    };
+    absolute_memory_path(&path).map_err(|err| err.code().to_string())
+}
+
+fn default_memory_path() -> Result<PathBuf, String> {
     let Some(base) = std::env::var_os("LOCALAPPDATA") else {
         return Err("no_data_dir".to_string());
     };
