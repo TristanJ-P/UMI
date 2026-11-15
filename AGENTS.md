@@ -42,7 +42,7 @@ Secrets never go in git or in chat. `.env` stays out of git. No Docker. Windows 
 - How we work: `.cursor/rules/how-we-work.mdc`
 - Dated log: `docs/PROJECT_LOG.md`
 - What the build really checks: `docs/CHECKS.md`
-- Milestone 1 spec: `docs/specs/M1.md`
+- Milestone 1 spec: `docs/specs/M1.md` (Tristan locked a Tauri desktop app, Windows first. Encrypting the file stays after milestone 1.)
 - The only network module: `src/network`
 - Approved outbound addresses: `src/network/allowlist.txt` (none yet)
 - User-facing strings: `i18n/en.json` and `i18n/ja.json`
