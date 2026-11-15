@@ -76,6 +76,7 @@ const WINDOW_KEYS: &[&str] = &[
     "mcp_origin",
     "no_data_dir",
     "no_items",
+    "same_file",
     "save_item",
     "saved_to",
     "tag_label",
@@ -504,6 +505,14 @@ pub fn catalog_text(json: &str, key: &str) -> Result<String, Error> {
 /// On Windows the caller passes the local app data folder.
 /// The folder name is the product name. The source scan treats an uppercase
 /// string as user-facing copy, so that name is built from letters here.
+/// The path the window opened, as an absolute path.
+///
+/// The file does not have to exist yet. A relative path is joined to the
+/// current folder so the window and the headless command show the same file.
+pub fn absolute_memory_path(path: &Path) -> Result<PathBuf, Error> {
+    std::path::absolute(path).map_err(|err| Error::new(ErrorKind::Io, err.to_string()))
+}
+
 pub fn memory_file(local_data_dir: &Path) -> PathBuf {
     let mut folder = String::new();
     folder.push('U');

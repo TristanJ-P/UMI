@@ -283,6 +283,10 @@
     "text": "仕事について",
     "native_speaker_check": "pending"
   },
+  "same_file": {
+    "text": "このパスは、このウィンドウが開いたメモリファイルです。windowフォルダで、UMI_MEMORY_FILEが同じか、両方とも未設定なら、cargo run -- mcpは同じファイルを開きます。Windowsで未設定のときは、ローカルアプリデータのフォルダを使います。グラントを作り、トークンをコピーし、read_packを呼び出し、それから取り消してください。次のツール呼び出しは拒否されます。",
+    "native_speaker_check": "pending"
+  },
   "save_item": {
     "text": "保存",
     "native_speaker_check": "pending"

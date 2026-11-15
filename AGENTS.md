@@ -58,4 +58,4 @@ cargo fetch --locked
 ./scripts/test-offline.sh
 ```
 
-The memory store, the three packs, a desktop window, a local grant, and a headless MCP read path are in this repo. The window calls the library. A tool read still needs a live grant. CI does not run MCP Inspector, so that check stays a placeholder. Do not claim the app works on Windows until someone has run it there. Linux CI does not open the window. Japanese strings are pending a native-speaker check.
+The memory store, the three packs, a desktop window, a local grant, and a headless MCP read path are in this repo. The window calls the library and shows the memory file it opened. A tool read still needs a live grant. CI does not run MCP Inspector, so that check stays a placeholder. Do not claim the app works on Windows until someone has run it there. Linux CI does not open the window. Japanese strings are pending a native-speaker check.

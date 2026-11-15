@@ -53,3 +53,7 @@ The same library can read a pack on stdio or on 127.0.0.1 when a live grant toke
 ## 2026-11-15, MCP tool
 
 The headless command speaks MCP on stdio and on 127.0.0.1; a tool read still needs a live grant, the Origin, and the token, revoke refuses the next read, the Inspector check stays a placeholder, Japanese for the new words is pending a native-speaker check, and the file stays ordinary SQLite.
+
+## 2026-11-15, Windows poke notes
+
+The window shows the memory file it opened, cargo run -- mcp uses that same path rule, the Windows icon file is already in the repo, Japanese for the new words is pending a native-speaker check, and this was not run on Windows.

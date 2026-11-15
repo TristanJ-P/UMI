@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use umi::{memory_file, Session};
+use umi::{absolute_memory_path, memory_file, Session};
 
 const WARNING_EN: &str = "Anyone you paste this to can keep it. UMI cannot revoke a pasted pack.";
 
@@ -162,6 +162,77 @@ fn last_id(json: &str) -> i64 {
         rest = &rest[start + digits..];
     }
     last.expect("id")
+}
+
+#[test]
+fn shown_path_is_the_file_the_window_opens() {
+    let temp = TempDb::new();
+    let stored = memory_file(&temp.dir);
+    let opened = absolute_memory_path(&stored).unwrap();
+    assert_eq!(opened, stored);
+    assert_temp_only(&opened);
+    let mut session = open(&temp, &opened);
+    session.add("me", "Likes short answers.").unwrap();
+    let page = session.snapshot_json().unwrap();
+    let shown = page_path(&page);
+    assert_eq!(shown, opened.to_string_lossy());
+    let relative = absolute_memory_path(Path::new("memory.sqlite")).unwrap();
+    assert!(relative.is_absolute());
+    assert!(relative.ends_with("memory.sqlite"));
+    assert!(relative.starts_with(std::env::current_dir().unwrap()));
+
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let shell = fs::read_to_string(root.join("window/src/main.rs")).unwrap();
+    let start = shell.find("fn memory_path").unwrap();
+    let rest = &shell[start..];
+    let default_at = rest.find("fn default_memory_path").unwrap();
+    let after_default = &rest[default_at + 1..];
+    let end = default_at + 1 + after_default.find("\nfn ").unwrap_or(after_default.len());
+    let fun = &rest[..end];
+    assert!(fun.find("UMI_MEMORY_FILE").unwrap() < fun.find("LOCALAPPDATA").unwrap());
+    assert!(fun.contains("absolute_memory_path"));
+    assert!(fun.contains("memory_file"));
+    assert!(shell.contains("fn open_session"));
+    let mcp = shell.find("fn run_mcp").unwrap();
+    let mcp_body = &shell[mcp..];
+    assert!(mcp_body.contains("open_session"));
+    let js = fs::read_to_string(root.join("window/ui/app.js")).unwrap();
+    assert!(js.contains("page.path"));
+    assert!(js.contains("same_file"));
+    let html = fs::read_to_string(root.join("window/ui/index.html")).unwrap();
+    assert!(html.contains("id=\"path\""));
+    assert!(html.contains("id=\"same-file\""));
+
+    let ico = fs::read(root.join("window/icons/icon.ico")).unwrap();
+    assert!(ico.starts_with(&[0, 0, 1, 0]));
+    assert!(ico.len() > 22);
+    let png = fs::read(root.join("window/icons/icon.png")).unwrap();
+    assert!(png.starts_with(&[0x89, b'P', b'N', b'G']));
+    let conf = fs::read_to_string(root.join("window/tauri.conf.json")).unwrap();
+    assert!(conf.contains("icons/icon.ico"));
+    assert!(conf.contains("icons/icon.png"));
+    assert!(conf.contains("\"active\": false"));
+    let build = fs::read_to_string(root.join("window/build.rs")).unwrap();
+    assert!(!build.contains("icon.ico"));
+    let en = fs::read_to_string(root.join("i18n/en.json")).unwrap();
+    assert!(en.contains("This path is the memory file this window opened."));
+    assert!(en.contains("The next tool call is refused."));
+}
+
+fn page_path(page: &str) -> String {
+    let marker = "\"path\":\"";
+    let start = page.find(marker).unwrap() + marker.len();
+    let rest = &page[start..];
+    let end = rest.find('"').unwrap();
+    rest[..end].to_string()
+}
+
+fn open(temp: &TempDb, path: &Path) -> Session {
+    let _ = temp;
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let en = fs::read_to_string(root.join("i18n/en.json")).unwrap();
+    let ja = fs::read_to_string(root.join("i18n/ja.json")).unwrap();
+    Session::open(path, &en, &ja, env!("CARGO_PKG_VERSION")).unwrap()
 }
 
 #[test]

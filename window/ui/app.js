@@ -86,6 +86,7 @@ function paintChrome() {
   const title = text("window_title");
   document.title = title.en;
   pair("file-note", "file_not_encrypted");
+  pair("same-file", "same_file");
   pair("delete-note", "delete_note");
   pair("warning-en", "warning", "en");
   pair("warning-ja", "warning", "ja");
