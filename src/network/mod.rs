@@ -11,7 +11,7 @@ mod loopback;
 mod mcp;
 
 pub use loopback::{answer_http, Loopback};
-pub use mcp::{answer_mcp, ReadInfo};
+pub use mcp::{answer_mcp, McpCall, McpDone, ReadInfo};
 
 #[cfg(test)]
 mod tests {

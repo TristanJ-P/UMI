@@ -8,7 +8,7 @@ use std::net::{Ipv4Addr, SocketAddr, TcpListener, TcpStream};
 use std::time::Duration;
 
 use crate::error::Error;
-use crate::network::mcp::{self, ReadInfo};
+use crate::network::mcp::{self, McpCall, McpDone, ReadInfo};
 
 pub struct Loopback {
     listener: TcpListener,
@@ -39,7 +39,7 @@ impl Loopback {
     /// Accept one connection and answer it.
     pub fn serve_one<F>(&self, info: &ReadInfo<'_>, gate: F) -> std::io::Result<()>
     where
-        F: FnOnce(&str, &str) -> Result<String, Error>,
+        F: FnOnce(McpCall) -> Result<McpDone, Error>,
     {
         let (mut stream, peer) = self.listener.accept()?;
         if peer.ip() != Ipv4Addr::LOCALHOST {
@@ -60,7 +60,7 @@ impl Loopback {
         gate: F,
     ) -> std::io::Result<String>
     where
-        F: FnOnce(&str, &str) -> Result<String, Error>,
+        F: FnOnce(McpCall) -> Result<McpDone, Error>,
     {
         self.listener.set_nonblocking(true)?;
         let addr = self.listener.local_addr()?;
@@ -108,14 +108,14 @@ impl Loopback {
 /// without a second socket.
 pub fn answer_http<F>(text: &str, info: &ReadInfo<'_>, gate: F) -> String
 where
-    F: FnOnce(&str, &str) -> Result<String, Error>,
+    F: FnOnce(McpCall) -> Result<McpDone, Error>,
 {
     http_wrap(decide(text, info, gate))
 }
 
 fn reply<F>(stream: &mut TcpStream, info: &ReadInfo<'_>, gate: F) -> std::io::Result<()>
 where
-    F: FnOnce(&str, &str) -> Result<String, Error>,
+    F: FnOnce(McpCall) -> Result<McpDone, Error>,
 {
     let mut buf = [0u8; 16384];
     let n = stream.read(&mut buf)?;
@@ -128,7 +128,7 @@ where
 
 fn read_reply<F>(stream: &mut TcpStream, info: &ReadInfo<'_>, gate: F) -> std::io::Result<String>
 where
-    F: FnOnce(&str, &str) -> Result<String, Error>,
+    F: FnOnce(McpCall) -> Result<McpDone, Error>,
 {
     let mut buf = [0u8; 16384];
     let n = stream.read(&mut buf)?;
@@ -146,7 +146,7 @@ struct Reply {
 
 fn decide<F>(text: &str, info: &ReadInfo<'_>, gate: F) -> Reply
 where
-    F: FnOnce(&str, &str) -> Result<String, Error>,
+    F: FnOnce(McpCall) -> Result<McpDone, Error>,
 {
     let Some((headers, body)) = split_http(text) else {
         let refused = mcp::refused_message("", "origin");

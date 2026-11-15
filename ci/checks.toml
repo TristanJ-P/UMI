@@ -71,7 +71,7 @@ summary = "A read with no token, or the wrong token, is refused and is not logge
 id = "ai-write-approval"
 status = "real"
 test = "suggestion_is_not_memory_until_approve"
-summary = "A suggestion is not memory until the user approves it. Reject adds nothing. The read tool still cannot write."
+summary = "A suggestion is not memory until the user approves it. An MCP propose lands only in suggestions. MCP cannot approve, reject, or write an item."
 
 [[check]]
 id = "token-hash"

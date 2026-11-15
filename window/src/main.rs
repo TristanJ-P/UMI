@@ -79,6 +79,7 @@ fn run_mcp() -> Result<(), String> {
     let origin = catalog_text(EN, "mcp_origin").map_err(|err| err.code().to_string())?;
     let listen = catalog_text(EN, "mcp_listen").map_err(|err| err.code().to_string())?;
     let description = catalog_text(EN, "mcp_tool").map_err(|err| err.code().to_string())?;
+    let propose = catalog_text(EN, "mcp_propose").map_err(|err| err.code().to_string())?;
     let bound = umi::network::Loopback::bind().map_err(|_| "bind".to_string())?;
     let port = bound.port().map_err(|_| "bind".to_string())?;
     eprintln!("{listen}");
@@ -86,17 +87,26 @@ fn run_mcp() -> Result<(), String> {
     let shared = std::sync::Arc::new(Mutex::new(session));
     let origin_thread = origin.clone();
     let description_thread = description.clone();
+    let propose_thread = propose.clone();
     let shared_thread = std::sync::Arc::clone(&shared);
     std::thread::spawn(move || loop {
         let info = umi::network::ReadInfo {
             origin: &origin_thread,
             description: &description_thread,
+            propose: &propose_thread,
             version: VERSION,
         };
         let shared = std::sync::Arc::clone(&shared_thread);
-        let _ = bound.serve_one(&info, |token, pack| {
+        let _ = bound.serve_one(&info, |call| {
             let mut session = shared.lock().unwrap_or_else(|poison| poison.into_inner());
-            session.read_with_token(token, pack)
+            match call {
+                umi::network::McpCall::Read { token, pack } => session
+                    .read_with_token(&token, &pack)
+                    .map(umi::network::McpDone::Pack),
+                umi::network::McpCall::Propose { token, tag, body } => session
+                    .propose_with_token(&token, &tag, &body)
+                    .map(|()| umi::network::McpDone::Held),
+            }
         });
     });
     let stdin = std::io::stdin();
@@ -109,10 +119,16 @@ fn run_mcp() -> Result<(), String> {
         let info = umi::network::ReadInfo {
             origin: &origin,
             description: &description,
+            propose: &propose,
             version: VERSION,
         };
-        if let Some(answer) = umi::network::answer_mcp(&line, &info, |token, pack| {
-            session.read_with_token(token, pack)
+        if let Some(answer) = umi::network::answer_mcp(&line, &info, |call| match call {
+            umi::network::McpCall::Read { token, pack } => session
+                .read_with_token(&token, &pack)
+                .map(umi::network::McpDone::Pack),
+            umi::network::McpCall::Propose { token, tag, body } => session
+                .propose_with_token(&token, &tag, &body)
+                .map(|()| umi::network::McpDone::Held),
         }) {
             println!("{answer}");
             let _ = std::io::Write::flush(&mut std::io::stdout());

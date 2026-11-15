@@ -210,13 +210,16 @@
     "text": "Items"
   },
   "mcp_config": {
-    "text": "The headless command speaks MCP. Call the tool read_pack yourself. UMI does not edit the other app. origin is the value below. token is the token shown once. pack is me, work, or both."
+    "text": "The headless command speaks MCP. Call the tool read_pack or propose_addition yourself. propose_addition only holds a suggestion. Approve and reject stay in this window. UMI does not edit the other app. origin is the value below. token is the token shown once. pack is me, work, or both. tag is me or work."
   },
   "mcp_listen": {
     "text": "The read server listens on 127.0.0.1 only. It does not listen on every network interface."
   },
   "mcp_origin": {
     "text": "http://127.0.0.1"
+  },
+  "mcp_propose": {
+    "text": "Hold one addition as a suggestion through a live grant. This does not add a memory item. It does not approve or reject."
   },
   "mcp_tool": {
     "text": "Read one pack through a live grant. This does not paste the pack."
@@ -246,7 +249,7 @@
     "text": "An older unencrypted copy is still on disk. UMI could not remove it, so it was not deleted."
   },
   "same_file": {
-    "text": "This path is the memory file this window opened. From the window folder, cargo run -- mcp opens this same file when UMI_MEMORY_FILE is the same, or when it is unset for both. On Windows, unset uses the local app data folder. Create a grant, copy the token, call read_pack, then revoke. The next tool call is refused."
+    "text": "This path is the memory file this window opened. From the window folder, cargo run -- mcp opens this same file when UMI_MEMORY_FILE is the same, or when it is unset for both. On Windows, unset uses the local app data folder. Create a grant, copy the token, call read_pack or propose_addition, then revoke. The next tool call is refused. propose_addition only holds a suggestion. Approve and reject stay in this window."
   },
   "save_item": {
     "text": "Save"
@@ -276,7 +279,7 @@
     "text": "Suggestions"
   },
   "suggest_note": {
-    "text": "An AI suggestion is not a memory item. Nothing is added to memory until you approve it in this window. Reject adds nothing to memory."
+    "text": "An AI suggestion is not a memory item. A proposal from the headless command waits here too. Nothing is added to memory until you approve it in this window. Reject adds nothing to memory. The headless command cannot approve or reject."
   },
   "suggest_pending": {
     "text": "Not in memory yet."
