@@ -1,0 +1,4 @@
+# Approved outbound addresses.
+# One address per line.
+# A line starting with # is a comment.
+# No address is approved. The user has not turned on a network call.

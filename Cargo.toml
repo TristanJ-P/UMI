@@ -1,0 +1,18 @@
+[package]
+name = "umi"
+version = "0.0.0"
+edition = "2021"
+publish = false
+description = "Local memory for one person. The store and the packs are not built yet."
+
+[dependencies]
+
+[dev-dependencies]
+syn = { version = "2", features = ["full", "visit"] }
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+disallowed_methods = "deny"
+disallowed_types = "deny"

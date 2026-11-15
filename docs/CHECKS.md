@@ -1,0 +1,133 @@
+# Checks
+
+Real means the build fails today if the rule is broken. Placeholder means the test does not prove the rule. A placeholder keeps the gap on the list so it cannot disappear quietly. Do not describe a placeholder as done.
+
+The machine-readable list is `ci/checks.toml`. This page is the one to read.
+
+## How to run
+
+```bash
+cargo fetch --locked
+./scripts/test-offline.sh
+```
+
+`cargo fetch` downloads crates that are already locked. The tests themselves run with the network blocked. Plain `cargo test` is not enough.
+
+Formatting (`cargo fmt`) also runs in CI. That keeps Rust layout stable. It is not one of the safety checks below.
+
+## network-outside-module
+
+Status: real
+
+Clippy denies `std::net` socket types and the methods that open them, outside `src/network`. The only `allow` for that lint is in `src/network/mod.rs`. Unsafe code is forbidden in this crate, so our own code cannot call a raw system socket either. A scan also rejects known network crates in `Cargo.toml`, and known network paths in product code outside that module.
+
+`#[cfg(test)]` code is skipped by the source scan so test text is not treated as product copy. Clippy still lints those tests. The network module's own test is the one place a socket is allowed, and that socket is the offline probe.
+
+## approved-addresses
+
+Status: real
+
+`src/network/allowlist.txt` has no addresses. The user has not turned on an outbound call. A URL or IP written as a literal fails the build. Inside the network module, a literal would have to be on the list. `0.0.0.0`, `Ipv4Addr::UNSPECIFIED`, and `Ipv4Addr::new(0, 0, 0, 0)` fail even if someone adds them to the list. An address outside the network module fails even if it is on the list.
+
+## tests-network-blocked
+
+Status: real
+
+`scripts/test-offline.sh` opens a listener on 127.0.0.1, proves this computer can reach it, then runs `cargo test` inside a Linux network namespace. The probe in `src/network` must fail with "network unreachable". If the namespace did not work, the probe connects and the build fails. A mere "connection refused" does not pass: that only means nothing was listening. If `unshare` cannot open a namespace, the script stops and does not run the tests on the open network. Setting the probe variables by hand is not the suite. CI runs the script.
+
+This is a Linux network namespace. It is not a Windows firewall test.
+
+## japanese-strings
+
+Status: real
+
+`i18n/en.json` and `i18n/ja.json` are the only home for user-facing copy. Keys must match. Japanese text must be non-empty and carry `native_speaker_check` set to `pending` or `checked`. Both catalogs are empty today, so there is no product copy yet.
+
+The same test rejects a sentence, a capitalised label, or Japanese text written as a Rust string in non-test product code, including strings hidden inside macros. A `#[cfg(test)]` module is skipped here. Clippy still covers it for sockets.
+
+The build can see the native-speaker mark. It cannot tell whether a native speaker really looked. Leave the mark as `pending` unless a native speaker checked it, and say who in `docs/PROJECT_LOG.md`.
+
+## secrets-not-in-git
+
+Status: real
+
+`.env` and `.env.*` are gitignored. The tree is scanned for a short list of obvious private-key and token patterns. This is not a full secret review.
+
+## grant-expiry
+
+Status: placeholder
+
+An expired grant must be refused on the next request. No grant code exists yet. This test does not prove that.
+
+## grant-revoke
+
+Status: placeholder
+
+A revoked grant must be refused on the next read. Revoking stops future reads. It cannot make an AI forget what it already read. No grant code exists yet. This test does not prove the refusal.
+
+## scope-no-leak
+
+Status: placeholder
+
+A Work grant must not read Me. No grant code exists yet. This test does not prove that.
+
+## bind-loopback
+
+Status: placeholder
+
+The localhost server must listen on 127.0.0.1 only, never 0.0.0.0. No server exists yet, so nothing here opens a socket and reads its local address. The address scan above does reject an unspecified address written as a literal or as `Ipv4Addr::UNSPECIFIED`. That is not the same as watching a running server.
+
+## origin-check
+
+Status: placeholder
+
+The localhost server must reject a bad Origin header. Origin is the label a browser sends so one site can be told apart from another. No server exists yet. This test does not send a request.
+
+## token-on-every-request
+
+Status: placeholder
+
+The localhost server must refuse a request that has no grant token. No server exists yet. This test does not send a request.
+
+## ai-write-approval
+
+Status: placeholder
+
+An AI must not write memory. It may only suggest an addition, and the user approves or rejects it. No AI write path exists yet. This test does not prove that.
+
+## token-hash
+
+Status: placeholder
+
+Grant tokens must be stored only as hashes. A hash is a one-way fingerprint. The store keeps the fingerprint, not the token. No grant store exists yet.
+
+## read-log
+
+Status: placeholder
+
+A read by a grant goes into a local log the user can see. The log records which grant, which pack, and when. It does not record the memory content. No log exists yet.
+
+## pack-format
+
+Status: placeholder
+
+Pack tests must check the sections, the size count, and a stable format. No pack generator exists yet. A size limit is not set. See `docs/specs/M1.md`.
+
+## mcp-inspector
+
+Status: placeholder
+
+MCP Inspector is the official test client for a local MCP server. MCP (Model Context Protocol) is the way an AI app connects to a local tool. No MCP server exists yet. Inspector has not been run.
+
+## Known gaps
+
+These are real limits of the checks above. They are not extra guarantees.
+
+- An address built by joining strings, or written as a list of numbers such as `[0, 0, 0, 0]`, is not seen by the address scan.
+- A one-word lowercase label with no punctuation is not treated as a user-facing sentence. Put UI copy in the catalogs anyway.
+- Comments are not treated as network calls.
+- A dependency whose name is not on the denylist could still make a network call. `windows-sys` is one of those names, because the same crate can also set the Windows console to UTF-8. Unsafe is forbidden in our crate, which blocks a hand-written socket, not a safe wrapper we have not named.
+- The secret scan looks for a short list of patterns only.
+- The native-speaker field does not prove a person checked the Japanese.
+- Placeholders do not prove grants, scope, Origin, tokens, bind behavior, packs, or MCP.
+- The offline suite uses a Linux network namespace. Windows has not been run.
