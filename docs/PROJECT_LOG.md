@@ -61,3 +61,7 @@ The window shows the memory file it opened, cargo run -- mcp uses that same path
 ## 2026-11-15, Japanese pass
 
 Every Japanese string in the catalog was rewritten in this tip so it says the same thing as the English, and the pending mark was cleared; a separate human native speaker has not signed the file, and the product name and the origin address stay the same characters in both languages because that is what they are.
+
+## 2026-11-15, Chopper FAIL
+
+Chopper failed tip abcd7688e00911f3001a5830b5afd68593c1a707 because the marks said native-checked and no named human had signed; this tip puts every native_speaker_check back to pending, and checked still means a named person looked and is named in this log.
