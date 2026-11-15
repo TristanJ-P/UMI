@@ -244,7 +244,7 @@
     "native_speaker_check": "pending"
   },
   "mcp_config": {
-    "text": "次の項目は、自分で別のアプリに貼り付けてください。UMIはそのアプリを編集しません。originは下の値です。tokenは一度だけ表示されたトークンです。packはme、work、またはbothです。",
+    "text": "ヘッドレスコマンドはMCPを話します。ツールread_packは自分で呼び出してください。UMIは別のアプリを編集しません。originは下の値です。tokenは一度だけ表示されたトークンです。packはme、work、またはbothです。",
     "native_speaker_check": "pending"
   },
   "mcp_listen": {
@@ -253,6 +253,10 @@
   },
   "mcp_origin": {
     "text": "http://127.0.0.1",
+    "native_speaker_check": "pending"
+  },
+  "mcp_tool": {
+    "text": "生きているグラントを通してパックを一つ読みます。これはパックを貼り付けません。",
     "native_speaker_check": "pending"
   },
   "local_time": {

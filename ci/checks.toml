@@ -95,4 +95,4 @@ summary = "The library builds the three packs. Tests check sections, the size co
 id = "mcp-inspector"
 status = "placeholder"
 test = "placeholder_mcp_inspector"
-summary = "A local read path exists. MCP Inspector has not been run, so this placeholder does not prove Inspector."
+summary = "The headless command speaks MCP. This placeholder does not prove Inspector was run. CI does not run Inspector."

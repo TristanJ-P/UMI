@@ -8,8 +8,10 @@
 #![allow(clippy::disallowed_types)]
 
 mod loopback;
+mod mcp;
 
-pub use loopback::{answer_block, answer_http, Loopback};
+pub use loopback::{answer_http, Loopback};
+pub use mcp::{answer_mcp, ReadInfo};
 
 #[cfg(test)]
 mod tests {

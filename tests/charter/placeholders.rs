@@ -12,7 +12,7 @@ fn placeholder_pack_format() {
     assert_placeholder("pack-format");
 }
 
-/// PLACEHOLDER. A local read path exists. This does not prove MCP Inspector was run.
+/// PLACEHOLDER. The headless command speaks MCP. This does not prove Inspector was run.
 #[test]
 fn placeholder_mcp_inspector() {
     assert_placeholder("mcp-inspector");
