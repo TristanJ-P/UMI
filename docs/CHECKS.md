@@ -55,21 +55,21 @@ Status: real
 
 ## grant-expiry
 
-Status: placeholder
+Status: real
 
-An expired grant must be refused on the next request. No grant code exists yet. This test does not prove that.
+An expired grant is refused on the next read. That refused read is not added to the log.
 
 ## grant-revoke
 
-Status: placeholder
+Status: real
 
-A revoked grant must be refused on the next read. Revoking stops future reads. It cannot make an AI forget what it already read. No grant code exists yet. This test does not prove the refusal.
+A revoked grant is refused on the next read. Revoke all does the same for every grant that is still on. Revoking stops future reads. It cannot make an AI forget what it already read. This test proves the refusal. It does not prove what an outside AI remembers.
 
 ## scope-no-leak
 
-Status: placeholder
+Status: real
 
-A Work grant must not read Me. No grant code exists yet. This test does not prove that.
+A Work grant cannot read Me or Both. A Work grant can read Work. The log of that read does not contain the memory text.
 
 ## bind-loopback
 
@@ -99,13 +99,13 @@ An AI must not write memory. It may only suggest an addition, and the user appro
 
 Status: placeholder
 
-Grant tokens must be stored only as hashes. A hash is a one-way fingerprint. The store keeps the fingerprint, not the token. No grant store exists yet.
+Grant tokens must be stored only as hashes. A hash is a one-way fingerprint. This tip has a grant store and no token. This placeholder does not prove a hash.
 
 ## read-log
 
-Status: placeholder
+Status: real
 
-A read by a grant goes into a local log the user can see. The log records which grant, which pack, and when. It does not record the memory content. No log exists yet.
+A read by a grant goes into a local log the user can see. The log records which grant, which pack, and when. It does not record the memory content.
 
 ## pack-format
 
@@ -129,6 +129,6 @@ These are real limits of the checks above. They are not extra guarantees.
 - A dependency whose name is not on the denylist could still make a network call. `windows-sys` is one of those names, because the same crate can also set the Windows console to UTF-8. Unsafe is forbidden in our crate, which blocks a hand-written socket, not a safe wrapper we have not named.
 - The secret scan looks for a short list of patterns only.
 - The native-speaker field does not prove a person checked the Japanese.
-- Placeholders do not prove grants, scope, Origin, tokens, bind behavior, a pack size cap, or MCP. Library tests check the store and the three packs. A size limit is not set.
+- Placeholders do not prove Origin, tokens, bind behavior, a pack size cap, or MCP. Library tests check grant expiry, revoke, scope, and the read log. A size limit is not set. There is no MCP server.
 - The offline suite uses a Linux network namespace. Windows has not been run.
 - Linux CI does not open the desktop window and does not use WebView2. It proves the store and pack calls the window makes, on a temporary file. It does not prove the window draws on Windows.

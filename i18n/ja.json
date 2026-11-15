@@ -43,12 +43,20 @@
     "text": "書き出しファイルを書き込めませんでした。",
     "native_speaker_check": "pending"
   },
+  "could_not_grant": {
+    "text": "グラントを保存できませんでした。",
+    "native_speaker_check": "pending"
+  },
   "could_not_open": {
     "text": "ファイルを開けませんでした。",
     "native_speaker_check": "pending"
   },
   "could_not_pack": {
     "text": "パックを作れませんでした。",
+    "native_speaker_check": "pending"
+  },
+  "could_not_revoke": {
+    "text": "グラントを取り消せませんでした。",
     "native_speaker_check": "pending"
   },
   "could_not_save": {
@@ -101,6 +109,114 @@
   },
   "file_not_encrypted": {
     "text": "このファイルは普通のSQLiteです。SQLiteは、一つのファイルに入った小さなデータベースです。暗号化されていません。このユーザーアカウントを読める人は、このファイルも読めます。",
+    "native_speaker_check": "pending"
+  },
+  "grant_day": {
+    "text": "1日",
+    "native_speaker_check": "pending"
+  },
+  "grant_expired": {
+    "text": "期限切れ",
+    "native_speaker_check": "pending"
+  },
+  "grant_expiry_label": {
+    "text": "期限",
+    "native_speaker_check": "pending"
+  },
+  "grant_heading": {
+    "text": "グラント",
+    "native_speaker_check": "pending"
+  },
+  "grant_hour": {
+    "text": "1時間",
+    "native_speaker_check": "pending"
+  },
+  "grant_last_used": {
+    "text": "最後に使った時刻",
+    "native_speaker_check": "pending"
+  },
+  "grant_log_empty": {
+    "text": "グラントがパックを読んだ記録はまだありません。",
+    "native_speaker_check": "pending"
+  },
+  "grant_log_heading": {
+    "text": "読み取り記録",
+    "native_speaker_check": "pending"
+  },
+  "grant_month": {
+    "text": "30日",
+    "native_speaker_check": "pending"
+  },
+  "grant_name_label": {
+    "text": "名前",
+    "native_speaker_check": "pending"
+  },
+  "grant_never": {
+    "text": "期限なし",
+    "native_speaker_check": "pending"
+  },
+  "grant_never_used": {
+    "text": "まだ使っていません",
+    "native_speaker_check": "pending"
+  },
+  "grant_paste_manual": {
+    "text": "グラントがオンになるまで、パックのコピーと貼り付けは手作業のままです。グラントはパックを代わりに貼り付けません。",
+    "native_speaker_check": "pending"
+  },
+  "grant_read_both": {
+    "text": "両方を読む",
+    "native_speaker_check": "pending"
+  },
+  "grant_read_me": {
+    "text": "自分についてを読む",
+    "native_speaker_check": "pending"
+  },
+  "grant_read_only": {
+    "text": "読み取り専用",
+    "native_speaker_check": "pending"
+  },
+  "grant_read_work": {
+    "text": "仕事についてを読む",
+    "native_speaker_check": "pending"
+  },
+  "grant_refused_expired": {
+    "text": "このグラントは期限切れです。次の読み取りは拒否されます。",
+    "native_speaker_check": "pending"
+  },
+  "grant_refused_revoked": {
+    "text": "このグラントは取り消されています。次の読み取りは拒否されます。",
+    "native_speaker_check": "pending"
+  },
+  "grant_refused_scope": {
+    "text": "このグラントはそのパックを読めません。",
+    "native_speaker_check": "pending"
+  },
+  "grant_revoke": {
+    "text": "取り消し",
+    "native_speaker_check": "pending"
+  },
+  "grant_revoke_all": {
+    "text": "すべて取り消し",
+    "native_speaker_check": "pending"
+  },
+  "grant_revoke_note": {
+    "text": "取り消すと、これからの読み取りは止まります。すでに読んだ内容をAIに忘れさせることはできません。",
+    "native_speaker_check": "pending"
+  },
+  "grant_revoked": {
+    "text": "取り消し済み",
+    "native_speaker_check": "pending"
+  },
+  "grant_scope_label": {
+    "text": "範囲",
+    "native_speaker_check": "pending"
+  },
+  "grant_turn_on": {
+    "text": "グラントをオンにする",
+    "native_speaker_check": "pending"
+  },
+  "grant_week": {
+    "text": "7日",
     "native_speaker_check": "pending"
   },
   "header_date": {

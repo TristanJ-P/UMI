@@ -1,0 +1,6 @@
+create table if not exists read_log (
+    id integer primary key,
+    grant_id integer not null,
+    pack text not null check (pack in ('me', 'work', 'both')),
+    read_unix_ms integer not null
+)

@@ -432,7 +432,7 @@ fn source_has_no_home_path_and_no_quiet_ai_write() {
         sql.push_str(&fs::read_to_string(&path).unwrap());
         sql.push('\n');
     }
-    assert_eq!(sql.matches("insert into").count(), 1);
+    assert_eq!(sql.matches("insert into").count(), 3);
     assert_eq!(sql.matches("delete from").count(), 2);
     assert_eq!(sql.matches("update items").count(), 1);
 }

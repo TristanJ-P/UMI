@@ -41,6 +41,26 @@
     </p>
     <p id="saved"></p>
     <pre id="pack"></pre>
+    <h1 id="grant-heading"></h1>
+    <p id="grant-paste"></p>
+    <p id="grant-revoke-note"></p>
+    <p id="grant-read-only"></p>
+    <form id="grant-form">
+      <label id="grant-name-label" for="grant-name"></label>
+      <input id="grant-name" type="text" />
+      <label id="grant-scope-label" for="grant-scope"></label>
+      <select id="grant-scope"></select>
+      <label id="grant-expiry-label" for="grant-expiry"></label>
+      <select id="grant-expiry"></select>
+      <button type="submit" id="grant-turn-on"></button>
+    </form>
+    <div id="grants"></div>
+    <p>
+      <button type="button" id="grant-revoke-all"></button>
+    </p>
+    <h1 id="grant-log-heading"></h1>
+    <p id="grant-log-empty"></p>
+    <div id="grant-log"></div>
     <script src="app.js"></script>
   </body>
 </html>

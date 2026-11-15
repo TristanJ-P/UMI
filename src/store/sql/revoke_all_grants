@@ -1,0 +1,1 @@
+update grants set revoked_unix_ms = ?1 where revoked_unix_ms is null

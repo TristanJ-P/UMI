@@ -32,11 +32,17 @@
   "could_not_export": {
     "text": "The export file could not be written."
   },
+  "could_not_grant": {
+    "text": "The grant could not be saved."
+  },
   "could_not_open": {
     "text": "The file could not be opened."
   },
   "could_not_pack": {
     "text": "The pack could not be made."
+  },
+  "could_not_revoke": {
+    "text": "The grant could not be revoked."
   },
   "could_not_save": {
     "text": "The item could not be saved."
@@ -76,6 +82,87 @@
   },
   "file_not_encrypted": {
     "text": "This file is ordinary SQLite, a small database kept in one file. It is not encrypted. Anyone who can read this user account can read it."
+  },
+  "grant_day": {
+    "text": "1 day"
+  },
+  "grant_expired": {
+    "text": "Expired"
+  },
+  "grant_expiry_label": {
+    "text": "Expiry"
+  },
+  "grant_heading": {
+    "text": "Grants"
+  },
+  "grant_hour": {
+    "text": "1 hour"
+  },
+  "grant_last_used": {
+    "text": "Last used"
+  },
+  "grant_log_empty": {
+    "text": "No grant has read a pack yet."
+  },
+  "grant_log_heading": {
+    "text": "Read log"
+  },
+  "grant_month": {
+    "text": "30 days"
+  },
+  "grant_name_label": {
+    "text": "Name"
+  },
+  "grant_never": {
+    "text": "Never"
+  },
+  "grant_never_used": {
+    "text": "Not used yet"
+  },
+  "grant_paste_manual": {
+    "text": "Copy and paste of packs stay manual until a grant is on. A grant does not paste a pack for you."
+  },
+  "grant_read_both": {
+    "text": "Read Both"
+  },
+  "grant_read_me": {
+    "text": "Read About Me"
+  },
+  "grant_read_only": {
+    "text": "Read only"
+  },
+  "grant_read_work": {
+    "text": "Read About my work"
+  },
+  "grant_refused_expired": {
+    "text": "This grant has expired. The next read is refused."
+  },
+  "grant_refused_revoked": {
+    "text": "This grant is revoked. The next read is refused."
+  },
+  "grant_refused_scope": {
+    "text": "This grant cannot read that pack."
+  },
+  "grant_revoke": {
+    "text": "Revoke"
+  },
+  "grant_revoke_all": {
+    "text": "Revoke all"
+  },
+  "grant_revoke_note": {
+    "text": "Revoking stops future reads. It cannot make an AI forget what it already read."
+  },
+  "grant_revoked": {
+    "text": "Revoked"
+  },
+  "grant_scope_label": {
+    "text": "Scope"
+  },
+  "grant_turn_on": {
+    "text": "Turn on grant"
+  },
+  "grant_week": {
+    "text": "7 days"
   },
   "header_date": {
     "text": "Date"

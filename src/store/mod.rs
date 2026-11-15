@@ -84,6 +84,10 @@ impl Store {
             Connection::open(path).map_err(|err| Error::new(ErrorKind::Open, err.to_string()))?;
         conn.execute(include_str!("sql/create_table"), [])
             .map_err(|err| Error::new(ErrorKind::Query, err.to_string()))?;
+        conn.execute(include_str!("sql/create_grants"), [])
+            .map_err(|err| Error::new(ErrorKind::Query, err.to_string()))?;
+        conn.execute(include_str!("sql/create_read_log"), [])
+            .map_err(|err| Error::new(ErrorKind::Query, err.to_string()))?;
         Ok(Self { conn })
     }
 
@@ -169,6 +173,162 @@ impl Store {
             .map_err(|err| Error::new(ErrorKind::Query, err.to_string()))?;
         Ok(())
     }
+
+    /// Turn on one read-only grant. The caller picks the scope and the expiry time.
+    pub fn create_grant(
+        &self,
+        name: &str,
+        scope: &str,
+        created_unix_ms: i64,
+        expires_unix_ms: Option<i64>,
+    ) -> Result<Grant, Error> {
+        if name.trim().is_empty() || name.chars().any(|ch| ch == '\n' || ch == '\r') {
+            return Err(Error::new(ErrorKind::Query, "blank_name"));
+        }
+        if !matches!(scope, "me" | "work" | "both") {
+            return Err(Error::new(ErrorKind::Query, "bad_scope"));
+        }
+        self.conn
+            .execute(
+                include_str!("sql/insert_grant"),
+                params![name, scope, created_unix_ms, expires_unix_ms],
+            )
+            .map_err(|err| Error::new(ErrorKind::Query, err.to_string()))?;
+        let id = self.conn.last_insert_rowid();
+        self.get_grant(id)?
+            .ok_or_else(|| Error::new(ErrorKind::Query, "missing_grant"))
+    }
+
+    pub fn list_grants(&self) -> Result<Vec<Grant>, Error> {
+        let mut statement = self
+            .conn
+            .prepare(include_str!("sql/list_grants"))
+            .map_err(|err| Error::new(ErrorKind::Query, err.to_string()))?;
+        let rows = statement
+            .query_map([], map_grant)
+            .map_err(|err| Error::new(ErrorKind::Query, err.to_string()))?;
+        let mut grants = Vec::new();
+        for row in rows {
+            grants.push(row.map_err(|err| Error::new(ErrorKind::Query, err.to_string()))?);
+        }
+        Ok(grants)
+    }
+
+    pub fn get_grant(&self, id: i64) -> Result<Option<Grant>, Error> {
+        self.conn
+            .query_row(include_str!("sql/get_grant"), params![id], map_grant)
+            .optional()
+            .map_err(|err| Error::new(ErrorKind::Query, err.to_string()))
+    }
+
+    /// Mark one grant revoked. A later read must refuse it.
+    pub fn revoke_grant(&self, id: i64, revoked_unix_ms: i64) -> Result<(), Error> {
+        let changed = self
+            .conn
+            .execute(
+                include_str!("sql/revoke_grant"),
+                params![revoked_unix_ms, id],
+            )
+            .map_err(|err| Error::new(ErrorKind::Query, err.to_string()))?;
+        if changed == 0 {
+            let exists = self.get_grant(id)?;
+            if exists.is_none() {
+                return Err(Error::new(ErrorKind::Query, "missing_grant"));
+            }
+        }
+        Ok(())
+    }
+
+    /// Mark every grant that is still on as revoked.
+    pub fn revoke_all_grants(&self, revoked_unix_ms: i64) -> Result<(), Error> {
+        self.conn
+            .execute(
+                include_str!("sql/revoke_all_grants"),
+                params![revoked_unix_ms],
+            )
+            .map_err(|err| Error::new(ErrorKind::Query, err.to_string()))?;
+        Ok(())
+    }
+
+    /// Record that a grant read a pack. The row has no memory text.
+    pub fn record_read(&self, grant_id: i64, pack: &str, read_unix_ms: i64) -> Result<(), Error> {
+        self.conn
+            .execute(
+                include_str!("sql/insert_read"),
+                params![grant_id, pack, read_unix_ms],
+            )
+            .map_err(|err| Error::new(ErrorKind::Query, err.to_string()))?;
+        self.conn
+            .execute(
+                include_str!("sql/touch_grant"),
+                params![read_unix_ms, grant_id],
+            )
+            .map_err(|err| Error::new(ErrorKind::Query, err.to_string()))?;
+        Ok(())
+    }
+
+    pub fn list_reads(&self) -> Result<Vec<ReadLogEntry>, Error> {
+        let mut statement = self
+            .conn
+            .prepare(include_str!("sql/list_reads"))
+            .map_err(|err| Error::new(ErrorKind::Query, err.to_string()))?;
+        let rows = statement
+            .query_map([], map_read)
+            .map_err(|err| Error::new(ErrorKind::Query, err.to_string()))?;
+        let mut reads = Vec::new();
+        for row in rows {
+            reads.push(row.map_err(|err| Error::new(ErrorKind::Query, err.to_string()))?);
+        }
+        Ok(reads)
+    }
+}
+
+/// One grant the user turned on. It can only read.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Grant {
+    pub id: i64,
+    pub name: String,
+    pub scope: String,
+    pub read_only: bool,
+    pub created_unix_ms: i64,
+    pub expires_unix_ms: Option<i64>,
+    pub revoked_unix_ms: Option<i64>,
+    pub last_used_unix_ms: Option<i64>,
+}
+
+/// One line in the read log. It names the grant, the pack, and the time.
+/// It does not hold the memory text.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ReadLogEntry {
+    pub id: i64,
+    pub grant_id: i64,
+    pub grant_name: String,
+    pub pack: String,
+    pub read_unix_ms: i64,
+}
+
+fn map_grant(row: &rusqlite::Row<'_>) -> rusqlite::Result<Grant> {
+    let read_only: i64 = row.get(3)?;
+    Ok(Grant {
+        id: row.get(0)?,
+        name: row.get(1)?,
+        scope: row.get(2)?,
+        read_only: read_only == 1,
+        created_unix_ms: row.get(4)?,
+        expires_unix_ms: row.get(5)?,
+        revoked_unix_ms: row.get(6)?,
+        last_used_unix_ms: row.get(7)?,
+    })
+}
+
+fn map_read(row: &rusqlite::Row<'_>) -> rusqlite::Result<ReadLogEntry> {
+    Ok(ReadLogEntry {
+        id: row.get(0)?,
+        grant_id: row.get(1)?,
+        grant_name: row.get(2)?,
+        pack: row.get(3)?,
+        read_unix_ms: row.get(4)?,
+    })
 }
 
 fn map_item(row: &rusqlite::Row<'_>) -> rusqlite::Result<Item> {
