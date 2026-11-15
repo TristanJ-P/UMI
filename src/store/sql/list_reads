@@ -1,0 +1,4 @@
+select read_log.id, read_log.grant_id, grants.name, read_log.pack, read_log.read_unix_ms
+from read_log
+join grants on grants.id = read_log.grant_id
+order by read_log.id asc

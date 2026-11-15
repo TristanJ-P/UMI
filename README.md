@@ -26,5 +26,6 @@ This is not an installer. `cargo run` downloads crates while it builds. That dow
 5. The memory file is `%LOCALAPPDATA%\UMI\memory.sqlite`. The window says the file is ordinary SQLite and is not encrypted. A Japanese user name in that path is kept as the operating system gives it.
 6. Add an item, edit it, delete it, and use Copy and Download for About Me, About my work, and Both. The pack text starts with the paste warning in English and Japanese. If copy fails, the window says so and still shows the text.
 7. Export all writes a text file next to the memory file, with every item in it. Delete all asks once, then removes the rows. The list is empty after that, and the packs say there is nothing in them yet. Delete does not wipe old bytes on disk.
+8. Turn on a grant with a name, a scope, and an expiry. It is read only. Read a pack through that grant, then look at the read log. The log names the grant, the pack, and the time. It does not show the memory text. Revoke stops the next read. Revoke all does that for every grant still on. Copy and paste of packs stay manual. A grant does not paste a pack for you.
 
 To use a different file, set `UMI_MEMORY_FILE` to a full path before `cargo run`. If that variable is unset and the Windows local app data folder is missing, the window does not create a file in the home folder.

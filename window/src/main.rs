@@ -51,6 +51,10 @@ fn main() {
             delete_item,
             delete_all,
             export_all,
+            create_grant,
+            revoke_grant,
+            revoke_all_grants,
+            read_grant,
             make_pack,
             save_pack
         ])
@@ -138,6 +142,47 @@ fn export_all(state: tauri::State<'_, AppState>) -> String {
     let boot = lock(state.inner());
     match &*boot {
         Boot::Ready(session) => session.export_all_json(),
+        Boot::Failed(code) => failed_page(code),
+    }
+}
+
+#[tauri::command]
+fn create_grant(
+    state: tauri::State<'_, AppState>,
+    name: String,
+    scope: String,
+    expiry: String,
+) -> String {
+    let mut boot = lock(state.inner());
+    match &mut *boot {
+        Boot::Ready(session) => session.create_grant_json(&name, &scope, &expiry),
+        Boot::Failed(code) => failed_page(code),
+    }
+}
+
+#[tauri::command]
+fn revoke_grant(state: tauri::State<'_, AppState>, id: i64) -> String {
+    let mut boot = lock(state.inner());
+    match &mut *boot {
+        Boot::Ready(session) => session.revoke_grant_json(id),
+        Boot::Failed(code) => failed_page(code),
+    }
+}
+
+#[tauri::command]
+fn revoke_all_grants(state: tauri::State<'_, AppState>) -> String {
+    let mut boot = lock(state.inner());
+    match &mut *boot {
+        Boot::Ready(session) => session.revoke_all_grants_json(),
+        Boot::Failed(code) => failed_page(code),
+    }
+}
+
+#[tauri::command]
+fn read_grant(state: tauri::State<'_, AppState>, id: i64, kind: String) -> String {
+    let mut boot = lock(state.inner());
+    match &mut *boot {
+        Boot::Ready(session) => session.read_grant_json(id, &kind),
         Boot::Failed(code) => failed_page(code),
     }
 }

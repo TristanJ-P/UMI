@@ -41,3 +41,7 @@ The desktop window is a thin shell that calls the existing store and pack librar
 ## 2026-11-15, export and delete all
 
 The window can export every item to a text file and, after one confirmation, delete every row; delete removes the rows and does not wipe old bytes, Japanese for the new words is pending a native-speaker check, and the file stays ordinary SQLite.
+
+## 2026-11-15, local grant
+
+The window can turn on a read-only local grant, revoke it, revoke all of them, and show a read log of the grant, the pack, and the time; copy and paste of packs stay manual, Japanese for the new words is pending a native-speaker check, and there is still no MCP server.

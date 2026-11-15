@@ -21,4 +21,4 @@ mod store;
 pub use error::{Error, ErrorKind};
 pub use pack::{local_stamp_now, render_pack, LocalStamp, PackKind, Phrases};
 pub use session::{catalog_text, memory_file, Session};
-pub use store::{Item, Store, Tag};
+pub use store::{Grant, Item, ReadLogEntry, Store, Tag};

@@ -10,6 +10,10 @@
     "allow-delete-item",
     "allow-delete-all",
     "allow-export-all",
+    "allow-create-grant",
+    "allow-revoke-grant",
+    "allow-revoke-all-grants",
+    "allow-read-grant",
     "allow-make-pack",
     "allow-save-pack"
   ]

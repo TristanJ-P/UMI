@@ -1,23 +1,5 @@
 use crate::manifest::assert_placeholder;
 
-/// PLACEHOLDER. This does not prove that an expired grant is refused.
-#[test]
-fn placeholder_grant_expiry() {
-    assert_placeholder("grant-expiry");
-}
-
-/// PLACEHOLDER. This does not prove that a revoked grant is refused on the next read.
-#[test]
-fn placeholder_grant_revoke() {
-    assert_placeholder("grant-revoke");
-}
-
-/// PLACEHOLDER. This does not prove that a Work grant cannot read Me.
-#[test]
-fn placeholder_scope_no_leak() {
-    assert_placeholder("scope-no-leak");
-}
-
 /// PLACEHOLDER. This does not prove the server listens only on 127.0.0.1.
 #[test]
 fn placeholder_bind_loopback() {
@@ -46,12 +28,6 @@ fn placeholder_ai_write_approval() {
 #[test]
 fn placeholder_token_hash() {
     assert_placeholder("token-hash");
-}
-
-/// PLACEHOLDER. This does not prove the read log records grant, pack, and time, and not the memory.
-#[test]
-fn placeholder_read_log() {
-    assert_placeholder("read-log");
 }
 
 /// PLACEHOLDER. A size limit is not set, so this does not prove a cap.

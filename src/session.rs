@@ -11,7 +11,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use crate::catalog;
 use crate::error::{Error, ErrorKind};
 use crate::pack::{local_stamp_now, render_pack, PackKind, Phrases};
-use crate::store::{Item, Store, Tag};
+use crate::store::{Grant, Item, ReadLogEntry, Store, Tag};
 
 const WINDOW_KEYS: &[&str] = &[
     "add_item",
@@ -38,7 +38,36 @@ const WINDOW_KEYS: &[&str] = &[
     "edit_item",
     "export_all",
     "export_note",
+    "could_not_grant",
+    "could_not_revoke",
     "file_not_encrypted",
+    "grant_day",
+    "grant_expired",
+    "grant_expiry_label",
+    "grant_heading",
+    "grant_hour",
+    "grant_last_used",
+    "grant_log_empty",
+    "grant_log_heading",
+    "grant_month",
+    "grant_name_label",
+    "grant_never",
+    "grant_never_used",
+    "grant_paste_manual",
+    "grant_read_both",
+    "grant_read_me",
+    "grant_read_only",
+    "grant_read_work",
+    "grant_refused_expired",
+    "grant_refused_revoked",
+    "grant_refused_scope",
+    "grant_revoke",
+    "grant_revoke_all",
+    "grant_revoke_note",
+    "grant_revoked",
+    "grant_scope_label",
+    "grant_turn_on",
+    "grant_week",
     "items_heading",
     "no_data_dir",
     "no_items",
@@ -93,11 +122,13 @@ impl Session {
     /// The JSON says the file is not encrypted. That field is false.
     pub fn snapshot_json(&self) -> Result<String, Error> {
         let items = self.store.list()?;
+        let grants = self.store.list_grants()?;
+        let reads = self.store.list_reads()?;
         Ok(page_json(
             true,
             None,
             Some(&self.db_path),
-            &items,
+            (&items, &grants, &reads),
             &self.en,
             &self.ja,
         ))
@@ -111,7 +142,14 @@ impl Session {
         let ja = catalog::parse_texts(ja_json)?;
         require_window_keys(&en)?;
         require_window_keys(&ja)?;
-        Ok(page_json(false, Some(code), None, &[], &en, &ja))
+        Ok(page_json(
+            false,
+            Some(code),
+            None,
+            (&[], &[], &[]),
+            &en,
+            &ja,
+        ))
     }
 
     /// Add one item. The text is whatever the caller passes.
@@ -154,7 +192,7 @@ impl Session {
                 out.push('}');
                 out
             }
-            Err(err) => error_json(err.code()),
+            Err(err) => error_json(machine_code(&err)),
         }
     }
 
@@ -197,13 +235,107 @@ impl Session {
                 out.push('}');
                 out
             }
-            Err(err) => error_json(err.code()),
+            Err(err) => error_json(machine_code(&err)),
         }
     }
 
     /// Remove every item. The next read is an empty list.
     pub fn delete_all(&mut self) -> Result<(), Error> {
         self.store.delete_all()
+    }
+
+    /// Turn on one read-only grant.
+    ///
+    /// `expiry` is `hour`, `day`, `week`, `month`, or `never`.
+    pub fn create_grant(
+        &mut self,
+        name: &str,
+        scope: &str,
+        expiry: &str,
+        now_unix_ms: i64,
+    ) -> Result<Grant, Error> {
+        let expires = match expiry {
+            "never" => None,
+            "hour" => Some(now_unix_ms.saturating_add(3_600_000)),
+            "day" => Some(now_unix_ms.saturating_add(86_400_000)),
+            "week" => Some(now_unix_ms.saturating_add(604_800_000)),
+            "month" => Some(now_unix_ms.saturating_add(2_592_000_000)),
+            _ => return Err(Error::new(ErrorKind::Query, "bad_expiry")),
+        };
+        self.store.create_grant(name, scope, now_unix_ms, expires)
+    }
+
+    pub fn create_grant_json(&mut self, name: &str, scope: &str, expiry: &str) -> String {
+        let now = now_unix_ms();
+        let result = self.create_grant(name, scope, expiry, now).map(|_| ());
+        self.after_change(result)
+    }
+
+    /// Revoke one grant. The next read is refused.
+    pub fn revoke_grant(&mut self, id: i64, now_unix_ms: i64) -> Result<(), Error> {
+        self.store.revoke_grant(id, now_unix_ms)
+    }
+
+    pub fn revoke_grant_json(&mut self, id: i64) -> String {
+        let result = self.revoke_grant(id, now_unix_ms());
+        self.after_change(result)
+    }
+
+    /// Revoke every grant that is still on.
+    pub fn revoke_all_grants(&mut self, now_unix_ms: i64) -> Result<(), Error> {
+        self.store.revoke_all_grants(now_unix_ms)
+    }
+
+    pub fn revoke_all_grants_json(&mut self) -> String {
+        let result = self.revoke_all_grants(now_unix_ms());
+        self.after_change(result)
+    }
+
+    /// Read one pack through a grant.
+    ///
+    /// A revoked, expired, or out-of-scope grant is refused and is not logged.
+    /// A successful read is logged with the grant, the pack, and the time.
+    /// The log does not store the memory text.
+    pub fn read_grant_at(
+        &mut self,
+        grant_id: i64,
+        kind: &str,
+        now_unix_ms: i64,
+    ) -> Result<String, Error> {
+        let grant = self
+            .store
+            .get_grant(grant_id)?
+            .ok_or_else(|| Error::new(ErrorKind::Query, "missing_grant"))?;
+        if grant.revoked_unix_ms.is_some() {
+            return Err(Error::new(ErrorKind::Query, "revoked"));
+        }
+        if let Some(expires) = grant.expires_unix_ms {
+            if now_unix_ms >= expires {
+                return Err(Error::new(ErrorKind::Query, "expired"));
+            }
+        }
+        if !scope_allows(&grant.scope, kind) {
+            return Err(Error::new(ErrorKind::Query, "scope"));
+        }
+        let pack = self.pack(kind)?;
+        self.store.record_read(grant_id, kind, now_unix_ms)?;
+        Ok(pack)
+    }
+
+    pub fn read_grant_json(&mut self, grant_id: i64, kind: &str) -> String {
+        match self.read_grant_at(grant_id, kind, now_unix_ms()) {
+            Ok(pack) => {
+                let mut out = String::from("{");
+                push_key(&mut out, "ok");
+                out.push_str("true");
+                out.push(',');
+                push_key(&mut out, "pack");
+                push_json_string(&mut out, &pack);
+                out.push('}');
+                out
+            }
+            Err(err) => error_json(machine_code(&err)),
+        }
     }
 
     /// Remove every item, then return the page.
@@ -225,7 +357,7 @@ impl Session {
                 out.push('}');
                 out
             }
-            Err(err) => error_json(err.code()),
+            Err(err) => error_json(machine_code(&err)),
         }
     }
 
@@ -271,9 +403,26 @@ impl Session {
         match result {
             Ok(()) => self
                 .snapshot_json()
-                .unwrap_or_else(|err| error_json(err.code())),
-            Err(err) => error_json(err.code()),
+                .unwrap_or_else(|err| error_json(machine_code(&err))),
+            Err(err) => error_json(machine_code(&err)),
         }
+    }
+}
+
+fn machine_code(err: &Error) -> &str {
+    match err.detail() {
+        "revoked" | "expired" | "scope" | "missing_grant" | "bad_scope" | "bad_expiry"
+        | "blank_name" => err.detail(),
+        _ => err.code(),
+    }
+}
+
+fn scope_allows(scope: &str, pack: &str) -> bool {
+    match scope {
+        "both" => matches!(pack, "me" | "work" | "both"),
+        "me" => pack == "me",
+        "work" => pack == "work",
+        _ => false,
     }
 }
 
@@ -399,10 +548,11 @@ fn page_json(
     ok: bool,
     error: Option<&str>,
     path: Option<&Path>,
-    items: &[Item],
+    lists: (&[Item], &[Grant], &[ReadLogEntry]),
     en: &std::collections::BTreeMap<String, String>,
     ja: &std::collections::BTreeMap<String, String>,
 ) -> String {
+    let (items, grants, reads) = lists;
     let mut out = String::from("{");
     push_key(&mut out, "ok");
     out.push_str(if ok { "true" } else { "false" });
@@ -433,8 +583,85 @@ fn page_json(
     out.push(',');
     push_key(&mut out, "items");
     push_items(&mut out, items);
+    out.push(',');
+    push_key(&mut out, "grants");
+    push_grants(&mut out, grants);
+    out.push(',');
+    push_key(&mut out, "reads");
+    push_reads(&mut out, reads);
     out.push('}');
     out
+}
+
+fn push_grants(out: &mut String, grants: &[Grant]) {
+    out.push('[');
+    for (index, grant) in grants.iter().enumerate() {
+        if index > 0 {
+            out.push(',');
+        }
+        out.push('{');
+        push_key(out, "id");
+        out.push_str(&grant.id.to_string());
+        out.push(',');
+        push_key(out, "name");
+        push_json_string(out, &grant.name);
+        out.push(',');
+        push_key(out, "scope");
+        push_json_string(out, &grant.scope);
+        out.push(',');
+        push_key(out, "read_only");
+        out.push_str(if grant.read_only { "true" } else { "false" });
+        out.push(',');
+        push_key(out, "created_unix_ms");
+        out.push_str(&grant.created_unix_ms.to_string());
+        out.push(',');
+        push_key(out, "expires_unix_ms");
+        match grant.expires_unix_ms {
+            Some(time) => out.push_str(&time.to_string()),
+            None => out.push_str("null"),
+        }
+        out.push(',');
+        push_key(out, "revoked");
+        out.push_str(if grant.revoked_unix_ms.is_some() {
+            "true"
+        } else {
+            "false"
+        });
+        out.push(',');
+        push_key(out, "last_used_unix_ms");
+        match grant.last_used_unix_ms {
+            Some(time) => out.push_str(&time.to_string()),
+            None => out.push_str("null"),
+        }
+        out.push('}');
+    }
+    out.push(']');
+}
+
+fn push_reads(out: &mut String, reads: &[ReadLogEntry]) {
+    out.push('[');
+    for (index, entry) in reads.iter().enumerate() {
+        if index > 0 {
+            out.push(',');
+        }
+        out.push('{');
+        push_key(out, "id");
+        out.push_str(&entry.id.to_string());
+        out.push(',');
+        push_key(out, "grant_id");
+        out.push_str(&entry.grant_id.to_string());
+        out.push(',');
+        push_key(out, "grant_name");
+        push_json_string(out, &entry.grant_name);
+        out.push(',');
+        push_key(out, "pack");
+        push_json_string(out, &entry.pack);
+        out.push(',');
+        push_key(out, "read_unix_ms");
+        out.push_str(&entry.read_unix_ms.to_string());
+        out.push('}');
+    }
+    out.push(']');
 }
 
 fn push_key(out: &mut String, key: &str) {

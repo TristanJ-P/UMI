@@ -33,21 +33,21 @@ summary = ".env is gitignored, and a scan rejects obvious private keys and token
 
 [[check]]
 id = "grant-expiry"
-status = "placeholder"
-test = "placeholder_grant_expiry"
-summary = "An expired grant must be refused on the next request. No grant code exists yet."
+status = "real"
+test = "expired_grant_is_refused_on_the_next_read"
+summary = "An expired grant is refused on the next read. The read is not added to the log."
 
 [[check]]
 id = "grant-revoke"
-status = "placeholder"
-test = "placeholder_grant_revoke"
-summary = "A revoked grant must be refused on the next read. No grant code exists yet."
+status = "real"
+test = "revoked_grant_is_refused_on_the_next_read"
+summary = "A revoked grant is refused on the next read. Revoke all does the same for every grant still on."
 
 [[check]]
 id = "scope-no-leak"
-status = "placeholder"
-test = "placeholder_scope_no_leak"
-summary = "A Work grant must not read Me. No grant code exists yet."
+status = "real"
+test = "work_grant_cannot_read_me"
+summary = "A Work grant cannot read Me or Both. A successful read is logged without the memory text."
 
 [[check]]
 id = "bind-loopback"
@@ -77,13 +77,13 @@ summary = "An AI must not write memory without the user's approval. No AI write 
 id = "token-hash"
 status = "placeholder"
 test = "placeholder_token_hash"
-summary = "Store grant tokens only as hashes. No grant store exists yet."
+summary = "Grant tokens must be stored only as hashes. This tip has no token. The placeholder does not prove a hash."
 
 [[check]]
 id = "read-log"
-status = "placeholder"
-test = "placeholder_read_log"
-summary = "A grant read is logged with the grant, the pack, and the time, never the memory content. No log exists yet."
+status = "real"
+test = "grant_read_log_omits_memory_text"
+summary = "A grant read is logged with the grant, the pack, and the time. The log does not store the memory text."
 
 [[check]]
 id = "pack-format"

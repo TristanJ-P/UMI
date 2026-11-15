@@ -1,0 +1,10 @@
+create table if not exists grants (
+    id integer primary key,
+    name text not null,
+    scope text not null check (scope in ('me', 'work', 'both')),
+    read_only integer not null check (read_only = 1),
+    created_unix_ms integer not null,
+    expires_unix_ms integer,
+    revoked_unix_ms integer,
+    last_used_unix_ms integer
+)

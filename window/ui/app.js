@@ -36,6 +36,8 @@ document.getElementById("cancel").addEventListener("click", () => {
 
 document.getElementById("export-all").addEventListener("click", exportAll);
 document.getElementById("delete-all").addEventListener("click", removeAll);
+document.getElementById("grant-form").addEventListener("submit", createGrant);
+document.getElementById("grant-revoke-all").addEventListener("click", revokeAllGrants);
 
 for (const [id, key, kind, action] of buttons) {
   document.getElementById(id).addEventListener("click", () => {
@@ -76,6 +78,8 @@ function apply(page) {
   clearError();
   document.getElementById("path").textContent = page.path || "";
   paintItems(page.items || []);
+  paintGrants(page.grants || []);
+  paintReads(page.reads || []);
 }
 
 function paintChrome() {
@@ -93,6 +97,17 @@ function paintChrome() {
   paintSave();
   pair("export-all", "export_all");
   pair("delete-all", "delete_all");
+  pair("grant-heading", "grant_heading");
+  pair("grant-paste", "grant_paste_manual");
+  pair("grant-revoke-note", "grant_revoke_note");
+  pair("grant-read-only", "grant_read_only");
+  pair("grant-name-label", "grant_name_label");
+  pair("grant-scope-label", "grant_scope_label");
+  pair("grant-expiry-label", "grant_expiry_label");
+  pair("grant-turn-on", "grant_turn_on");
+  pair("grant-revoke-all", "grant_revoke_all");
+  pair("grant-log-heading", "grant_log_heading");
+  fillGrantSelects();
   for (const [id, key] of buttons) {
     pair(id, key);
   }
@@ -172,6 +187,171 @@ async function removeItem(id) {
   apply(page);
 }
 
+function fillGrantSelects() {
+  fillFixedSelect("grant-scope", [
+    ["me", "tag_me"],
+    ["work", "tag_work"],
+    ["both", "pack_name_both"],
+  ]);
+  fillFixedSelect("grant-expiry", [
+    ["hour", "grant_hour"],
+    ["day", "grant_day"],
+    ["week", "grant_week"],
+    ["month", "grant_month"],
+    ["never", "grant_never"],
+  ]);
+}
+
+function fillFixedSelect(id, pairs) {
+  const select = document.getElementById(id);
+  const current = select.value || pairs[0][0];
+  select.replaceChildren();
+  for (const [value, key] of pairs) {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = line(key);
+    select.append(option);
+  }
+  select.value = current;
+}
+
+function paintGrants(grants) {
+  const list = document.getElementById("grants");
+  list.replaceChildren();
+  for (const grant of grants) {
+    const block = document.createElement("div");
+    block.className = "item";
+    const name = document.createElement("div");
+    name.textContent = grant.name;
+    const scope = document.createElement("div");
+    scope.textContent = line(scopeKey(grant.scope));
+    const access = document.createElement("div");
+    access.textContent = line("grant_read_only");
+    const expiry = document.createElement("div");
+    expiry.textContent = grant.expires_unix_ms === null
+      ? line("grant_never")
+      : line("grant_expiry_label") + "\n" + new Date(grant.expires_unix_ms).toISOString();
+    const used = document.createElement("div");
+    used.textContent = grant.last_used_unix_ms === null
+      ? line("grant_never_used")
+      : line("grant_last_used") + "\n" + new Date(grant.last_used_unix_ms).toISOString();
+    block.append(name, scope, access, expiry, used);
+    if (grant.revoked) {
+      const state = document.createElement("div");
+      state.textContent = line("grant_revoked");
+      block.append(state);
+    } else {
+      if (grant.expires_unix_ms !== null && Date.now() >= grant.expires_unix_ms) {
+        const state = document.createElement("div");
+        state.textContent = line("grant_expired");
+        block.append(state);
+      }
+      for (const kind of readKinds(grant.scope)) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = line(readKey(kind));
+        button.addEventListener("click", () => readGrant(grant.id, kind));
+        block.append(button);
+      }
+      const revoke = document.createElement("button");
+      revoke.type = "button";
+      revoke.textContent = line("grant_revoke");
+      revoke.addEventListener("click", () => revokeGrant(grant.id));
+      block.append(revoke);
+    }
+    list.append(block);
+  }
+}
+
+function paintReads(reads) {
+  const list = document.getElementById("grant-log");
+  const empty = document.getElementById("grant-log-empty");
+  list.replaceChildren();
+  if (reads.length === 0) {
+    pair("grant-log-empty", "grant_log_empty");
+    empty.hidden = false;
+    return;
+  }
+  empty.hidden = true;
+  empty.textContent = "";
+  for (const entry of reads) {
+    const block = document.createElement("div");
+    block.className = "item";
+    const who = document.createElement("div");
+    who.textContent = entry.grant_name;
+    const pack = document.createElement("div");
+    pack.textContent = line(readKey(entry.pack));
+    const when = document.createElement("div");
+    when.textContent = new Date(entry.read_unix_ms).toISOString();
+    block.append(who, pack, when);
+    list.append(block);
+  }
+}
+
+function scopeKey(scope) {
+  if (scope === "work") return "tag_work";
+  if (scope === "both") return "pack_name_both";
+  return "tag_me";
+}
+
+function readKey(kind) {
+  if (kind === "work") return "grant_read_work";
+  if (kind === "both") return "grant_read_both";
+  return "grant_read_me";
+}
+
+function readKinds(scope) {
+  if (scope === "work") return ["work"];
+  if (scope === "both") return ["me", "work", "both"];
+  return ["me"];
+}
+
+async function createGrant(event) {
+  event.preventDefault();
+  const name = document.getElementById("grant-name").value;
+  const scope = document.getElementById("grant-scope").value;
+  const expiry = document.getElementById("grant-expiry").value;
+  const page = await call("create_grant", { name, scope, expiry });
+  if (!page.ok) {
+    showError(page.error, "grant");
+    return;
+  }
+  document.getElementById("grant-name").value = "";
+  apply(page);
+}
+
+async function revokeGrant(id) {
+  const page = await call("revoke_grant", { id });
+  if (!page.ok) {
+    showError(page.error, "revoke");
+    return;
+  }
+  apply(page);
+}
+
+async function revokeAllGrants() {
+  const question = line("grant_revoke_all") + "\n" + line("grant_revoke_note");
+  if (!window.confirm(question)) {
+    return;
+  }
+  const page = await call("revoke_all_grants", {});
+  if (!page.ok) {
+    showError(page.error, "revoke");
+    return;
+  }
+  apply(page);
+}
+
+async function readGrant(id, kind) {
+  const page = await call("read_grant", { id, kind });
+  if (!page.ok) {
+    showError(page.error, "read");
+    return;
+  }
+  document.getElementById("pack").textContent = page.pack;
+  apply(await call("snapshot", {}));
+}
+
 async function exportAll() {
   const page = await call("export_all", {});
   if (!page.ok) {
@@ -239,6 +419,11 @@ function messageKey(code, context) {
   if (code === "no_data_dir" || code === "clipboard_failed") {
     return code;
   }
+  if (code === "revoked") return "grant_refused_revoked";
+  if (code === "expired") return "grant_refused_expired";
+  if (code === "scope") return "grant_refused_scope";
+  if (context === "grant") return "could_not_grant";
+  if (context === "revoke") return "could_not_revoke";
   if (context === "delete_all") {
     return "could_not_delete_all";
   }
