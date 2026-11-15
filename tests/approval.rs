@@ -10,11 +10,12 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use umi::network::ReadInfo;
+use umi::network::{McpCall, McpDone, ReadInfo};
 use umi::Session;
 
 const KEPT: &str = "Likes short answers.";
 const HELD: &str = "Keeps paper cranes.";
+const PROPOSED: &str = "Folds paper frogs.";
 
 #[test]
 fn suggestion_is_not_memory_until_approve() {
@@ -97,15 +98,19 @@ fn suggestion_is_not_memory_until_approve() {
     let info = ReadInfo {
         origin: &origin,
         description,
+        propose: "Holds one proposal.",
         version: "0.0.0",
     };
     let mut called = false;
     let reply = umi::network::answer_mcp(
         "{\"jsonrpc\":\"2.0\",\"id\":9,\"method\":\"tools/call\",\"params\":{\"name\":\"add_memory\",\"arguments\":{\"body\":\"Keeps paper cranes.\"}}}",
         &info,
-        |_, _| {
+        |call| {
             called = true;
-            Ok(String::new())
+            match call {
+                McpCall::Read { .. } => Ok(McpDone::Pack(String::new())),
+                McpCall::Propose { .. } => Ok(McpDone::Held),
+            }
         },
     )
     .unwrap();
@@ -119,17 +124,95 @@ fn suggestion_is_not_memory_until_approve() {
     let listed = umi::network::answer_mcp(
         "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/list\"}",
         &info,
-        |_, _| {
+        |call| {
             called = true;
-            Ok(String::new())
+            match call {
+                McpCall::Read { .. } => Ok(McpDone::Pack(String::new())),
+                McpCall::Propose { .. } => Ok(McpDone::Held),
+            }
         },
     )
     .unwrap();
     assert!(!called);
     assert!(listed.contains("read_pack"));
-    assert!(!listed.contains("suggest"));
+    assert!(listed.contains("propose_addition"));
     assert!(!listed.contains("approve"));
+    assert!(!listed.contains("reject"));
     assert!(!listed.contains(HELD));
+
+    let mut read_called = false;
+    let proposed = umi::network::answer_mcp(
+        &format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":11,\"method\":\"tools/call\",\"params\":{{\"name\":\"propose_addition\",\"arguments\":{{\"origin\":{},\"token\":{},\"tag\":\"work\",\"body\":{},\"approve\":true}}}}}}",
+            json_string(&origin),
+            json_string(&token),
+            json_string(PROPOSED)
+        ),
+        &info,
+        |call| match call {
+            McpCall::Read { .. } => {
+                read_called = true;
+                Ok(McpDone::Pack(KEPT.to_string()))
+            }
+            McpCall::Propose { token, tag, body } => session
+                .propose_with_token_at(&token, &tag, &body, 25)
+                .map(|()| McpDone::Held),
+        },
+    )
+    .unwrap();
+    assert!(!read_called);
+    assert!(proposed.contains("\"text\":\"held\""));
+    assert!(proposed.contains("\"isError\":false"));
+    assert!(!proposed.contains(PROPOSED));
+    assert!(!proposed.contains(KEPT));
+    assert!(!proposed.contains(HELD));
+    let after_propose = session.snapshot_json().unwrap();
+    assert_eq!(json_array(&after_propose, "items"), items_before_write);
+    let pending = json_array(&after_propose, "suggestions");
+    assert!(pending.contains(HELD));
+    assert!(pending.contains(PROPOSED));
+    assert_eq!(pending.matches(PROPOSED).count(), 1);
+    assert!(pending.contains("\"tag\":\"work\""));
+    assert!(!session.pack("work").unwrap().contains(PROPOSED));
+    assert!(!session.pack("both").unwrap().contains(PROPOSED));
+    let export = fs::read_to_string(session.export_all().unwrap()).unwrap();
+    assert!(!export.contains(PROPOSED));
+    assert_eq!(session.list_reads().unwrap().len(), 1);
+    let proposed_id = id_for_body(&pending, PROPOSED);
+
+    for (id, name) in [
+        (12, "approve_suggestion"),
+        (13, "reject_suggestion"),
+        (14, "add_item"),
+        (15, "write_item"),
+    ] {
+        let mut called = false;
+        let name_json = json_string(name);
+        let body_json = json_string(PROPOSED);
+        let blocked = umi::network::answer_mcp(
+            &format!(
+                "{{\"jsonrpc\":\"2.0\",\"id\":{id},\"method\":\"tools/call\",\"params\":{{\"name\":{name_json},\"arguments\":{{\"id\":{proposed_id},\"tag\":\"work\",\"body\":{body_json}}}}}}}"
+            ),
+            &info,
+            |call| {
+                called = true;
+                match call {
+                    McpCall::Read { .. } => Ok(McpDone::Pack(KEPT.to_string())),
+                    McpCall::Propose { .. } => Ok(McpDone::Held),
+                }
+            },
+        )
+        .unwrap();
+        assert!(!called, "{name}");
+        assert!(blocked.contains("\"text\":\"tool\""), "{name}");
+        assert!(blocked.contains("\"isError\":true"), "{name}");
+        assert!(!blocked.contains(PROPOSED), "{name}");
+        assert!(!blocked.contains(KEPT), "{name}");
+    }
+    let still = session.snapshot_json().unwrap();
+    assert_eq!(json_array(&still, "items"), items_before_write);
+    assert!(json_array(&still, "suggestions").contains(PROPOSED));
+    assert!(json_array(&still, "suggestions").contains(HELD));
 
     let approved = session.approve_json(suggestion_id);
     assert!(approved.contains("\"ok\":true"));
@@ -149,12 +232,65 @@ fn suggestion_is_not_memory_until_approve() {
     assert_eq!(json_array(&once, "items").matches(HELD).count(), 1);
     assert!(!json_array(&once, "suggestions").contains(HELD));
 
+    let from_mcp = session.approve_json(proposed_id);
+    assert!(from_mcp.contains("\"ok\":true"));
+    let items = json_array(&from_mcp, "items");
+    assert_eq!(items.matches(PROPOSED).count(), 1);
+    assert!(items.contains("\"tag\":\"work\""));
+    assert!(!json_array(&from_mcp, "suggestions").contains(PROPOSED));
+    assert!(session.pack("work").unwrap().contains(PROPOSED));
+    assert!(!session.pack("me").unwrap().contains(PROPOSED));
+    let export = fs::read_to_string(session.export_all().unwrap()).unwrap();
+    assert!(export.contains(PROPOSED));
+    let second_mcp = session.approve_json(proposed_id);
+    assert!(second_mcp.contains("missing_suggestion"));
+    assert_eq!(
+        json_array(&session.snapshot_json().unwrap(), "items")
+            .matches(PROPOSED)
+            .count(),
+        1
+    );
+
     let pack = session.read_with_token_at(&token, "both", 30).unwrap();
     assert!(pack.contains(HELD));
     assert!(pack.contains(KEPT));
+    assert!(pack.contains(PROPOSED));
     session.revoke_grant(grant.id, 40).unwrap();
     let err = session.read_with_token_at(&token, "both", 50).unwrap_err();
     assert_eq!(err.detail(), "revoked");
+    let mut called = false;
+    let blocked = umi::network::answer_mcp(
+        &format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":16,\"method\":\"tools/call\",\"params\":{{\"name\":\"propose_addition\",\"arguments\":{{\"origin\":{},\"token\":{},\"tag\":\"me\",\"body\":{}}}}}}}",
+            json_string(&origin),
+            json_string(&token),
+            json_string(PROPOSED)
+        ),
+        &info,
+        |call| {
+            called = true;
+            match call {
+                McpCall::Read { token, pack } => session
+                    .read_with_token_at(&token, &pack, 51)
+                    .map(McpDone::Pack),
+                McpCall::Propose { token, tag, body } => session
+                    .propose_with_token_at(&token, &tag, &body, 51)
+                    .map(|()| McpDone::Held),
+            }
+        },
+    )
+    .unwrap();
+    assert!(called);
+    assert!(blocked.contains("\"text\":\"revoked\""));
+    assert!(blocked.contains("\"isError\":true"));
+    assert!(!blocked.contains(PROPOSED));
+    assert_eq!(
+        json_array(&session.snapshot_json().unwrap(), "items")
+            .matches(PROPOSED)
+            .count(),
+        1
+    );
+    assert!(!json_array(&session.snapshot_json().unwrap(), "suggestions").contains(PROPOSED));
     assert_eq!(session.list_reads().unwrap().len(), 2);
     let reads = json_array(&session.snapshot_json().unwrap(), "reads");
     assert!(!reads.contains(HELD));
@@ -195,6 +331,13 @@ fn suggestion_is_not_memory_until_approve() {
     assert!(suggest.contains(".suggest("));
     assert!(!suggest.contains(".add("));
     assert!(!suggest.contains("approve_suggestion"));
+    let propose = region(&session_src, "fn propose_with_token_at(");
+    assert!(propose.contains(".suggest("));
+    assert!(!propose.contains(".add("));
+    assert!(!propose.contains("approve_suggestion"));
+    assert!(!propose.contains("reject_suggestion"));
+    assert!(!propose.contains("insert_item"));
+    assert!(!propose.contains("record_read"));
     let approve = region(&session_src, "fn approve_suggestion(");
     assert!(approve.contains(".approve_suggestion("));
     assert!(!approve.contains(".add("));
@@ -205,18 +348,28 @@ fn suggestion_is_not_memory_until_approve() {
 
     let mcp = fs::read_to_string(root.join("src/network/mcp.rs")).unwrap();
     assert!(mcp.contains("read_pack"));
+    assert!(mcp.contains("propose_addition"));
     assert!(!mcp.contains("suggest"));
     assert!(!mcp.contains("approve"));
+    assert!(!mcp.contains("reject"));
     assert!(!mcp.contains("insert_item"));
+    let call_tool = region(&mcp, "fn call_tool");
+    assert!(call_tool.contains("propose_addition"));
+    assert!(call_tool.contains("read_pack"));
+    assert!(!call_tool.contains("insert_item"));
 
     let shell = fs::read_to_string(root.join("window/src/main.rs")).unwrap();
     assert!(shell.contains("suggest_addition"));
     assert!(shell.contains("approve_suggestion"));
     assert!(shell.contains("reject_suggestion"));
     let run_mcp = region(&shell, "fn run_mcp(");
-    assert!(!run_mcp.contains("suggest"));
-    assert!(!run_mcp.contains("approve_suggestion"));
+    assert!(run_mcp.contains("propose_with_token"));
     assert!(run_mcp.contains("read_with_token"));
+    assert!(!run_mcp.contains("suggest"));
+    assert!(!run_mcp.contains("approve"));
+    assert!(!run_mcp.contains("reject"));
+    assert!(!run_mcp.contains(".add("));
+    assert!(!run_mcp.contains("insert_item"));
     let build = fs::read_to_string(root.join("window/build.rs")).unwrap();
     let caps = fs::read_to_string(root.join("window/capabilities/default.json")).unwrap();
     for name in [
@@ -294,6 +447,7 @@ fn suggestion_is_not_memory_until_approve() {
         "could_not_approve",
         "could_not_reject",
         "could_not_suggest",
+        "mcp_propose",
     ] {
         assert!(en.contains(&format!("\"{key}\"")), "{key}");
         let at = ja
@@ -360,6 +514,31 @@ fn first_id(array: &str) -> i64 {
         .map(|index| start + index)
         .unwrap_or(array.len());
     array[start..end].parse().unwrap()
+}
+
+fn id_for_body(array: &str, body: &str) -> i64 {
+    let at = array.find(body).expect("body");
+    let head = &array[..at];
+    let marker = "\"id\":";
+    let start = head.rfind(marker).expect("id") + marker.len();
+    let end = head[start..]
+        .find(|ch: char| !ch.is_ascii_digit())
+        .map(|index| start + index)
+        .unwrap_or(head.len());
+    head[start..end].parse().unwrap()
+}
+
+fn json_string(text: &str) -> String {
+    let mut out = String::from("\"");
+    for ch in text.chars() {
+        match ch {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            _ => out.push(ch),
+        }
+    }
+    out.push('"');
+    out
 }
 
 fn region<'a>(source: &'a str, needle: &str) -> &'a str {

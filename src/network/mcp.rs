@@ -1,15 +1,37 @@
-//! MCP messages for one read tool.
+//! MCP messages for a pack read and one proposal tool.
 //!
 //! MCP (Model Context Protocol) is the JSON-RPC conversation a desktop
 //! client uses to call a local tool. A pack read still goes through the
-//! grant gate. Listing tools does not read memory.
+//! grant gate. A proposal is handed to the caller to hold. Listing tools
+//! does not read memory.
 
 use crate::error::Error;
 
 pub struct ReadInfo<'a> {
     pub origin: &'a str,
     pub description: &'a str,
+    pub propose: &'a str,
     pub version: &'a str,
+}
+
+/// One tool call the headless command is allowed to make.
+pub enum McpCall {
+    /// Read one pack. The caller checks the grant.
+    Read { token: String, pack: String },
+    /// Hold one proposal. The caller must not add a memory item here.
+    Propose {
+        token: String,
+        tag: String,
+        body: String,
+    },
+}
+
+/// What a tool call finished as.
+pub enum McpDone {
+    /// Pack text from a read.
+    Pack(String),
+    /// A proposal was held. The reply does not include memory text.
+    Held,
 }
 
 pub(crate) struct McpReply {
@@ -19,14 +41,14 @@ pub(crate) struct McpReply {
 
 pub fn answer_mcp<F>(line: &str, info: &ReadInfo<'_>, gate: F) -> Option<String>
 where
-    F: FnOnce(&str, &str) -> Result<String, Error>,
+    F: FnOnce(McpCall) -> Result<McpDone, Error>,
 {
     reply_line(line, info, gate).map(|reply| reply.body)
 }
 
 pub(crate) fn reply_line<F>(line: &str, info: &ReadInfo<'_>, gate: F) -> Option<McpReply>
 where
-    F: FnOnce(&str, &str) -> Result<String, Error>,
+    F: FnOnce(McpCall) -> Result<McpDone, Error>,
 {
     let line = line.trim();
     if line.is_empty() {
@@ -61,34 +83,73 @@ pub(crate) fn refused_message(body: &str, message: &str) -> McpReply {
 
 fn call_tool<F>(id: &Id, info: &ReadInfo<'_>, obj: &[(String, Val)], gate: F) -> McpReply
 where
-    F: FnOnce(&str, &str) -> Result<String, Error>,
+    F: FnOnce(McpCall) -> Result<McpDone, Error>,
 {
     let name = walk(obj, &["params", "name"]).unwrap_or("");
-    if name != "read_pack" {
+    if name != "read_pack" && name != "propose_addition" {
         return tool_reply(id, "tool", true);
     }
     let origin = walk(obj, &["params", "arguments", "origin"]).unwrap_or("");
     let token = walk(obj, &["params", "arguments", "token"]).unwrap_or("");
-    let pack = walk(obj, &["params", "arguments", "pack"]).unwrap_or("");
     if origin != info.origin {
         return tool_reply(id, "origin", true);
     }
     if token.is_empty() {
         return tool_reply(id, "token", true);
     }
-    if pack.is_empty() {
-        return tool_reply(id, "pack", true);
-    }
-    match gate(token, pack) {
-        Ok(body) => tool_reply(id, &body, false),
-        Err(err) => tool_reply(
+    if name == "read_pack" {
+        let pack = walk(obj, &["params", "arguments", "pack"]).unwrap_or("");
+        if pack.is_empty() {
+            return tool_reply(id, "pack", true);
+        }
+        return finish_read(
             id,
-            match err.detail() {
-                "revoked" | "expired" | "scope" | "token" | "origin" => err.detail(),
-                _ => err.code(),
-            },
-            true,
-        ),
+            gate(McpCall::Read {
+                token: token.to_string(),
+                pack: pack.to_string(),
+            }),
+        );
+    }
+    let tag = walk(obj, &["params", "arguments", "tag"]).unwrap_or("");
+    if tag.is_empty() {
+        return tool_reply(id, "tag", true);
+    }
+    let body = walk(obj, &["params", "arguments", "body"]).unwrap_or("");
+    finish_propose(
+        id,
+        gate(McpCall::Propose {
+            token: token.to_string(),
+            tag: tag.to_string(),
+            body: body.to_string(),
+        }),
+    )
+}
+
+fn finish_read(id: &Id, result: Result<McpDone, Error>) -> McpReply {
+    match result {
+        Ok(McpDone::Pack(body)) => tool_reply(id, &body, false),
+        Ok(McpDone::Held) => tool_reply(id, "tool", true),
+        Err(err) => tool_reply(id, detail_code(&err), true),
+    }
+}
+
+fn finish_propose(id: &Id, result: Result<McpDone, Error>) -> McpReply {
+    match result {
+        // A proposal reply is the code `held`. Pack text is not copied out.
+        Ok(_) => tool_reply(id, "held", false),
+        Err(err) => tool_reply(id, detail_code(&err), true),
+    }
+}
+
+fn detail_code(err: &Error) -> &'static str {
+    match err.detail() {
+        "revoked" => "revoked",
+        "expired" => "expired",
+        "scope" => "scope",
+        "token" => "token",
+        "origin" => "origin",
+        "bad_tag" => "bad_tag",
+        _ => err.code(),
     }
 }
 
@@ -127,36 +188,55 @@ fn tools_result(info: &ReadInfo<'_>) -> String {
     let mut out = String::from("{");
     push_key(&mut out, "tools");
     out.push('[');
+    push_tool(
+        &mut out,
+        "read_pack",
+        info.description,
+        &["origin", "token", "pack"],
+    );
+    out.push(',');
+    push_tool(
+        &mut out,
+        "propose_addition",
+        info.propose,
+        &["origin", "token", "tag", "body"],
+    );
+    out.push_str("]}");
+    out
+}
+
+fn push_tool(out: &mut String, name: &str, description: &str, fields: &[&str]) {
     out.push('{');
-    push_key(&mut out, "name");
-    push_json_string(&mut out, "read_pack");
+    push_key(out, "name");
+    push_json_string(out, name);
     out.push(',');
-    push_key(&mut out, "description");
-    push_json_string(&mut out, info.description);
+    push_key(out, "description");
+    push_json_string(out, description);
     out.push(',');
-    push_key(&mut out, &camel("input", "schema"));
+    push_key(out, &camel("input", "schema"));
     out.push('{');
-    push_key(&mut out, "type");
-    push_json_string(&mut out, "object");
+    push_key(out, "type");
+    push_json_string(out, "object");
     out.push(',');
-    push_key(&mut out, "properties");
+    push_key(out, "properties");
     out.push('{');
-    schema_string(&mut out, "origin");
-    out.push(',');
-    schema_string(&mut out, "token");
-    out.push(',');
-    schema_string(&mut out, "pack");
+    for (index, field) in fields.iter().enumerate() {
+        if index > 0 {
+            out.push(',');
+        }
+        schema_string(out, field);
+    }
     out.push('}');
     out.push(',');
-    push_key(&mut out, "required");
+    push_key(out, "required");
     out.push('[');
-    push_json_string(&mut out, "origin");
-    out.push(',');
-    push_json_string(&mut out, "token");
-    out.push(',');
-    push_json_string(&mut out, "pack");
-    out.push_str("]}}]}");
-    out
+    for (index, field) in fields.iter().enumerate() {
+        if index > 0 {
+            out.push(',');
+        }
+        push_json_string(out, field);
+    }
+    out.push_str("]}}");
 }
 
 fn schema_string(out: &mut String, name: &str) {

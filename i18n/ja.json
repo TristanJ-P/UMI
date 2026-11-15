@@ -280,7 +280,7 @@
     "native_speaker_check": "pending"
   },
   "mcp_config": {
-    "text": "画面なしのコマンドはMCPで話します。ツール read_pack は、自分で呼び出してください。UMIは、ほかのアプリを書き換えません。origin は下の値です。token は、一度だけ表示されたトークンです。pack は me、work、both のいずれかです。",
+    "text": "画面なしのコマンドはMCPで話します。ツール read_pack または propose_addition は、自分で呼び出してください。propose_addition は提案を保留するだけです。承認と拒否は、このウィンドウで行います。UMIは、ほかのアプリを書き換えません。origin は下の値です。token は、一度だけ表示されたトークンです。pack は me、work、both のいずれかです。tag は me または work です。",
     "native_speaker_check": "pending"
   },
   "mcp_listen": {
@@ -289,6 +289,10 @@
   },
   "mcp_origin": {
     "text": "http://127.0.0.1",
+    "native_speaker_check": "pending"
+  },
+  "mcp_propose": {
+    "text": "有効な許可を通して、追加を提案として一つ保留します。メモリの項目には追加しません。承認も拒否もしません。",
     "native_speaker_check": "pending"
   },
   "mcp_tool": {
@@ -328,7 +332,7 @@
     "native_speaker_check": "pending"
   },
   "same_file": {
-    "text": "このパスは、このウィンドウが開いたメモリファイルです。window フォルダで cargo run -- mcp を実行すると、UMI_MEMORY_FILE が同じとき、または両方とも未設定のとき、同じファイルを開きます。Windowsで未設定の場合は、ローカルアプリデータのフォルダを使います。許可を作り、トークンをコピーし、read_pack を呼び出し、そのあと取り消してください。次のツール呼び出しは拒否されます。",
+    "text": "このパスは、このウィンドウが開いたメモリファイルです。window フォルダで cargo run -- mcp を実行すると、UMI_MEMORY_FILE が同じとき、または両方とも未設定のとき、同じファイルを開きます。Windowsで未設定の場合は、ローカルアプリデータのフォルダを使います。許可を作り、トークンをコピーし、read_pack または propose_addition を呼び出し、そのあと取り消してください。次のツール呼び出しは拒否されます。propose_addition は提案を保留するだけです。承認と拒否は、このウィンドウで行います。",
     "native_speaker_check": "pending"
   },
   "save_item": {
@@ -368,7 +372,7 @@
     "native_speaker_check": "pending"
   },
   "suggest_note": {
-    "text": "AIの提案は記憶の項目ではありません。この画面で承認するまで、記憶には追加されません。却下しても記憶には何も追加されません。",
+    "text": "AIの提案は記憶の項目ではありません。画面なしのコマンドからの提案も、ここで待ちます。この画面で承認するまで、記憶には追加されません。却下しても記憶には何も追加されません。画面なしのコマンドは、承認も拒否もできません。",
     "native_speaker_check": "pending"
   },
   "suggest_pending": {

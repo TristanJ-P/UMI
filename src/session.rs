@@ -412,6 +412,44 @@ impl Session {
         self.read_grant_at(grant.id, kind, now_unix_ms)
     }
 
+    /// Hold a proposal when the caller presents a live grant token.
+    ///
+    /// The row goes into the proposal table. It does not become a memory item.
+    /// A missing, wrong, revoked, or expired token is refused. The read log
+    /// is left as it was.
+    pub fn propose_with_token(&mut self, token: &str, tag: &str, body: &str) -> Result<(), Error> {
+        self.propose_with_token_at(token, tag, body, now_unix_ms())
+    }
+
+    pub fn propose_with_token_at(
+        &mut self,
+        token: &str,
+        tag: &str,
+        body: &str,
+        now_unix_ms: i64,
+    ) -> Result<(), Error> {
+        if token.is_empty() {
+            return Err(Error::new(ErrorKind::Query, "token"));
+        }
+        let grant = self
+            .store
+            .get_grant_by_hash(&hash_token(token))?
+            .ok_or_else(|| Error::new(ErrorKind::Query, "token"))?;
+        if grant.revoked_unix_ms.is_some() {
+            return Err(Error::new(ErrorKind::Query, "revoked"));
+        }
+        if let Some(expires) = grant.expires_unix_ms {
+            if now_unix_ms >= expires {
+                return Err(Error::new(ErrorKind::Query, "expired"));
+            }
+        }
+        if !scope_allows(&grant.scope, tag) {
+            return Err(Error::new(ErrorKind::Query, "scope"));
+        }
+        self.suggest(tag, body)?;
+        Ok(())
+    }
+
     pub fn read_grant_json(&mut self, grant_id: i64, kind: &str) -> String {
         match self.read_grant_at(grant_id, kind, now_unix_ms()) {
             Ok(pack) => {

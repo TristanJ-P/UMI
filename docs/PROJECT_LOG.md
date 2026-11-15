@@ -77,3 +77,7 @@ The memory file is now sealed on disk with AES-GCM, and the key is wrapped for t
 ## 2026-11-15, AI write approval
 
 An AI suggestion is held apart from memory items. The window shows it, and a memory row is added only when the user approves it. Reject adds nothing to memory. The new Japanese is pending a native-speaker check. Grants, revoke, Origin, the token, paste-only copy, and the encrypted file stay as they were.
+
+## 2026-11-15, MCP suggest only
+
+A headless or MCP caller can propose an addition into the suggestions table only. The window still approves or rejects it. MCP cannot write an item, approve, reject, or skip that step. The new Japanese is pending a native-speaker check. Revoke, Origin, the token, paste-only copy, and the encrypted file stay as they were.
