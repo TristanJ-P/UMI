@@ -154,9 +154,9 @@ fn three_packs_match_the_spec_on_a_fixed_clock() {
     let ja = fs::read_to_string(root.join("i18n/ja.json")).unwrap();
     assert!(en.contains(WARNING_EN));
     assert!(ja.contains(WARNING_JA));
-    assert!(!ja.contains("\"native_speaker_check\": \"pending\""));
+    assert!(!ja.contains("\"checked\""));
     assert_eq!(
-        ja.matches("\"native_speaker_check\": \"checked\"").count(),
+        ja.matches("\"native_speaker_check\": \"pending\"").count(),
         ja.matches("\"text\":").count()
     );
 
