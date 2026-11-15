@@ -1,1 +1,54 @@
-{}
+{
+  "empty_pack": {
+    "text": "このパックには、まだ何もありません。",
+    "native_speaker_check": "pending"
+  },
+  "header_date": {
+    "text": "日付",
+    "native_speaker_check": "pending"
+  },
+  "header_pack": {
+    "text": "パック",
+    "native_speaker_check": "pending"
+  },
+  "header_size": {
+    "text": "サイズ",
+    "native_speaker_check": "pending"
+  },
+  "header_version": {
+    "text": "UMIのバージョン",
+    "native_speaker_check": "pending"
+  },
+  "local_time": {
+    "text": "現地時刻",
+    "native_speaker_check": "pending"
+  },
+  "pack_name_both": {
+    "text": "両方",
+    "native_speaker_check": "pending"
+  },
+  "pack_name_me": {
+    "text": "自分について",
+    "native_speaker_check": "pending"
+  },
+  "pack_name_work": {
+    "text": "仕事について",
+    "native_speaker_check": "pending"
+  },
+  "section_me": {
+    "text": "自分について",
+    "native_speaker_check": "pending"
+  },
+  "section_work": {
+    "text": "仕事について",
+    "native_speaker_check": "pending"
+  },
+  "size_note": {
+    "text": "この見出しより下の本文のバイト数",
+    "native_speaker_check": "pending"
+  },
+  "warning": {
+    "text": "貼り付けた相手は、その内容を保持できます。UMIは、貼り付けたパックを取り消せません。",
+    "native_speaker_check": "pending"
+  }
+}

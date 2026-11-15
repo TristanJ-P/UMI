@@ -1,0 +1,177 @@
+//! The memory store.
+//!
+//! One SQLite file. SQLite is a small database kept in one file on the computer.
+//! The file is ordinary SQLite. It is not encrypted.
+//! Delete removes a row. It does not scrub leftover bytes on the disk.
+//!
+//! The caller passes the file path. This library does not choose a home folder.
+//! The window will pass the path when the window exists.
+//!
+//! These methods change memory only when the caller asks.
+//! An AI must not call them. The user writes the text, and the window calls
+//! these methods for that person. There is no other write path.
+
+use std::fs;
+use std::path::Path;
+
+use rusqlite::{params, Connection, OptionalExtension};
+
+use crate::error::{Error, ErrorKind};
+
+/// Who an item is about.
+///
+/// `Me` is the person. `Work` is their work. An item has one tag.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Tag {
+    /// The person's own notes.
+    Me,
+    /// Notes about the person's work.
+    Work,
+}
+
+impl Tag {
+    fn as_stored(self) -> &'static str {
+        match self {
+            Tag::Me => "me",
+            Tag::Work => "work",
+        }
+    }
+
+    fn from_stored(text: &str) -> Result<Self, Error> {
+        match text {
+            "me" => Ok(Tag::Me),
+            "work" => Ok(Tag::Work),
+            _ => Err(Error::new(ErrorKind::Query, "bad_tag")),
+        }
+    }
+}
+
+/// One memory item.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Item {
+    /// The row id. The database assigns it.
+    pub id: i64,
+    /// `Me` or `Work`.
+    pub tag: Tag,
+    /// The text the user wrote. UTF-8.
+    pub body: String,
+    /// When the user last updated it.
+    ///
+    /// Milliseconds since 1970-01-01 00:00 UTC. The caller supplies this.
+    pub updated_unix_ms: i64,
+}
+
+/// The open database.
+///
+/// Use it from one thread. The window will own it.
+pub struct Store {
+    conn: Connection,
+}
+
+impl Store {
+    /// Open the database file, or create it if it is missing.
+    ///
+    /// The parent folder is created when it is missing.
+    /// The path is whatever the caller passes.
+    pub fn open(path: &Path) -> Result<Self, Error> {
+        if let Some(parent) = path.parent() {
+            if !parent.as_os_str().is_empty() {
+                fs::create_dir_all(parent)
+                    .map_err(|err| Error::new(ErrorKind::Io, err.to_string()))?;
+            }
+        }
+        let conn =
+            Connection::open(path).map_err(|err| Error::new(ErrorKind::Open, err.to_string()))?;
+        conn.execute(include_str!("sql/create_table"), [])
+            .map_err(|err| Error::new(ErrorKind::Query, err.to_string()))?;
+        Ok(Self { conn })
+    }
+
+    /// Every item, oldest update first.
+    ///
+    /// When two updates share a time, the smaller id comes first.
+    pub fn list(&self) -> Result<Vec<Item>, Error> {
+        let mut statement = self
+            .conn
+            .prepare(include_str!("sql/list_items"))
+            .map_err(|err| Error::new(ErrorKind::Query, err.to_string()))?;
+        let rows = statement
+            .query_map([], map_item)
+            .map_err(|err| Error::new(ErrorKind::Query, err.to_string()))?;
+        let mut items = Vec::new();
+        for row in rows {
+            items.push(row.map_err(|err| Error::new(ErrorKind::Query, err.to_string()))?);
+        }
+        Ok(items)
+    }
+
+    /// One item, if that id exists.
+    pub fn get(&self, id: i64) -> Result<Option<Item>, Error> {
+        self.conn
+            .query_row(include_str!("sql/get_item"), params![id], map_item)
+            .optional()
+            .map_err(|err| Error::new(ErrorKind::Query, err.to_string()))
+    }
+
+    /// Add an item and return it.
+    ///
+    /// `updated_unix_ms` is milliseconds since 1970-01-01 00:00 UTC.
+    pub fn add(&self, tag: Tag, body: &str, updated_unix_ms: i64) -> Result<Item, Error> {
+        self.conn
+            .execute(
+                include_str!("sql/insert_item"),
+                params![tag.as_stored(), body, updated_unix_ms],
+            )
+            .map_err(|err| Error::new(ErrorKind::Query, err.to_string()))?;
+        let id = self.conn.last_insert_rowid();
+        self.get(id)?
+            .ok_or_else(|| Error::new(ErrorKind::Query, "missing_after_add"))
+    }
+
+    /// Change the tag, the text, and the update time of one item.
+    pub fn edit(&self, id: i64, tag: Tag, body: &str, updated_unix_ms: i64) -> Result<Item, Error> {
+        let changed = self
+            .conn
+            .execute(
+                include_str!("sql/update_item"),
+                params![tag.as_stored(), body, updated_unix_ms, id],
+            )
+            .map_err(|err| Error::new(ErrorKind::Query, err.to_string()))?;
+        if changed == 0 {
+            return Err(Error::bare(ErrorKind::MissingItem));
+        }
+        self.get(id)?
+            .ok_or_else(|| Error::bare(ErrorKind::MissingItem))
+    }
+
+    /// Remove one item.
+    ///
+    /// The row is gone on the next read. Old bytes may still sit on disk
+    /// until the computer reuses that space.
+    pub fn delete(&self, id: i64) -> Result<(), Error> {
+        let changed = self
+            .conn
+            .execute(include_str!("sql/delete_item"), params![id])
+            .map_err(|err| Error::new(ErrorKind::Query, err.to_string()))?;
+        if changed == 0 {
+            return Err(Error::bare(ErrorKind::MissingItem));
+        }
+        Ok(())
+    }
+}
+
+fn map_item(row: &rusqlite::Row<'_>) -> rusqlite::Result<Item> {
+    let id: i64 = row.get(0)?;
+    let tag_text: String = row.get(1)?;
+    let body: String = row.get(2)?;
+    let updated_unix_ms: i64 = row.get(3)?;
+    let tag = Tag::from_stored(&tag_text).map_err(|err| {
+        rusqlite::Error::FromSqlConversionFailure(1, rusqlite::types::Type::Text, Box::new(err))
+    })?;
+    Ok(Item {
+        id,
+        tag,
+        body,
+        updated_unix_ms,
+    })
+}

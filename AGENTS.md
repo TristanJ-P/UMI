@@ -58,4 +58,4 @@ cargo fetch --locked
 ./scripts/test-offline.sh
 ```
 
-The memory store and the packs are not built yet. Do not claim they are.
+The memory store and the three packs are in this library. The window is not built yet. Do not claim the app works on Windows until someone has run it there. Japanese pack strings are pending a native-speaker check.

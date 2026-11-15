@@ -3,9 +3,12 @@ name = "umi"
 version = "0.0.0"
 edition = "2021"
 publish = false
-description = "Local memory for one person. The store and the packs are not built yet."
+description = "Local memory for one person. Ordinary SQLite store and three packs. The window is not built yet."
 
 [dependencies]
+rusqlite = { version = "0.32.1", default-features = false, features = ["bundled"] }
+chrono = { version = "0.4.38", default-features = false, features = ["clock", "std"] }
+iana-time-zone = "0.1.61"
 
 [dev-dependencies]
 syn = { version = "2", features = ["full", "visit"] }

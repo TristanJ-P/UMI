@@ -1,0 +1,3 @@
+select id, tag, body, updated_unix_ms
+from items
+order by updated_unix_ms asc, id asc

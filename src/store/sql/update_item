@@ -1,0 +1,3 @@
+update items
+set tag = ?1, body = ?2, updated_unix_ms = ?3
+where id = ?4

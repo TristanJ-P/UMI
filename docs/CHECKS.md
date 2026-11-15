@@ -41,7 +41,7 @@ This is a Linux network namespace. It is not a Windows firewall test.
 
 Status: real
 
-`i18n/en.json` and `i18n/ja.json` are the only home for user-facing copy. Keys must match. Japanese text must be non-empty and carry `native_speaker_check` set to `pending` or `checked`. Both catalogs are empty today, so there is no product copy yet.
+`i18n/en.json` and `i18n/ja.json` are the only home for user-facing copy. Keys must match. Japanese text must be non-empty and carry `native_speaker_check` set to `pending` or `checked`. The catalogs hold the pack strings. Japanese stays `pending` until a native speaker checks it.
 
 The same test rejects a sentence, a capitalised label, or Japanese text written as a Rust string in non-test product code, including strings hidden inside macros. A `#[cfg(test)]` module is skipped here. Clippy still covers it for sockets.
 
@@ -111,7 +111,7 @@ A read by a grant goes into a local log the user can see. The log records which 
 
 Status: placeholder
 
-Pack tests must check the sections, the size count, and a stable format. No pack generator exists yet. A size limit is not set. See `docs/specs/M1.md`.
+The library builds the three packs. Tests check the sections, the header, the size count, and the line endings. A size limit is not set, so this placeholder does not prove a cap. See `docs/specs/M1.md`.
 
 ## mcp-inspector
 
@@ -129,5 +129,5 @@ These are real limits of the checks above. They are not extra guarantees.
 - A dependency whose name is not on the denylist could still make a network call. `windows-sys` is one of those names, because the same crate can also set the Windows console to UTF-8. Unsafe is forbidden in our crate, which blocks a hand-written socket, not a safe wrapper we have not named.
 - The secret scan looks for a short list of patterns only.
 - The native-speaker field does not prove a person checked the Japanese.
-- Placeholders do not prove grants, scope, Origin, tokens, bind behavior, packs, or MCP.
+- Placeholders do not prove grants, scope, Origin, tokens, bind behavior, a pack size cap, or MCP. Library tests check the store and the three packs. A size limit is not set.
 - The offline suite uses a Linux network namespace. Windows has not been run.
