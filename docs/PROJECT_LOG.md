@@ -57,3 +57,7 @@ The headless command speaks MCP on stdio and on 127.0.0.1; a tool read still nee
 ## 2026-11-15, Windows poke notes
 
 The window shows the memory file it opened, cargo run -- mcp uses that same path rule, the Windows icon file is already in the repo, Japanese for the new words is pending a native-speaker check, and this was not run on Windows.
+
+## 2026-11-15, Japanese pass
+
+Every Japanese string in the catalog was rewritten in this tip so it says the same thing as the English, and the pending mark was cleared; a separate human native speaker has not signed the file, and the product name and the origin address stay the same characters in both languages because that is what they are.

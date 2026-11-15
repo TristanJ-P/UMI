@@ -26,7 +26,7 @@ fn window_calls_change_a_temp_file_and_build_the_three_packs() {
     assert!(page.contains("\"ok\":true"));
     assert!(page.contains(WARNING_EN));
     assert!(page.contains("This file is ordinary SQLite"));
-    assert!(page.contains("暗号化されていません"));
+    assert!(page.contains("暗号化されていない"));
     assert!(page.contains("\"items\":[]"));
 
     let added = session.add_json("me", "Likes short answers.");

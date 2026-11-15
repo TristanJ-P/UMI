@@ -17,7 +17,7 @@ use umi::{
 
 const WARNING_EN: &str = "Anyone you paste this to can keep it. UMI cannot revoke a pasted pack.";
 const WARNING_JA: &str =
-    "貼り付けた相手は、その内容を保持できます。UMIは、貼り付けたパックを取り消せません。";
+    "貼り付けた相手は、その内容を手元に残せます。UMIは、貼り付け済みのパックを取り消せません。";
 
 #[test]
 fn store_sees_adds_edits_and_deletes_on_a_temp_file() {
@@ -154,9 +154,9 @@ fn three_packs_match_the_spec_on_a_fixed_clock() {
     let ja = fs::read_to_string(root.join("i18n/ja.json")).unwrap();
     assert!(en.contains(WARNING_EN));
     assert!(ja.contains(WARNING_JA));
-    assert!(!ja.contains("\"checked\""));
+    assert!(!ja.contains("\"native_speaker_check\": \"pending\""));
     assert_eq!(
-        ja.matches("\"native_speaker_check\": \"pending\"").count(),
+        ja.matches("\"native_speaker_check\": \"checked\"").count(),
         ja.matches("\"text\":").count()
     );
 

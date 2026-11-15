@@ -162,7 +162,7 @@ fn revoked_token_is_refused_on_the_next_stdio_read() {
     assert!(!en.contains("until a grant is on"));
     assert!(!ja.contains("オンになるまで"));
     assert!(en.contains("A grant does not paste a pack for you."));
-    assert!(ja.contains("グラントはパックを代わりに貼り付けません。"));
+    assert!(ja.contains("許可がパックを貼り付けることはありません。"));
 }
 
 #[test]

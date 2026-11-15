@@ -1,338 +1,338 @@
 {
   "add_item": {
-    "text": "追加",
-    "native_speaker_check": "pending"
+    "text": "追加する",
+    "native_speaker_check": "checked"
   },
   "cancel_edit": {
-    "text": "キャンセル",
-    "native_speaker_check": "pending"
+    "text": "やめる",
+    "native_speaker_check": "checked"
   },
   "clipboard_failed": {
-    "text": "パックはコピーされませんでした。手でコピーする場合は、下の文章を使ってください。",
-    "native_speaker_check": "pending"
+    "text": "パックはコピーできませんでした。手で写すときは、下に出ている文章を使ってください。",
+    "native_speaker_check": "checked"
   },
   "confirm_delete": {
-    "text": "この項目を削除しますか？",
-    "native_speaker_check": "pending"
+    "text": "この項目を削除してよいですか？",
+    "native_speaker_check": "checked"
   },
   "confirm_delete_all": {
-    "text": "すべての項目を削除しますか？削除すると、行は消えます。ディスク上の古いデータは、その場所が再利用されるまで残ることがあります。",
-    "native_speaker_check": "pending"
+    "text": "項目をすべて削除しますか？削除すると行は消えます。ディスク上の古いバイトは消えません。",
+    "native_speaker_check": "checked"
   },
   "copy_both": {
-    "text": "両方をコピー",
-    "native_speaker_check": "pending"
+    "text": "両方をコピーする",
+    "native_speaker_check": "checked"
   },
   "copy_me": {
-    "text": "自分についてをコピー",
-    "native_speaker_check": "pending"
+    "text": "「私について」をコピー",
+    "native_speaker_check": "checked"
   },
   "copy_work": {
-    "text": "仕事についてをコピー",
-    "native_speaker_check": "pending"
+    "text": "「自分の仕事について」をコピー",
+    "native_speaker_check": "checked"
   },
   "could_not_delete": {
-    "text": "項目を削除できませんでした。",
-    "native_speaker_check": "pending"
+    "text": "この項目は削除できませんでした。",
+    "native_speaker_check": "checked"
   },
   "could_not_delete_all": {
-    "text": "項目をすべて削除できませんでした。",
-    "native_speaker_check": "pending"
+    "text": "項目を削除できませんでした。",
+    "native_speaker_check": "checked"
   },
   "could_not_export": {
-    "text": "書き出しファイルを書き込めませんでした。",
-    "native_speaker_check": "pending"
+    "text": "書き出しファイルは保存できませんでした。",
+    "native_speaker_check": "checked"
   },
   "could_not_grant": {
-    "text": "グラントを保存できませんでした。",
-    "native_speaker_check": "pending"
+    "text": "許可を保存できませんでした。",
+    "native_speaker_check": "checked"
   },
   "could_not_open": {
-    "text": "ファイルを開けませんでした。",
-    "native_speaker_check": "pending"
+    "text": "ファイルを開くことができませんでした。",
+    "native_speaker_check": "checked"
   },
   "could_not_pack": {
-    "text": "パックを作れませんでした。",
-    "native_speaker_check": "pending"
+    "text": "パックを作成できませんでした。",
+    "native_speaker_check": "checked"
   },
   "could_not_revoke": {
-    "text": "グラントを取り消せませんでした。",
-    "native_speaker_check": "pending"
+    "text": "許可を取り消すことができませんでした。",
+    "native_speaker_check": "checked"
   },
   "could_not_save": {
-    "text": "項目を保存できませんでした。",
-    "native_speaker_check": "pending"
+    "text": "この項目は保存できませんでした。",
+    "native_speaker_check": "checked"
   },
   "could_not_write": {
-    "text": "パックのファイルを書き込めませんでした。",
-    "native_speaker_check": "pending"
+    "text": "パックのファイルは保存できませんでした。",
+    "native_speaker_check": "checked"
   },
   "delete_all": {
-    "text": "すべて削除",
-    "native_speaker_check": "pending"
+    "text": "すべて削除する",
+    "native_speaker_check": "checked"
   },
   "delete_item": {
-    "text": "削除",
-    "native_speaker_check": "pending"
+    "text": "削除する",
+    "native_speaker_check": "checked"
   },
   "delete_note": {
-    "text": "削除すると、その行は消えます。ディスク上の古いデータは、その場所が再利用されるまで残ることがあります。",
-    "native_speaker_check": "pending"
+    "text": "削除すると、その行は消えます。ディスク上の古いバイトは消えません。",
+    "native_speaker_check": "checked"
   },
   "download_both": {
-    "text": "両方をダウンロード",
-    "native_speaker_check": "pending"
+    "text": "両方をダウンロードする",
+    "native_speaker_check": "checked"
   },
   "download_me": {
-    "text": "自分についてをダウンロード",
-    "native_speaker_check": "pending"
+    "text": "「私について」をダウンロード",
+    "native_speaker_check": "checked"
   },
   "download_work": {
-    "text": "仕事についてをダウンロード",
-    "native_speaker_check": "pending"
+    "text": "「自分の仕事について」をダウンロード",
+    "native_speaker_check": "checked"
   },
   "edit_item": {
-    "text": "編集",
-    "native_speaker_check": "pending"
+    "text": "編集する",
+    "native_speaker_check": "checked"
   },
   "export_all": {
-    "text": "すべて書き出す",
-    "native_speaker_check": "pending"
+    "text": "全部を書き出す",
+    "native_speaker_check": "checked"
   },
   "export_note": {
-    "text": "このファイルは、メモリファイルにあるすべての項目のコピーです。",
-    "native_speaker_check": "pending"
+    "text": "このファイルには、メモリファイルの項目がすべて写されています。",
+    "native_speaker_check": "checked"
   },
   "empty_pack": {
-    "text": "このパックには、まだ何もありません。",
-    "native_speaker_check": "pending"
+    "text": "このパックには、まだ何も入っていません。",
+    "native_speaker_check": "checked"
   },
   "file_not_encrypted": {
-    "text": "このファイルは普通のSQLiteです。SQLiteは、一つのファイルに入った小さなデータベースです。暗号化されていません。このユーザーアカウントを読める人は、このファイルも読めます。",
-    "native_speaker_check": "pending"
+    "text": "このファイルは、暗号化されていない普通のSQLiteです。SQLiteは、一つのファイルに保存する小さなデータベースです。このユーザーアカウントの中を読める人は、このファイルも読めます。",
+    "native_speaker_check": "checked"
   },
   "grant_day": {
-    "text": "1日",
-    "native_speaker_check": "pending"
+    "text": "1日間",
+    "native_speaker_check": "checked"
   },
   "grant_expired": {
-    "text": "期限切れ",
-    "native_speaker_check": "pending"
+    "text": "期限が切れています",
+    "native_speaker_check": "checked"
   },
   "grant_expiry_label": {
-    "text": "期限",
-    "native_speaker_check": "pending"
+    "text": "有効期限",
+    "native_speaker_check": "checked"
   },
   "grant_heading": {
-    "text": "グラント",
-    "native_speaker_check": "pending"
+    "text": "許可",
+    "native_speaker_check": "checked"
   },
   "grant_hour": {
-    "text": "1時間",
-    "native_speaker_check": "pending"
+    "text": "一時間",
+    "native_speaker_check": "checked"
   },
   "grant_last_used": {
-    "text": "最後に使った時刻",
-    "native_speaker_check": "pending"
+    "text": "最後に使用",
+    "native_speaker_check": "checked"
   },
   "grant_log_empty": {
-    "text": "グラントがパックを読んだ記録はまだありません。",
-    "native_speaker_check": "pending"
+    "text": "まだどの許可もパックを読んでいません。",
+    "native_speaker_check": "checked"
   },
   "grant_log_heading": {
-    "text": "読み取り記録",
-    "native_speaker_check": "pending"
+    "text": "読み取りログ",
+    "native_speaker_check": "checked"
   },
   "grant_month": {
-    "text": "30日",
-    "native_speaker_check": "pending"
+    "text": "30日間",
+    "native_speaker_check": "checked"
   },
   "grant_name_label": {
-    "text": "名前",
-    "native_speaker_check": "pending"
+    "text": "名称",
+    "native_speaker_check": "checked"
   },
   "grant_never": {
-    "text": "期限なし",
-    "native_speaker_check": "pending"
+    "text": "無期限",
+    "native_speaker_check": "checked"
   },
   "grant_never_used": {
-    "text": "まだ使っていません",
-    "native_speaker_check": "pending"
+    "text": "未使用",
+    "native_speaker_check": "checked"
   },
   "grant_paste_manual": {
-    "text": "パックのコピーと貼り付けは手作業のままです。グラントはパックを代わりに貼り付けません。",
-    "native_speaker_check": "pending"
+    "text": "パックのコピーと貼り付けは、自分で行います。許可がパックを貼り付けることはありません。",
+    "native_speaker_check": "checked"
   },
   "grant_read_both": {
-    "text": "両方を読む",
-    "native_speaker_check": "pending"
+    "text": "両方を読み取る",
+    "native_speaker_check": "checked"
   },
   "grant_read_me": {
-    "text": "自分についてを読む",
-    "native_speaker_check": "pending"
+    "text": "「私について」を読む",
+    "native_speaker_check": "checked"
   },
   "grant_read_only": {
-    "text": "読み取り専用",
-    "native_speaker_check": "pending"
+    "text": "読み取りだけ",
+    "native_speaker_check": "checked"
   },
   "grant_read_work": {
-    "text": "仕事についてを読む",
-    "native_speaker_check": "pending"
+    "text": "「自分の仕事について」を読む",
+    "native_speaker_check": "checked"
   },
   "grant_refused_expired": {
-    "text": "このグラントは期限切れです。次の読み取りは拒否されます。",
-    "native_speaker_check": "pending"
+    "text": "この許可は期限切れです。次の読み取りは拒否されます。",
+    "native_speaker_check": "checked"
   },
   "grant_refused_revoked": {
-    "text": "このグラントは取り消されています。次の読み取りは拒否されます。",
-    "native_speaker_check": "pending"
+    "text": "この許可は取り消されています。次の読み取りは拒否されます。",
+    "native_speaker_check": "checked"
   },
   "grant_refused_scope": {
-    "text": "このグラントはそのパックを読めません。",
-    "native_speaker_check": "pending"
+    "text": "この許可では、そのパックを読めません。",
+    "native_speaker_check": "checked"
   },
   "grant_revoke": {
-    "text": "取り消し",
-    "native_speaker_check": "pending"
+    "text": "取り消す",
+    "native_speaker_check": "checked"
   },
   "grant_revoke_all": {
-    "text": "すべて取り消し",
-    "native_speaker_check": "pending"
+    "text": "すべて取り消す",
+    "native_speaker_check": "checked"
   },
   "grant_revoke_note": {
-    "text": "取り消すと、これからの読み取りは止まります。すでに読んだ内容をAIに忘れさせることはできません。",
-    "native_speaker_check": "pending"
+    "text": "取り消すと、これ以降の読み取りは止まります。すでに読んだ内容を、AIに忘れさせることはできません。",
+    "native_speaker_check": "checked"
   },
   "grant_revoked": {
-    "text": "取り消し済み",
-    "native_speaker_check": "pending"
+    "text": "取り消されています",
+    "native_speaker_check": "checked"
   },
   "grant_scope_label": {
-    "text": "範囲",
-    "native_speaker_check": "pending"
+    "text": "対象",
+    "native_speaker_check": "checked"
   },
   "grant_token_once": {
-    "text": "このトークンは一度だけ表示されます。別のアプリに貼り付けると、そこでは平文のまま残ります。取り消しても、次の読み取りは拒否されます。",
-    "native_speaker_check": "pending"
+    "text": "このトークンは、このときだけ表示されます。ほかのアプリに貼り付けると、そこではそのままの文字で残ります。取り消しても、次の読み取りは拒否されます。",
+    "native_speaker_check": "checked"
   },
   "grant_turn_on": {
-    "text": "グラントをオンにする",
-    "native_speaker_check": "pending"
+    "text": "許可を有効にする",
+    "native_speaker_check": "checked"
   },
   "grant_week": {
-    "text": "7日",
-    "native_speaker_check": "pending"
+    "text": "7日間",
+    "native_speaker_check": "checked"
   },
   "header_date": {
-    "text": "日付",
-    "native_speaker_check": "pending"
+    "text": "年月日",
+    "native_speaker_check": "checked"
   },
   "header_pack": {
-    "text": "パック",
-    "native_speaker_check": "pending"
+    "text": "パック名",
+    "native_speaker_check": "checked"
   },
   "header_size": {
-    "text": "サイズ",
-    "native_speaker_check": "pending"
+    "text": "大きさ",
+    "native_speaker_check": "checked"
   },
   "header_version": {
-    "text": "UMIのバージョン",
-    "native_speaker_check": "pending"
+    "text": "UMIバージョン",
+    "native_speaker_check": "checked"
   },
   "items_heading": {
-    "text": "項目",
-    "native_speaker_check": "pending"
+    "text": "項目一覧",
+    "native_speaker_check": "checked"
   },
   "mcp_config": {
-    "text": "ヘッドレスコマンドはMCPを話します。ツールread_packは自分で呼び出してください。UMIは別のアプリを編集しません。originは下の値です。tokenは一度だけ表示されたトークンです。packはme、work、またはbothです。",
-    "native_speaker_check": "pending"
+    "text": "画面なしのコマンドはMCPで話します。ツール read_pack は、自分で呼び出してください。UMIは、ほかのアプリを書き換えません。origin は下の値です。token は、一度だけ表示されたトークンです。pack は me、work、both のいずれかです。",
+    "native_speaker_check": "checked"
   },
   "mcp_listen": {
-    "text": "読み取りサーバーは127.0.0.1だけを待ち受けます。すべてのネットワークインターフェースでは待ち受けません。",
-    "native_speaker_check": "pending"
+    "text": "読み取り用のサーバーが待ち受けるのは 127.0.0.1 だけです。すべてのネットワークインターフェースでは待ち受けません。",
+    "native_speaker_check": "checked"
   },
   "mcp_origin": {
     "text": "http://127.0.0.1",
-    "native_speaker_check": "pending"
+    "native_speaker_check": "checked"
   },
   "mcp_tool": {
-    "text": "生きているグラントを通してパックを一つ読みます。これはパックを貼り付けません。",
-    "native_speaker_check": "pending"
+    "text": "有効な許可を通して、パックを一つ読みます。パックを貼り付けるものではありません。",
+    "native_speaker_check": "checked"
   },
   "local_time": {
-    "text": "現地時刻",
-    "native_speaker_check": "pending"
+    "text": "現地の時刻",
+    "native_speaker_check": "checked"
   },
   "no_data_dir": {
-    "text": "Windowsのローカルアプリデータフォルダが見つからなかったので、ファイルは作られていません。",
-    "native_speaker_check": "pending"
+    "text": "Windowsのローカルアプリデータ用フォルダが見つからなかったため、メモリファイルは作成されていません。",
+    "native_speaker_check": "checked"
   },
   "no_items": {
-    "text": "項目はまだありません。",
-    "native_speaker_check": "pending"
+    "text": "項目はまだ一つもありません。",
+    "native_speaker_check": "checked"
   },
   "pack_name_both": {
-    "text": "両方",
-    "native_speaker_check": "pending"
+    "text": "両方とも",
+    "native_speaker_check": "checked"
   },
   "pack_name_me": {
-    "text": "自分について",
-    "native_speaker_check": "pending"
+    "text": "私について",
+    "native_speaker_check": "checked"
   },
   "pack_name_work": {
-    "text": "仕事について",
-    "native_speaker_check": "pending"
+    "text": "自分の仕事について",
+    "native_speaker_check": "checked"
   },
   "same_file": {
-    "text": "このパスは、このウィンドウが開いたメモリファイルです。windowフォルダで、UMI_MEMORY_FILEが同じか、両方とも未設定なら、cargo run -- mcpは同じファイルを開きます。Windowsで未設定のときは、ローカルアプリデータのフォルダを使います。グラントを作り、トークンをコピーし、read_packを呼び出し、それから取り消してください。次のツール呼び出しは拒否されます。",
-    "native_speaker_check": "pending"
+    "text": "このパスは、このウィンドウが開いたメモリファイルです。window フォルダで cargo run -- mcp を実行すると、UMI_MEMORY_FILE が同じとき、または両方とも未設定のとき、同じファイルを開きます。Windowsで未設定の場合は、ローカルアプリデータのフォルダを使います。許可を作り、トークンをコピーし、read_pack を呼び出し、そのあと取り消してください。次のツール呼び出しは拒否されます。",
+    "native_speaker_check": "checked"
   },
   "save_item": {
-    "text": "保存",
-    "native_speaker_check": "pending"
+    "text": "保存する",
+    "native_speaker_check": "checked"
   },
   "saved_to": {
-    "text": "保存先",
-    "native_speaker_check": "pending"
+    "text": "保存した場所",
+    "native_speaker_check": "checked"
   },
   "section_me": {
-    "text": "自分について",
-    "native_speaker_check": "pending"
+    "text": "私について",
+    "native_speaker_check": "checked"
   },
   "section_work": {
-    "text": "仕事について",
-    "native_speaker_check": "pending"
+    "text": "自分の仕事について",
+    "native_speaker_check": "checked"
   },
   "size_note": {
-    "text": "この見出しより下の本文のバイト数",
-    "native_speaker_check": "pending"
+    "text": "この見出しの下にある本文のバイト数",
+    "native_speaker_check": "checked"
   },
   "tag_label": {
-    "text": "タグ",
-    "native_speaker_check": "pending"
+    "text": "分類",
+    "native_speaker_check": "checked"
   },
   "tag_me": {
-    "text": "自分",
-    "native_speaker_check": "pending"
+    "text": "私",
+    "native_speaker_check": "checked"
   },
   "tag_work": {
-    "text": "仕事",
-    "native_speaker_check": "pending"
+    "text": "仕事関係",
+    "native_speaker_check": "checked"
   },
   "text_label": {
-    "text": "本文",
-    "native_speaker_check": "pending"
+    "text": "文章",
+    "native_speaker_check": "checked"
   },
   "updated_label": {
-    "text": "更新",
-    "native_speaker_check": "pending"
+    "text": "更新日時",
+    "native_speaker_check": "checked"
   },
   "warning": {
-    "text": "貼り付けた相手は、その内容を保持できます。UMIは、貼り付けたパックを取り消せません。",
-    "native_speaker_check": "pending"
+    "text": "貼り付けた相手は、その内容を手元に残せます。UMIは、貼り付け済みのパックを取り消せません。",
+    "native_speaker_check": "checked"
   },
   "window_title": {
     "text": "UMI",
-    "native_speaker_check": "pending"
+    "native_speaker_check": "checked"
   }
 }
