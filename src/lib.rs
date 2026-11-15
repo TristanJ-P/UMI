@@ -25,4 +25,4 @@ mod token;
 pub use error::{Error, ErrorKind};
 pub use pack::{local_stamp_now, render_pack, LocalStamp, PackKind, Phrases};
 pub use session::{absolute_memory_path, catalog_text, memory_file, Session};
-pub use store::{Grant, Item, ReadLogEntry, Store, Tag};
+pub use store::{Grant, Item, ReadLogEntry, Store, Suggestion, Tag};

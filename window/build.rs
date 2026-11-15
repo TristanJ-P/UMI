@@ -3,6 +3,9 @@ fn main() {
         tauri_build::AppManifest::new().commands(&[
             "snapshot",
             "add_item",
+            "suggest_addition",
+            "approve_suggestion",
+            "reject_suggestion",
             "edit_item",
             "delete_item",
             "delete_all",

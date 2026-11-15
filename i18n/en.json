@@ -32,6 +32,9 @@
   "copy_work": {
     "text": "Copy About my work"
   },
+  "could_not_approve": {
+    "text": "The suggestion could not be approved, so nothing was added to memory."
+  },
   "could_not_delete": {
     "text": "The item could not be deleted."
   },
@@ -53,11 +56,17 @@
   "could_not_pack": {
     "text": "The pack could not be made."
   },
+  "could_not_reject": {
+    "text": "The suggestion could not be rejected. Memory was not changed."
+  },
   "could_not_revoke": {
     "text": "The grant could not be revoked."
   },
   "could_not_save": {
     "text": "The item could not be saved."
+  },
+  "could_not_suggest": {
+    "text": "The suggestion could not be held, so nothing was added to memory."
   },
   "could_not_unlock": {
     "text": "This sign-in could not unlock the memory file. UMI did not delete it."
@@ -253,6 +262,27 @@
   },
   "size_note": {
     "text": "bytes of the text below this header"
+  },
+  "suggest_add": {
+    "text": "Hold as a suggestion"
+  },
+  "suggest_approve": {
+    "text": "Approve"
+  },
+  "suggest_empty": {
+    "text": "There are no suggestions waiting."
+  },
+  "suggest_heading": {
+    "text": "Suggestions"
+  },
+  "suggest_note": {
+    "text": "An AI suggestion is not a memory item. Nothing is added to memory until you approve it in this window. Reject adds nothing to memory."
+  },
+  "suggest_pending": {
+    "text": "Not in memory yet."
+  },
+  "suggest_reject": {
+    "text": "Reject"
   },
   "tag_label": {
     "text": "Tag"

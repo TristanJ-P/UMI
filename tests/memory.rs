@@ -436,9 +436,13 @@ fn source_has_no_home_path_and_no_quiet_ai_write() {
         sql.push_str(&fs::read_to_string(&path).unwrap());
         sql.push('\n');
     }
-    assert_eq!(sql.matches("insert into").count(), 6);
-    assert_eq!(sql.matches("delete from").count(), 2);
+    assert_eq!(sql.matches("insert into").count(), 7);
+    assert_eq!(sql.matches("delete from").count(), 3);
     assert_eq!(sql.matches("update items").count(), 1);
+    assert_eq!(sql.matches("insert into items").count(), 2);
+    assert_eq!(sql.matches("insert into suggestions").count(), 1);
+    assert_eq!(sql.matches("delete from items").count(), 2);
+    assert_eq!(sql.matches("delete from suggestions").count(), 1);
 }
 
 fn expect_pack(pack_name: &str, body: &str) -> String {

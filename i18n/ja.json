@@ -43,6 +43,10 @@
     "text": "「自分の仕事について」をコピー",
     "native_speaker_check": "pending"
   },
+  "could_not_approve": {
+    "text": "提案を承認できなかったので、記憶には何も追加されていません。",
+    "native_speaker_check": "pending"
+  },
   "could_not_delete": {
     "text": "この項目は削除できませんでした。",
     "native_speaker_check": "pending"
@@ -71,12 +75,20 @@
     "text": "パックを作成できませんでした。",
     "native_speaker_check": "pending"
   },
+  "could_not_reject": {
+    "text": "提案を却下できませんでした。記憶は変わっていません。",
+    "native_speaker_check": "pending"
+  },
   "could_not_revoke": {
     "text": "許可を取り消すことができませんでした。",
     "native_speaker_check": "pending"
   },
   "could_not_save": {
     "text": "この項目は保存できませんでした。",
+    "native_speaker_check": "pending"
+  },
+  "could_not_suggest": {
+    "text": "提案を置けなかったので、記憶には何も追加されていません。",
     "native_speaker_check": "pending"
   },
   "could_not_unlock": {
@@ -337,6 +349,34 @@
   },
   "size_note": {
     "text": "この見出しの下にある本文のバイト数",
+    "native_speaker_check": "pending"
+  },
+  "suggest_add": {
+    "text": "提案として置く",
+    "native_speaker_check": "pending"
+  },
+  "suggest_approve": {
+    "text": "承認する",
+    "native_speaker_check": "pending"
+  },
+  "suggest_empty": {
+    "text": "待っている提案はありません。",
+    "native_speaker_check": "pending"
+  },
+  "suggest_heading": {
+    "text": "提案",
+    "native_speaker_check": "pending"
+  },
+  "suggest_note": {
+    "text": "AIの提案は記憶の項目ではありません。この画面で承認するまで、記憶には追加されません。却下しても記憶には何も追加されません。",
+    "native_speaker_check": "pending"
+  },
+  "suggest_pending": {
+    "text": "まだ記憶には入っていません。",
+    "native_speaker_check": "pending"
+  },
+  "suggest_reject": {
+    "text": "却下する",
     "native_speaker_check": "pending"
   },
   "tag_label": {

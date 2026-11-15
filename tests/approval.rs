@@ -1,0 +1,455 @@
+//! Approval before a suggestion becomes memory.
+//!
+//! The database file is under the system temp directory.
+//! These tests do not open a web view.
+
+#![forbid(unsafe_code)]
+
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use umi::network::ReadInfo;
+use umi::Session;
+
+const KEPT: &str = "Likes short answers.";
+const HELD: &str = "Keeps paper cranes.";
+
+#[test]
+fn suggestion_is_not_memory_until_approve() {
+    let temp = TempDb::new();
+    let path = temp.db();
+    let mut session = open(&temp);
+    session.add("me", KEPT).unwrap();
+    let kept_items = json_array(&session.snapshot_json().unwrap(), "items");
+    assert!(kept_items.contains(KEPT));
+    assert!(!kept_items.contains(HELD));
+
+    let held = session.suggest_json("me", HELD);
+    assert!(held.contains("\"ok\":true"));
+    assert_eq!(json_array(&held, "items"), kept_items);
+    let pending = json_array(&held, "suggestions");
+    assert!(pending.contains(HELD));
+    assert!(!json_array(&held, "items").contains(HELD));
+    assert_eq!(pending.matches(HELD).count(), 1);
+    let suggestion_id = first_id(&pending);
+    assert!(!session.pack("me").unwrap().contains(HELD));
+    assert!(!session.pack("work").unwrap().contains(HELD));
+    assert!(!session.pack("both").unwrap().contains(HELD));
+    assert!(session.pack("both").unwrap().contains(KEPT));
+    let export = fs::read_to_string(session.export_all().unwrap()).unwrap();
+    assert!(export.contains(KEPT));
+    assert!(!export.contains(HELD));
+    assert!(session.list_reads().unwrap().is_empty());
+
+    drop(session);
+    assert_sealed(&path);
+    let mut session = open(&temp);
+    let reopened = session.snapshot_json().unwrap();
+    assert_eq!(json_array(&reopened, "items"), kept_items);
+    assert!(json_array(&reopened, "suggestions").contains(HELD));
+    assert_eq!(
+        first_id(&json_array(&reopened, "suggestions")),
+        suggestion_id
+    );
+
+    let (grant, token) = session.create_grant("Desk", "both", "never", 10).unwrap();
+    let pack = session.read_with_token_at(&token, "both", 20).unwrap();
+    assert!(pack.contains(KEPT));
+    assert!(!pack.contains(HELD));
+    assert_eq!(session.list_reads().unwrap().len(), 1);
+
+    let rejected = session.reject_json(suggestion_id);
+    assert!(rejected.contains("\"ok\":true"));
+    assert_eq!(json_array(&rejected, "items"), kept_items);
+    assert!(!json_array(&rejected, "suggestions").contains(HELD));
+    assert!(!session.pack("both").unwrap().contains(HELD));
+    assert!(session.pack("both").unwrap().contains(KEPT));
+    let export = fs::read_to_string(session.export_all().unwrap()).unwrap();
+    assert!(!export.contains(HELD));
+    let missing = session.reject_json(suggestion_id);
+    assert!(missing.contains("\"ok\":false"));
+    assert!(missing.contains("missing_suggestion"));
+    assert_eq!(
+        json_array(&session.snapshot_json().unwrap(), "items"),
+        kept_items
+    );
+    assert_eq!(session.list_reads().unwrap().len(), 1);
+
+    let bad = session.suggest_json("other", HELD);
+    assert!(bad.contains("\"ok\":false"));
+    let after_bad = session.snapshot_json().unwrap();
+    assert_eq!(json_array(&after_bad, "items"), kept_items);
+    assert!(!json_array(&after_bad, "suggestions").contains(HELD));
+
+    let held_again = session.suggest_json("work", HELD);
+    assert!(held_again.contains("\"ok\":true"));
+    assert_eq!(json_array(&held_again, "items"), kept_items);
+    let pending = json_array(&held_again, "suggestions");
+    assert!(pending.contains(HELD));
+    assert!(pending.contains("\"tag\":\"work\""));
+    let suggestion_id = first_id(&pending);
+    let items_before_write = json_array(&session.snapshot_json().unwrap(), "items");
+
+    let origin = catalog_origin();
+    let description = "Reads one pack.";
+    let info = ReadInfo {
+        origin: &origin,
+        description,
+        version: "0.0.0",
+    };
+    let mut called = false;
+    let reply = umi::network::answer_mcp(
+        "{\"jsonrpc\":\"2.0\",\"id\":9,\"method\":\"tools/call\",\"params\":{\"name\":\"add_memory\",\"arguments\":{\"body\":\"Keeps paper cranes.\"}}}",
+        &info,
+        |_, _| {
+            called = true;
+            Ok(String::new())
+        },
+    )
+    .unwrap();
+    assert!(!called);
+    assert!(reply.contains("\"isError\":true"));
+    assert!(reply.contains("\"text\":\"tool\""));
+    assert!(!reply.contains(HELD));
+    let after_tool = session.snapshot_json().unwrap();
+    assert_eq!(json_array(&after_tool, "items"), items_before_write);
+    assert!(json_array(&after_tool, "suggestions").contains(HELD));
+    let listed = umi::network::answer_mcp(
+        "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/list\"}",
+        &info,
+        |_, _| {
+            called = true;
+            Ok(String::new())
+        },
+    )
+    .unwrap();
+    assert!(!called);
+    assert!(listed.contains("read_pack"));
+    assert!(!listed.contains("suggest"));
+    assert!(!listed.contains("approve"));
+    assert!(!listed.contains(HELD));
+
+    let approved = session.approve_json(suggestion_id);
+    assert!(approved.contains("\"ok\":true"));
+    let items = json_array(&approved, "items");
+    assert!(items.contains(KEPT));
+    assert_eq!(items.matches(HELD).count(), 1);
+    assert!(items.contains("\"tag\":\"work\""));
+    assert!(!json_array(&approved, "suggestions").contains(HELD));
+    assert!(session.pack("work").unwrap().contains(HELD));
+    assert!(!session.pack("me").unwrap().contains(HELD));
+    let export = fs::read_to_string(session.export_all().unwrap()).unwrap();
+    assert!(export.contains(HELD));
+    let second = session.approve_json(suggestion_id);
+    assert!(second.contains("\"ok\":false"));
+    assert!(second.contains("missing_suggestion"));
+    let once = session.snapshot_json().unwrap();
+    assert_eq!(json_array(&once, "items").matches(HELD).count(), 1);
+    assert!(!json_array(&once, "suggestions").contains(HELD));
+
+    let pack = session.read_with_token_at(&token, "both", 30).unwrap();
+    assert!(pack.contains(HELD));
+    assert!(pack.contains(KEPT));
+    session.revoke_grant(grant.id, 40).unwrap();
+    let err = session.read_with_token_at(&token, "both", 50).unwrap_err();
+    assert_eq!(err.detail(), "revoked");
+    assert_eq!(session.list_reads().unwrap().len(), 2);
+    let reads = json_array(&session.snapshot_json().unwrap(), "reads");
+    assert!(!reads.contains(HELD));
+    assert!(!reads.contains(KEPT));
+    drop(session);
+    assert_sealed(&path);
+
+    let root = root();
+    let store_src = fs::read_to_string(root.join("src/store/mod.rs")).unwrap();
+    let suggest = region(&store_src, "fn suggest(");
+    assert!(suggest.contains("include_str!(\"sql/insert_suggestion\")"));
+    assert!(!suggest.contains("include_str!(\"sql/insert_item\")"));
+    assert!(!suggest.contains("approve_suggestion"));
+    let approve = region(&store_src, "fn approve_suggestion(");
+    assert!(approve.contains("include_str!(\"sql/get_suggestion\")"));
+    assert!(approve.contains("include_str!(\"sql/insert_item\")"));
+    assert!(approve.contains("include_str!(\"sql/delete_suggestion\")"));
+    let reject = region(&store_src, "fn reject_suggestion(");
+    assert!(reject.contains("include_str!(\"sql/delete_suggestion\")"));
+    assert!(!reject.contains("include_str!(\"sql/insert_item\")"));
+    let add = region(&store_src, "fn add(");
+    assert!(add.contains("include_str!(\"sql/insert_item\")"));
+    assert!(!add.contains("suggestion"));
+    let product = store_src.split("mod tests").next().unwrap();
+    assert_eq!(
+        product.matches("include_str!(\"sql/insert_item\")").count(),
+        2
+    );
+    assert_eq!(
+        product
+            .matches("include_str!(\"sql/insert_suggestion\")")
+            .count(),
+        1
+    );
+
+    let session_src = fs::read_to_string(root.join("src/session.rs")).unwrap();
+    let suggest = region(&session_src, "fn suggest(");
+    assert!(suggest.contains(".suggest("));
+    assert!(!suggest.contains(".add("));
+    assert!(!suggest.contains("approve_suggestion"));
+    let approve = region(&session_src, "fn approve_suggestion(");
+    assert!(approve.contains(".approve_suggestion("));
+    assert!(!approve.contains(".add("));
+    let reject = region(&session_src, "fn reject_suggestion(");
+    assert!(reject.contains(".reject_suggestion("));
+    assert!(!reject.contains(".add("));
+    assert!(!reject.contains("insert_item"));
+
+    let mcp = fs::read_to_string(root.join("src/network/mcp.rs")).unwrap();
+    assert!(mcp.contains("read_pack"));
+    assert!(!mcp.contains("suggest"));
+    assert!(!mcp.contains("approve"));
+    assert!(!mcp.contains("insert_item"));
+
+    let shell = fs::read_to_string(root.join("window/src/main.rs")).unwrap();
+    assert!(shell.contains("suggest_addition"));
+    assert!(shell.contains("approve_suggestion"));
+    assert!(shell.contains("reject_suggestion"));
+    let run_mcp = region(&shell, "fn run_mcp(");
+    assert!(!run_mcp.contains("suggest"));
+    assert!(!run_mcp.contains("approve_suggestion"));
+    assert!(run_mcp.contains("read_with_token"));
+    let build = fs::read_to_string(root.join("window/build.rs")).unwrap();
+    let caps = fs::read_to_string(root.join("window/capabilities/default.json")).unwrap();
+    for name in [
+        "suggest_addition",
+        "approve_suggestion",
+        "reject_suggestion",
+    ] {
+        assert!(build.contains(name), "{name}");
+    }
+    for name in [
+        "allow-suggest-addition",
+        "allow-approve-suggestion",
+        "allow-reject-suggestion",
+    ] {
+        assert!(caps.contains(name), "{name}");
+    }
+
+    let js = fs::read_to_string(root.join("window/ui/app.js")).unwrap();
+    let html = fs::read_to_string(root.join("window/ui/index.html")).unwrap();
+    assert!(html.contains("id=\"suggestions\""));
+    assert!(html.contains("id=\"suggest-form\""));
+    assert!(html.contains("id=\"items\""));
+    assert!(!js.contains("writeFile"));
+    assert!(!js.contains("mcp.json"));
+    assert!(!js.contains("innerHTML"));
+    let apply = js_region(&js, "function apply");
+    assert!(apply.contains("paintItems(page.items || [])"));
+    assert!(apply.contains("paintSuggestions(page.suggestions || [])"));
+    assert!(!apply.contains("paintItems(page.suggestions"));
+    let paint_items = js_region(&js, "function paintItems");
+    assert!(!paint_items.contains("suggestion"));
+    assert!(paint_items.contains("addEventListener"));
+    let paint = js_region(&js, "function paintSuggestions");
+    assert!(paint.contains("className = \"suggestion\""));
+    assert!(paint.contains("suggest_pending"));
+    assert!(paint.contains("approveSuggestion"));
+    assert!(paint.contains("rejectSuggestion"));
+    assert!(!paint.contains("add_item"));
+    assert!(!paint.contains("suggest_addition"));
+    let hold = js_region(&js, "async function holdSuggestion");
+    assert!(hold.contains("suggest_addition"));
+    assert!(!hold.contains("add_item"));
+    assert!(!hold.contains("approve_suggestion"));
+    let approve_js = js_region(&js, "async function approveSuggestion");
+    assert!(approve_js.contains("approve_suggestion"));
+    assert!(!approve_js.contains("add_item"));
+    assert!(!approve_js.contains("suggest_addition"));
+    assert!(approve_js.find("approve_suggestion").unwrap() < approve_js.find("apply(").unwrap());
+    let reject_js = js_region(&js, "async function rejectSuggestion");
+    assert!(reject_js.contains("reject_suggestion"));
+    assert!(!reject_js.contains("add_item"));
+    assert!(!reject_js.contains("delete_item"));
+    assert!(!reject_js.contains("approve_suggestion"));
+    assert!(js.contains("call(\"add_item\""));
+
+    let mut sql = String::new();
+    for entry in fs::read_dir(root.join("src/store/sql")).unwrap() {
+        sql.push_str(&fs::read_to_string(entry.unwrap().path()).unwrap());
+        sql.push('\n');
+    }
+    assert_eq!(sql.matches("insert into items").count(), 2);
+    assert_eq!(sql.matches("insert into suggestions").count(), 1);
+    assert_eq!(sql.matches("delete from suggestions").count(), 1);
+    assert_eq!(sql.matches("delete from items").count(), 2);
+
+    let ja = fs::read_to_string(root.join("i18n/ja.json")).unwrap();
+    let en = fs::read_to_string(root.join("i18n/en.json")).unwrap();
+    assert!(!ja.contains("\"checked\""));
+    for key in [
+        "suggest_note",
+        "suggest_pending",
+        "suggest_approve",
+        "suggest_reject",
+        "suggest_add",
+        "could_not_approve",
+        "could_not_reject",
+        "could_not_suggest",
+    ] {
+        assert!(en.contains(&format!("\"{key}\"")), "{key}");
+        let at = ja
+            .find(&format!("\"{key}\""))
+            .unwrap_or_else(|| panic!("{key}"));
+        let rest = &ja[at..];
+        let end = rest.find("},").unwrap_or_else(|| panic!("{key}"));
+        assert!(
+            rest[..end].contains("\"native_speaker_check\": \"pending\""),
+            "{key}"
+        );
+    }
+    let spec = fs::read_to_string(root.join("docs/specs/M1.md")).unwrap();
+    assert!(spec.contains("That check is real."));
+    assert!(!spec.contains("That rule is already a placeholder check."));
+    let principles = fs::read_to_string(root.join("docs/PRINCIPLES.md")).unwrap();
+    assert!(principles.contains("AIs can't write to memory directly."));
+    assert!(
+        principles.contains("They can only suggest additions, which the user approves or rejects.")
+    );
+}
+
+fn assert_sealed(path: &Path) {
+    let bytes = fs::read(path).unwrap();
+    assert!(bytes.len() > 16, "{}", path.display());
+    assert!(!bytes.starts_with(b"SQLite format 3\0"));
+    for phrase in [KEPT, HELD] {
+        let raw = phrase.as_bytes();
+        assert!(
+            !bytes.windows(raw.len()).any(|window| window == raw),
+            "{phrase} was in the memory file bytes"
+        );
+    }
+}
+
+fn json_array(page: &str, key: &str) -> String {
+    let marker = format!("\"{key}\":");
+    let start = page
+        .find(&marker)
+        .unwrap_or_else(|| panic!("missing {key}"));
+    let rest = &page[start + marker.len()..];
+    assert!(rest.starts_with('['), "{key}");
+    let mut depth = 0;
+    for (index, ch) in rest.char_indices() {
+        match ch {
+            '[' => depth += 1,
+            ']' => {
+                depth -= 1;
+                if depth == 0 {
+                    return rest[..=index].to_string();
+                }
+            }
+            _ => {}
+        }
+    }
+    panic!("unclosed {key}");
+}
+
+fn first_id(array: &str) -> i64 {
+    let marker = "\"id\":";
+    let start = array.find(marker).expect("id") + marker.len();
+    let end = array[start..]
+        .find(|ch: char| !ch.is_ascii_digit())
+        .map(|index| start + index)
+        .unwrap_or(array.len());
+    array[start..end].parse().unwrap()
+}
+
+fn region<'a>(source: &'a str, needle: &str) -> &'a str {
+    assert_eq!(source.matches(needle).count(), 1, "{needle}");
+    let start = source.find(needle).unwrap();
+    let open = source[start..].find('{').unwrap() + start;
+    let mut depth = 0;
+    for (offset, ch) in source[open..].char_indices() {
+        match ch {
+            '{' => depth += 1,
+            '}' => {
+                depth -= 1;
+                if depth == 0 {
+                    return &source[start..=open + offset];
+                }
+            }
+            _ => {}
+        }
+    }
+    panic!("unclosed {needle}");
+}
+
+fn js_region<'a>(source: &'a str, name: &str) -> &'a str {
+    let start = source
+        .find(name)
+        .unwrap_or_else(|| panic!("missing {name}"));
+    assert_eq!(source.matches(name).count(), 1, "{name}");
+    let rest = &source[start..];
+    let async_at = rest[1..].find("\nasync function").map(|index| index + 1);
+    let plain_at = rest[1..].find("\nfunction ").map(|index| index + 1);
+    let end = match (async_at, plain_at) {
+        (Some(async_fn), Some(plain_fn)) => async_fn.min(plain_fn),
+        (Some(async_fn), None) => async_fn,
+        (None, Some(plain_fn)) => plain_fn,
+        (None, None) => rest.len(),
+    };
+    &rest[..end]
+}
+
+fn catalog_origin() -> String {
+    let en = fs::read_to_string(root().join("i18n/en.json")).unwrap();
+    umi::catalog_text(&en, "mcp_origin").unwrap()
+}
+
+fn open(temp: &TempDb) -> Session {
+    let en = fs::read_to_string(root().join("i18n/en.json")).unwrap();
+    let ja = fs::read_to_string(root().join("i18n/ja.json")).unwrap();
+    Session::open(&temp.db(), &en, &ja, env!("CARGO_PKG_VERSION")).unwrap()
+}
+
+fn root() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+}
+
+struct TempDb {
+    dir: PathBuf,
+}
+
+impl TempDb {
+    fn new() -> Self {
+        let temp = std::env::temp_dir().canonicalize().expect("temp directory");
+        assert!(std::env::var_os("HOME")
+            .map(|home| !temp.starts_with(PathBuf::from(home)))
+            .unwrap_or(true));
+        let ticket = TICKET.fetch_add(1, Ordering::Relaxed);
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|duration| duration.as_nanos())
+            .unwrap_or(0);
+        let dir = temp.join(format!(
+            "umi-approval-{}-{}-{}",
+            std::process::id(),
+            nanos,
+            ticket
+        ));
+        fs::create_dir_all(&dir).unwrap();
+        Self {
+            dir: dir.canonicalize().unwrap(),
+        }
+    }
+
+    fn db(&self) -> PathBuf {
+        self.dir.join("memory.sqlite")
+    }
+}
+
+impl Drop for TempDb {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.dir);
+    }
+}
+
+static TICKET: AtomicU64 = AtomicU64::new(1);
