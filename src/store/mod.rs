@@ -88,6 +88,13 @@ impl Store {
             .map_err(|err| Error::new(ErrorKind::Query, err.to_string()))?;
         conn.execute(include_str!("sql/create_read_log"), [])
             .map_err(|err| Error::new(ErrorKind::Query, err.to_string()))?;
+        let hash_column: i64 = conn
+            .query_row(include_str!("sql/token_hash_column"), [], |row| row.get(0))
+            .map_err(|err| Error::new(ErrorKind::Query, err.to_string()))?;
+        if hash_column == 0 {
+            conn.execute(include_str!("sql/add_token_hash"), [])
+                .map_err(|err| Error::new(ErrorKind::Query, err.to_string()))?;
+        }
         Ok(Self { conn })
     }
 
@@ -181,6 +188,7 @@ impl Store {
         scope: &str,
         created_unix_ms: i64,
         expires_unix_ms: Option<i64>,
+        token_hash: &str,
     ) -> Result<Grant, Error> {
         if name.trim().is_empty() || name.chars().any(|ch| ch == '\n' || ch == '\r') {
             return Err(Error::new(ErrorKind::Query, "blank_name"));
@@ -191,12 +199,23 @@ impl Store {
         self.conn
             .execute(
                 include_str!("sql/insert_grant"),
-                params![name, scope, created_unix_ms, expires_unix_ms],
+                params![name, scope, created_unix_ms, expires_unix_ms, token_hash],
             )
             .map_err(|err| Error::new(ErrorKind::Query, err.to_string()))?;
         let id = self.conn.last_insert_rowid();
         self.get_grant(id)?
             .ok_or_else(|| Error::new(ErrorKind::Query, "missing_grant"))
+    }
+
+    pub fn get_grant_by_hash(&self, token_hash: &str) -> Result<Option<Grant>, Error> {
+        self.conn
+            .query_row(
+                include_str!("sql/get_grant_by_hash"),
+                params![token_hash],
+                map_grant,
+            )
+            .optional()
+            .map_err(|err| Error::new(ErrorKind::Query, err.to_string()))
     }
 
     pub fn list_grants(&self) -> Result<Vec<Grant>, Error> {

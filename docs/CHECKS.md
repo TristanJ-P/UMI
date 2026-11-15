@@ -73,21 +73,21 @@ A Work grant cannot read Me or Both. A Work grant can read Work. The log of that
 
 ## bind-loopback
 
-Status: placeholder
+Status: real
 
-The localhost server must listen on 127.0.0.1 only, never 0.0.0.0. No server exists yet, so nothing here opens a socket and reads its local address. The address scan above does reject an unspecified address written as a literal or as `Ipv4Addr::UNSPECIFIED`. That is not the same as watching a running server.
+The read server binds 127.0.0.1 only. The test reads the bound address. It does not bind every interface, and it does not add an outbound allowlist entry. The offline suite blocks every connect, including a connect to that listener, so the Origin and token fixtures call the same decision function the listener writes back. Linux CI does not start the desktop window, because this CI does not compile the window.
 
 ## origin-check
 
-Status: placeholder
+Status: real
 
-The localhost server must reject a bad Origin header. Origin is the label a browser sends so one site can be told apart from another. No server exists yet. This test does not send a request.
+A read whose Origin header is not the catalog value is refused. Origin is the site label on the request. The refused read is not added to the log, and the memory text is not returned.
 
 ## token-on-every-request
 
-Status: placeholder
+Status: real
 
-The localhost server must refuse a request that has no grant token. No server exists yet. This test does not send a request.
+A read with no token, or the wrong token, is refused. The refused read is not added to the log. The stdio path uses the same check.
 
 ## ai-write-approval
 
@@ -97,9 +97,9 @@ An AI must not write memory. It may only suggest an addition, and the user appro
 
 ## token-hash
 
-Status: placeholder
+Status: real
 
-Grant tokens must be stored only as hashes. A hash is a one-way fingerprint. This tip has a grant store and no token. This placeholder does not prove a hash.
+The grant token is shown once. The database stores a hash of it. A hash is a one-way fingerprint. The test checks that the token text is not in the snapshot and not in the database file. A different token is refused.
 
 ## read-log
 
@@ -117,7 +117,7 @@ The library builds the three packs. Tests check the sections, the header, the si
 
 Status: placeholder
 
-MCP Inspector is the official test client for a local MCP server. MCP (Model Context Protocol) is the way an AI app connects to a local tool. No MCP server exists yet. Inspector has not been run.
+MCP Inspector is the official test client for a local MCP server. MCP (Model Context Protocol) is the way an AI app connects to a local tool. A headless read path exists. It is not the Inspector protocol. Inspector has not been run.
 
 ## Known gaps
 
@@ -129,6 +129,6 @@ These are real limits of the checks above. They are not extra guarantees.
 - A dependency whose name is not on the denylist could still make a network call. `windows-sys` is one of those names, because the same crate can also set the Windows console to UTF-8. Unsafe is forbidden in our crate, which blocks a hand-written socket, not a safe wrapper we have not named.
 - The secret scan looks for a short list of patterns only.
 - The native-speaker field does not prove a person checked the Japanese.
-- Placeholders do not prove Origin, tokens, bind behavior, a pack size cap, or MCP. Library tests check grant expiry, revoke, scope, and the read log. A size limit is not set. There is no MCP server.
+- Placeholders do not prove an AI write approval, a pack size cap, or MCP Inspector. Library tests check grant expiry, revoke, scope, the read log, the loopback bind, Origin, the token, and the token hash. A size limit is not set. Inspector has not been run. Linux CI does not start the window process.
 - The offline suite uses a Linux network namespace. Windows has not been run.
 - Linux CI does not open the desktop window and does not use WebView2. It proves the store and pack calls the window makes, on a temporary file. It does not prove the window draws on Windows.

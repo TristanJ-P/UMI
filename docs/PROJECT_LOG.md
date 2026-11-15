@@ -45,3 +45,7 @@ The window can export every item to a text file and, after one confirmation, del
 ## 2026-11-15, local grant
 
 The window can turn on a read-only local grant, revoke it, revoke all of them, and show a read log of the grant, the pack, and the time; copy and paste of packs stay manual, Japanese for the new words is pending a native-speaker check, and there is still no MCP server.
+
+## 2026-11-15, headless read
+
+The same library can read a pack on stdio or on 127.0.0.1 when a live grant token and the Origin label match; revoke refuses the next read, the token is stored only as a hash, the window stays the place to grant and revoke, MCP Inspector was not run, Japanese for the new words is pending a native-speaker check, and the file stays ordinary SQLite.

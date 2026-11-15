@@ -120,7 +120,7 @@
     "text": "Not used yet"
   },
   "grant_paste_manual": {
-    "text": "Copy and paste of packs stay manual until a grant is on. A grant does not paste a pack for you."
+    "text": "Copy and paste of packs stay manual. A grant does not paste a pack for you."
   },
   "grant_read_both": {
     "text": "Read Both"
@@ -158,6 +158,9 @@
   "grant_scope_label": {
     "text": "Scope"
   },
+  "grant_token_once": {
+    "text": "This token is shown once. If you paste it into another app, it stays in plain text there. Revoke still refuses the next read."
+  },
   "grant_turn_on": {
     "text": "Turn on grant"
   },
@@ -178,6 +181,15 @@
   },
   "items_heading": {
     "text": "Items"
+  },
+  "mcp_config": {
+    "text": "Paste these fields into the other app yourself. UMI does not edit that app. origin is the value below. token is the token shown once. pack is me, work, or both."
+  },
+  "mcp_listen": {
+    "text": "The read server listens on 127.0.0.1 only. It does not listen on every network interface."
+  },
+  "mcp_origin": {
+    "text": "http://127.0.0.1"
   },
   "local_time": {
     "text": "local time"

@@ -51,21 +51,21 @@ summary = "A Work grant cannot read Me or Both. A successful read is logged with
 
 [[check]]
 id = "bind-loopback"
-status = "placeholder"
-test = "placeholder_bind_loopback"
-summary = "The localhost server must listen on 127.0.0.1 only, never 0.0.0.0. No server exists yet."
+status = "real"
+test = "loopback_bind_is_ipv4_loopback"
+summary = "The read server listens on 127.0.0.1 only. The test checks the bound address. The outbound allowlist stays empty."
 
 [[check]]
 id = "origin-check"
-status = "placeholder"
-test = "placeholder_origin_check"
-summary = "The localhost server must reject a bad Origin header. No server exists yet."
+status = "real"
+test = "bad_origin_is_refused"
+summary = "A read with the wrong Origin is refused and is not logged. Origin is the site label on the request."
 
 [[check]]
 id = "token-on-every-request"
-status = "placeholder"
-test = "placeholder_token_on_every_request"
-summary = "The localhost server must refuse a request with no grant token. No server exists yet."
+status = "real"
+test = "missing_token_is_refused"
+summary = "A read with no token, or the wrong token, is refused and is not logged."
 
 [[check]]
 id = "ai-write-approval"
@@ -75,9 +75,9 @@ summary = "An AI must not write memory without the user's approval. No AI write 
 
 [[check]]
 id = "token-hash"
-status = "placeholder"
-test = "placeholder_token_hash"
-summary = "Grant tokens must be stored only as hashes. This tip has no token. The placeholder does not prove a hash."
+status = "real"
+test = "grant_token_is_stored_only_as_a_hash"
+summary = "The grant token is shown once. The database stores a hash, not the token."
 
 [[check]]
 id = "read-log"
@@ -95,4 +95,4 @@ summary = "The library builds the three packs. Tests check sections, the size co
 id = "mcp-inspector"
 status = "placeholder"
 test = "placeholder_mcp_inspector"
-summary = "MCP Inspector must be run against the local server. No MCP server exists yet."
+summary = "A local read path exists. MCP Inspector has not been run, so this placeholder does not prove Inspector."

@@ -1,11 +1,15 @@
 //! The only module that may open a socket.
 //!
 //! No outbound address is approved. The list is `allowlist.txt` in this folder.
-//! Nothing here calls the network yet.
-//! The test below only checks that the suite was started with the network blocked.
+//! The read server binds the IPv4 loopback address only. It does not call out.
+//! The test below checks that the suite was started with the network blocked.
 
 #![allow(clippy::disallowed_methods)]
 #![allow(clippy::disallowed_types)]
+
+mod loopback;
+
+pub use loopback::{answer_block, answer_http, Loopback};
 
 #[cfg(test)]
 mod tests {

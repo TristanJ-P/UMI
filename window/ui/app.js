@@ -99,6 +99,9 @@ function paintChrome() {
   pair("delete-all", "delete_all");
   pair("grant-heading", "grant_heading");
   pair("grant-paste", "grant_paste_manual");
+  pair("grant-listen", "mcp_listen");
+  pair("grant-origin", "mcp_origin");
+  pair("grant-config", "mcp_config");
   pair("grant-revoke-note", "grant_revoke_note");
   pair("grant-read-only", "grant_read_only");
   pair("grant-name-label", "grant_name_label");
@@ -318,6 +321,10 @@ async function createGrant(event) {
   }
   document.getElementById("grant-name").value = "";
   apply(page);
+  if (page.token) {
+    document.getElementById("grant-token").textContent =
+      line("grant_token_once") + "\n" + page.token;
+  }
 }
 
 async function revokeGrant(id) {

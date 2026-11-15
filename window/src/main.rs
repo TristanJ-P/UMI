@@ -28,6 +28,12 @@ enum Boot {
 }
 
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("mcp") {
+        if run_mcp().is_err() {
+            std::process::exit(1);
+        }
+        return;
+    }
     let boot = match open_session() {
         Ok(session) => Boot::Ready(Box::new(session)),
         Err(code) => Boot::Failed(code),
@@ -61,6 +67,40 @@ fn main() {
         .run(tauri::generate_context!());
     if app.is_err() {
         std::process::exit(1);
+    }
+}
+
+fn run_mcp() -> Result<(), String> {
+    let session = open_session()?;
+    let origin = catalog_text(EN, "mcp_origin").map_err(|err| err.code().to_string())?;
+    let listen = catalog_text(EN, "mcp_listen").map_err(|err| err.code().to_string())?;
+    let bound = umi::network::Loopback::bind().map_err(|_| "bind".to_string())?;
+    let port = bound.port().map_err(|_| "bind".to_string())?;
+    eprintln!("{listen}");
+    eprintln!("{port}");
+    let shared = std::sync::Arc::new(Mutex::new(session));
+    let origin_thread = origin.clone();
+    let shared_thread = std::sync::Arc::clone(&shared);
+    std::thread::spawn(move || loop {
+        let origin = origin_thread.clone();
+        let shared = std::sync::Arc::clone(&shared_thread);
+        let _ = bound.serve_one(&origin, |token, pack| {
+            let mut session = shared.lock().unwrap_or_else(|poison| poison.into_inner());
+            session.read_with_token(token, pack)
+        });
+    });
+    let mut block = String::new();
+    let _ = std::io::Read::read_to_string(&mut std::io::stdin(), &mut block);
+    if !block.trim().is_empty() {
+        let mut session = shared.lock().unwrap_or_else(|poison| poison.into_inner());
+        let answer = umi::network::answer_block(&block, &origin, |token, pack| {
+            session.read_with_token(token, pack)
+        });
+        print!("{answer}");
+        std::process::exit(0);
+    }
+    loop {
+        std::thread::park();
     }
 }
 
