@@ -19,8 +19,20 @@
     "text": "項目をすべて削除しますか？削除すると行は消えます。ディスク上の古いバイトは消えません。",
     "native_speaker_check": "pending"
   },
+  "copied_lines": {
+    "text": "これらの行はクリップボードに入りました。自分で貼り付けてください。",
+    "native_speaker_check": "pending"
+  },
+  "copied_pack": {
+    "text": "パックの文章はクリップボードに入りました。自分で貼り付けてください。",
+    "native_speaker_check": "pending"
+  },
   "copy_both": {
     "text": "両方をコピーする",
+    "native_speaker_check": "pending"
+  },
+  "copy_lines": {
+    "text": "これらの行をコピー",
     "native_speaker_check": "pending"
   },
   "copy_me": {
@@ -281,6 +293,10 @@
   },
   "pack_name_work": {
     "text": "自分の仕事について",
+    "native_speaker_check": "pending"
+  },
+  "paste_only": {
+    "text": "コピーすると、文章はクリップボードに入ります。ほかのアプリへの貼り付けは、自分で行います。UMIはそのアプリを編集せず、代わりに貼り付けません。",
     "native_speaker_check": "pending"
   },
   "same_file": {

@@ -38,6 +38,7 @@ document.getElementById("export-all").addEventListener("click", exportAll);
 document.getElementById("delete-all").addEventListener("click", removeAll);
 document.getElementById("grant-form").addEventListener("submit", createGrant);
 document.getElementById("grant-revoke-all").addEventListener("click", revokeAllGrants);
+document.getElementById("copy-lines").addEventListener("click", copyLines);
 
 for (const [id, key, kind, action] of buttons) {
   document.getElementById(id).addEventListener("click", () => {
@@ -103,6 +104,8 @@ function paintChrome() {
   pair("grant-listen", "mcp_listen");
   pair("grant-origin", "mcp_origin");
   pair("grant-config", "mcp_config");
+  pair("paste-only", "paste_only");
+  pair("copy-lines", "copy_lines");
   pair("grant-revoke-note", "grant_revoke_note");
   pair("grant-read-only", "grant_read_only");
   pair("grant-name-label", "grant_name_label");
@@ -325,6 +328,27 @@ async function createGrant(event) {
   if (page.token) {
     document.getElementById("grant-token").textContent =
       line("grant_token_once") + "\n" + page.token;
+    document.getElementById("paste-lines").textContent = pasteLines(page.token);
+  }
+}
+
+function pasteLines(token) {
+  const origin = text("mcp_origin").en;
+  return "origin: " + origin + "\ntoken: " + token + "\npack: me\n";
+}
+
+async function copyLines() {
+  const body = document.getElementById("paste-lines").textContent;
+  if (!body) {
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(body);
+    document.getElementById("paste-note").textContent = line("copied_lines");
+    clearError();
+  } catch (_err) {
+    document.getElementById("paste-note").textContent = "";
+    showError("clipboard_failed", "copy");
   }
 }
 
@@ -394,8 +418,10 @@ async function copyPack(kind) {
   document.getElementById("pack").textContent = page.pack;
   try {
     await navigator.clipboard.writeText(page.pack);
+    document.getElementById("paste-note").textContent = line("copied_pack");
     clearError();
   } catch (_err) {
+    document.getElementById("paste-note").textContent = "";
     showError("clipboard_failed", "copy");
   }
 }

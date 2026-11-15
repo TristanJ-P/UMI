@@ -14,8 +14,17 @@
   "confirm_delete_all": {
     "text": "Delete all items? Delete removes the rows. It does not wipe the old bytes on disk."
   },
+  "copied_lines": {
+    "text": "These lines are on the clipboard. Paste them yourself."
+  },
+  "copied_pack": {
+    "text": "The pack text is on the clipboard. Paste it yourself."
+  },
   "copy_both": {
     "text": "Copy Both"
+  },
+  "copy_lines": {
+    "text": "Copy these lines"
   },
   "copy_me": {
     "text": "Copy About Me"
@@ -211,6 +220,9 @@
   },
   "pack_name_work": {
     "text": "About my work"
+  },
+  "paste_only": {
+    "text": "Copy puts the text on the clipboard. You paste it into the other app yourself. UMI does not edit that app and does not paste for you."
   },
   "same_file": {
     "text": "This path is the memory file this window opened. From the window folder, cargo run -- mcp opens this same file when UMI_MEMORY_FILE is the same, or when it is unset for both. On Windows, unset uses the local app data folder. Create a grant, copy the token, call read_pack, then revoke. The next tool call is refused."
