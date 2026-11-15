@@ -180,7 +180,7 @@ const REQUIRED: &[(&str, &str)] = &[
     ("bind-loopback", "real"),
     ("origin-check", "real"),
     ("token-on-every-request", "real"),
-    ("ai-write-approval", "placeholder"),
+    ("ai-write-approval", "real"),
     ("token-hash", "real"),
     ("read-log", "real"),
     ("pack-format", "placeholder"),

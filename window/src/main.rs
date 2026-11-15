@@ -54,6 +54,9 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             snapshot,
             add_item,
+            suggest_addition,
+            approve_suggestion,
+            reject_suggestion,
             edit_item,
             delete_item,
             delete_all,
@@ -168,6 +171,33 @@ fn add_item(state: tauri::State<'_, AppState>, tag: String, body: String) -> Str
     let mut boot = lock(state.inner());
     match &mut *boot {
         Boot::Ready(session) => session.add_json(&tag, &body),
+        Boot::Failed(code) => failed_page(code),
+    }
+}
+
+#[tauri::command]
+fn suggest_addition(state: tauri::State<'_, AppState>, tag: String, body: String) -> String {
+    let mut boot = lock(state.inner());
+    match &mut *boot {
+        Boot::Ready(session) => session.suggest_json(&tag, &body),
+        Boot::Failed(code) => failed_page(code),
+    }
+}
+
+#[tauri::command]
+fn approve_suggestion(state: tauri::State<'_, AppState>, id: i64) -> String {
+    let mut boot = lock(state.inner());
+    match &mut *boot {
+        Boot::Ready(session) => session.approve_json(id),
+        Boot::Failed(code) => failed_page(code),
+    }
+}
+
+#[tauri::command]
+fn reject_suggestion(state: tauri::State<'_, AppState>, id: i64) -> String {
+    let mut boot = lock(state.inner());
+    match &mut *boot {
+        Boot::Ready(session) => session.reject_json(id),
         Boot::Failed(code) => failed_page(code),
     }
 }

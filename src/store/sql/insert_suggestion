@@ -1,0 +1,1 @@
+insert into suggestions (tag, body, created_unix_ms) values (?1, ?2, ?3)

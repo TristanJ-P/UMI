@@ -1,0 +1,8 @@
+-- A proposal waiting for the user. This is not a memory item.
+-- Approve copies it into items. Reject removes it and does not.
+create table if not exists suggestions (
+    id integer primary key,
+    tag text not null check (tag in ('me', 'work')),
+    body text not null,
+    created_unix_ms integer not null
+)

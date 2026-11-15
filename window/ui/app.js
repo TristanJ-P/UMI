@@ -12,6 +12,7 @@ const buttons = [
   ["download-both", "download_both", "both", "download"],
 ];
 
+document.getElementById("suggest-form").addEventListener("submit", holdSuggestion);
 document.getElementById("editor").addEventListener("submit", async (event) => {
   event.preventDefault();
   const tag = document.getElementById("tag").value;
@@ -74,11 +75,14 @@ function apply(page) {
     showError(page.error, "open");
     document.getElementById("items").replaceChildren();
     document.getElementById("empty").textContent = "";
+    document.getElementById("suggestions").replaceChildren();
+    document.getElementById("suggest-empty").textContent = "";
     return;
   }
   clearError();
   document.getElementById("path").textContent = page.path || "";
   paintItems(page.items || []);
+  paintSuggestions(page.suggestions || []);
   paintGrants(page.grants || []);
   paintReads(page.reads || []);
 }
@@ -91,6 +95,12 @@ function paintChrome(page) {
   pair("delete-note", "delete_note");
   pair("warning-en", "warning", "en");
   pair("warning-ja", "warning", "ja");
+  pair("suggest-heading", "suggest_heading");
+  pair("suggest-note", "suggest_note");
+  pair("suggest-tag-label", "tag_label");
+  pair("suggest-text-label", "text_label");
+  pair("suggest-add", "suggest_add");
+  fillSuggestSelect();
   pair("items-heading", "items_heading");
   pair("tag-label", "tag_label");
   pair("text-label", "text_label");
@@ -147,6 +157,19 @@ function paintSave() {
   pair("save", editing === null ? "add_item" : "save_item");
 }
 
+function fillSuggestSelect() {
+  const select = document.getElementById("suggest-tag");
+  const current = select.value || "me";
+  select.replaceChildren();
+  for (const [value, key] of [["me", "tag_me"], ["work", "tag_work"]]) {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = line(key);
+    select.append(option);
+  }
+  select.value = current;
+}
+
 function fillSelect() {
   const select = document.getElementById("tag");
   const current = select.value || "me";
@@ -191,6 +214,70 @@ function paintItems(items) {
     block.append(tag, body, when, edit, remove);
     list.append(block);
   }
+}
+
+function paintSuggestions(suggestions) {
+  const list = document.getElementById("suggestions");
+  const empty = document.getElementById("suggest-empty");
+  list.replaceChildren();
+  if (suggestions.length === 0) {
+    pair("suggest-empty", "suggest_empty");
+    empty.hidden = false;
+    return;
+  }
+  empty.hidden = true;
+  empty.textContent = "";
+  for (const suggestion of suggestions) {
+    const block = document.createElement("div");
+    block.className = "suggestion";
+    const tag = document.createElement("div");
+    tag.textContent = line(suggestion.tag === "work" ? "tag_work" : "tag_me");
+    const body = document.createElement("div");
+    body.textContent = suggestion.body;
+    const pending = document.createElement("div");
+    pending.textContent = line("suggest_pending");
+    const approve = document.createElement("button");
+    approve.type = "button";
+    approve.textContent = line("suggest_approve");
+    approve.addEventListener("click", () => approveSuggestion(suggestion.id));
+    const reject = document.createElement("button");
+    reject.type = "button";
+    reject.textContent = line("suggest_reject");
+    reject.addEventListener("click", () => rejectSuggestion(suggestion.id));
+    block.append(tag, body, pending, approve, reject);
+    list.append(block);
+  }
+}
+
+async function holdSuggestion(event) {
+  event.preventDefault();
+  const tag = document.getElementById("suggest-tag").value;
+  const body = document.getElementById("suggest-body").value;
+  const page = await call("suggest_addition", { tag, body });
+  if (!page.ok) {
+    showError(page.error, "suggest");
+    return;
+  }
+  document.getElementById("suggest-body").value = "";
+  apply(page);
+}
+
+async function approveSuggestion(id) {
+  const page = await call("approve_suggestion", { id });
+  if (!page.ok) {
+    showError(page.error, "approve");
+    return;
+  }
+  apply(page);
+}
+
+async function rejectSuggestion(id) {
+  const page = await call("reject_suggestion", { id });
+  if (!page.ok) {
+    showError(page.error, "reject");
+    return;
+  }
+  apply(page);
 }
 
 function startEdit(item) {
@@ -500,6 +587,15 @@ function messageKey(code, context) {
   }
   if (context === "open") {
     return "could_not_open";
+  }
+  if (context === "suggest") {
+    return "could_not_suggest";
+  }
+  if (context === "approve") {
+    return "could_not_approve";
+  }
+  if (context === "reject") {
+    return "could_not_reject";
   }
   return "could_not_save";
 }

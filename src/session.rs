@@ -2,7 +2,8 @@
 //!
 //! This is not a second store and not a second pack generator.
 //! The window asks for a change, and these methods call the store or the pack generator.
-//! An AI must not call them. There is no path here that writes memory on its own.
+//! `suggest` holds a proposal. It does not add a memory item.
+//! `approve_suggestion` adds that item. `reject_suggestion` does not.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -11,7 +12,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use crate::catalog;
 use crate::error::{Error, ErrorKind};
 use crate::pack::{local_stamp_now, render_pack, PackKind, Phrases};
-use crate::store::{Grant, Item, ReadLogEntry, Store, Tag};
+use crate::store::{Grant, Item, ReadLogEntry, Store, Suggestion, Tag};
 use crate::token::{hash_token, new_token};
 
 const WINDOW_KEYS: &[&str] = &[
@@ -26,12 +27,15 @@ const WINDOW_KEYS: &[&str] = &[
     "copy_lines",
     "copy_me",
     "copy_work",
+    "could_not_approve",
     "could_not_delete",
     "could_not_delete_all",
     "could_not_export",
     "could_not_open",
     "could_not_pack",
+    "could_not_reject",
     "could_not_save",
+    "could_not_suggest",
     "could_not_write",
     "delete_all",
     "delete_item",
@@ -87,6 +91,13 @@ const WINDOW_KEYS: &[&str] = &[
     "same_file",
     "save_item",
     "saved_to",
+    "suggest_add",
+    "suggest_approve",
+    "suggest_empty",
+    "suggest_heading",
+    "suggest_note",
+    "suggest_pending",
+    "suggest_reject",
     "tag_label",
     "tag_me",
     "tag_work",
@@ -136,6 +147,7 @@ impl Session {
     /// `encrypted` is true because this open file is sealed on disk.
     pub fn snapshot_json(&self) -> Result<String, Error> {
         let items = self.store.list()?;
+        let suggestions = self.store.list_suggestions()?;
         let grants = self.store.list_grants()?;
         let reads = self.store.list_reads()?;
         Ok(page_json(
@@ -147,7 +159,7 @@ impl Session {
                 wrap: Some(self.store.wrap_name()),
                 leftover: self.store.plaintext_leftover(),
             },
-            (&items, &grants, &reads),
+            (&items, &suggestions, &grants, &reads),
             &self.en,
             &self.ja,
         ))
@@ -170,13 +182,30 @@ impl Session {
                 wrap: None,
                 leftover: None,
             },
-            (&[], &[], &[]),
+            (&[], &[], &[], &[]),
             &en,
             &ja,
         ))
     }
 
+    /// Hold a proposal. The page that comes back still omits it from items.
+    pub fn suggest(&mut self, tag: &str, body: &str) -> Result<Suggestion, Error> {
+        self.store.suggest(parse_tag(tag)?, body, now_unix_ms())
+    }
+
+    /// Copy one proposal into memory. A missing proposal adds nothing.
+    pub fn approve_suggestion(&mut self, id: i64) -> Result<Item, Error> {
+        self.store.approve_suggestion(id, now_unix_ms())
+    }
+
+    /// Drop one proposal. Memory items stay as they were.
+    pub fn reject_suggestion(&mut self, id: i64) -> Result<(), Error> {
+        self.store.reject_suggestion(id)
+    }
+
     /// Add one item. The text is whatever the caller passes.
+    ///
+    /// This is the user's own text. A proposal does not use this method.
     pub fn add(&mut self, tag: &str, body: &str) -> Result<Item, Error> {
         self.store.add(parse_tag(tag)?, body, now_unix_ms())
     }
@@ -422,6 +451,24 @@ impl Session {
         }
     }
 
+    /// Hold a proposal, then return the page. Items do not gain a row.
+    pub fn suggest_json(&mut self, tag: &str, body: &str) -> String {
+        let result = self.suggest(tag, body).map(|_| ());
+        self.after_change(result)
+    }
+
+    /// Approve one proposal, then return the page.
+    pub fn approve_json(&mut self, id: i64) -> String {
+        let result = self.approve_suggestion(id).map(|_| ());
+        self.after_change(result)
+    }
+
+    /// Reject one proposal, then return the page.
+    pub fn reject_json(&mut self, id: i64) -> String {
+        let result = self.reject_suggestion(id);
+        self.after_change(result)
+    }
+
     /// Add, then return the page. A failure is a machine code, not a sentence.
     pub fn add_json(&mut self, tag: &str, body: &str) -> String {
         let result = self.add(tag, body).map(|_| ());
@@ -473,7 +520,7 @@ impl Session {
 fn machine_code(err: &Error) -> &str {
     match err.detail() {
         "revoked" | "expired" | "scope" | "missing_grant" | "bad_scope" | "bad_expiry"
-        | "blank_name" | "token" | "origin" => err.detail(),
+        | "blank_name" | "token" | "origin" | "missing_suggestion" => err.detail(),
         _ => err.code(),
     }
 }
@@ -636,7 +683,7 @@ struct PageHead<'a> {
 
 fn page_json(
     head: PageHead<'_>,
-    lists: (&[Item], &[Grant], &[ReadLogEntry]),
+    lists: (&[Item], &[Suggestion], &[Grant], &[ReadLogEntry]),
     en: &std::collections::BTreeMap<String, String>,
     ja: &std::collections::BTreeMap<String, String>,
 ) -> String {
@@ -648,7 +695,7 @@ fn page_json(
         wrap,
         leftover,
     } = head;
-    let (items, grants, reads) = lists;
+    let (items, suggestions, grants, reads) = lists;
     let mut out = String::from("{");
     push_key(&mut out, "ok");
     out.push_str(if ok { "true" } else { "false" });
@@ -691,6 +738,9 @@ fn page_json(
     out.push(',');
     push_key(&mut out, "items");
     push_items(&mut out, items);
+    out.push(',');
+    push_key(&mut out, "suggestions");
+    push_suggestions(&mut out, suggestions);
     out.push(',');
     push_key(&mut out, "grants");
     push_grants(&mut out, grants);
@@ -775,6 +825,29 @@ fn push_reads(out: &mut String, reads: &[ReadLogEntry]) {
 fn push_key(out: &mut String, key: &str) {
     push_json_string(out, key);
     out.push(':');
+}
+
+fn push_suggestions(out: &mut String, suggestions: &[Suggestion]) {
+    out.push('[');
+    for (index, suggestion) in suggestions.iter().enumerate() {
+        if index > 0 {
+            out.push(',');
+        }
+        out.push('{');
+        push_key(out, "id");
+        out.push_str(&suggestion.id.to_string());
+        out.push(',');
+        push_key(out, "tag");
+        push_json_string(out, suggestion.tag.as_stored());
+        out.push(',');
+        push_key(out, "body");
+        push_json_string(out, &suggestion.body);
+        out.push(',');
+        push_key(out, "created_unix_ms");
+        out.push_str(&suggestion.created_unix_ms.to_string());
+        out.push('}');
+    }
+    out.push(']');
 }
 
 fn push_items(out: &mut String, items: &[Item]) {

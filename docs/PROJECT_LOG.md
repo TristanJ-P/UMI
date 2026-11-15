@@ -73,3 +73,7 @@ The window can copy pack text or the grant lines onto the clipboard so the user 
 ## 2026-11-15, encrypted file
 
 The memory file is now sealed on disk with AES-GCM, and the key is wrapped for the signed-in user (Windows DPAPI, or the kernel user key on Linux) with no typed password; Linux CI proves the file is ciphertext and that a failed migration leaves the old file, and it does not prove DPAPI. The new Japanese is pending a native-speaker check.
+
+## 2026-11-15, AI write approval
+
+An AI suggestion is held apart from memory items. The window shows it, and a memory row is added only when the user approves it. Reject adds nothing to memory. The new Japanese is pending a native-speaker check. Grants, revoke, Origin, the token, paste-only copy, and the encrypted file stay as they were.

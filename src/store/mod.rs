@@ -9,8 +9,9 @@
 //! The window passes the path when it opens.
 //!
 //! These methods change memory only when the caller asks.
-//! An AI must not call them. The user writes the text, and the window calls
-//! these methods for that person. There is no other write path.
+//! `suggest` stores a proposal. It does not add a memory item.
+//! `approve_suggestion` is the only method that copies a proposal into items.
+//! `reject_suggestion` removes the proposal and does not add a memory item.
 
 mod disk;
 
@@ -63,6 +64,23 @@ pub struct Item {
     ///
     /// Milliseconds since 1970-01-01 00:00 UTC. The caller supplies this.
     pub updated_unix_ms: i64,
+}
+
+/// A proposal that is not a memory item yet.
+///
+/// It stays out of packs until `approve_suggestion` copies it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Suggestion {
+    /// The row id. The database assigns it.
+    pub id: i64,
+    /// `Me` or `Work`. The tag the proposal would use if approved.
+    pub tag: Tag,
+    /// The proposed text. UTF-8.
+    pub body: String,
+    /// When the proposal was held.
+    ///
+    /// Milliseconds since 1970-01-01 00:00 UTC. The caller supplies this.
+    pub created_unix_ms: i64,
 }
 
 /// The open database.
@@ -292,6 +310,106 @@ impl Store {
         })
     }
 
+    /// Hold a proposal. This does not add a memory item.
+    pub fn suggest(
+        &mut self,
+        tag: Tag,
+        body: &str,
+        created_unix_ms: i64,
+    ) -> Result<Suggestion, Error> {
+        let stored = tag.as_stored();
+        let id = self.change(|conn| {
+            conn.execute(
+                include_str!("sql/insert_suggestion"),
+                params![stored, body, created_unix_ms],
+            )
+            .map_err(|err| Error::new(ErrorKind::Query, err.to_string()))?;
+            Ok(conn.last_insert_rowid())
+        })?;
+        self.get_suggestion(id)?
+            .ok_or_else(|| Error::new(ErrorKind::Query, "missing_suggestion"))
+    }
+
+    /// Every proposal, oldest first.
+    ///
+    /// When two proposals share a time, the smaller id comes first.
+    pub fn list_suggestions(&self) -> Result<Vec<Suggestion>, Error> {
+        self.ready()?;
+        let mut statement = self
+            .conn
+            .prepare(include_str!("sql/list_suggestions"))
+            .map_err(|err| Error::new(ErrorKind::Query, err.to_string()))?;
+        let rows = statement
+            .query_map([], map_suggestion)
+            .map_err(|err| Error::new(ErrorKind::Query, err.to_string()))?;
+        let mut suggestions = Vec::new();
+        for row in rows {
+            suggestions.push(row.map_err(|err| Error::new(ErrorKind::Query, err.to_string()))?);
+        }
+        Ok(suggestions)
+    }
+
+    /// Copy one proposal into memory and remove the proposal.
+    ///
+    /// A missing proposal adds nothing. The item and the removal commit together.
+    pub fn approve_suggestion(&mut self, id: i64, updated_unix_ms: i64) -> Result<Item, Error> {
+        let item_id = self.change(|conn| {
+            let found = conn
+                .query_row(
+                    include_str!("sql/get_suggestion"),
+                    params![id],
+                    map_suggestion,
+                )
+                .optional()
+                .map_err(|err| Error::new(ErrorKind::Query, err.to_string()))?;
+            let Some(suggestion) = found else {
+                return Err(Error::new(ErrorKind::Query, "missing_suggestion"));
+            };
+            let stored = suggestion.tag.as_stored();
+            conn.execute(
+                include_str!("sql/insert_item"),
+                params![stored, suggestion.body, updated_unix_ms],
+            )
+            .map_err(|err| Error::new(ErrorKind::Query, err.to_string()))?;
+            let item_id = conn.last_insert_rowid();
+            let removed = conn
+                .execute(include_str!("sql/delete_suggestion"), params![id])
+                .map_err(|err| Error::new(ErrorKind::Query, err.to_string()))?;
+            if removed != 1 {
+                return Err(Error::new(ErrorKind::Query, "missing_suggestion"));
+            }
+            Ok(item_id)
+        })?;
+        self.get(item_id)?
+            .ok_or_else(|| Error::new(ErrorKind::Query, "missing_after_add"))
+    }
+
+    /// Remove one proposal. Memory items stay as they were.
+    pub fn reject_suggestion(&mut self, id: i64) -> Result<(), Error> {
+        self.change(|conn| {
+            let changed = conn
+                .execute(include_str!("sql/delete_suggestion"), params![id])
+                .map_err(|err| Error::new(ErrorKind::Query, err.to_string()))?;
+            if changed == 0 {
+                Err(Error::new(ErrorKind::Query, "missing_suggestion"))
+            } else {
+                Ok(())
+            }
+        })
+    }
+
+    fn get_suggestion(&self, id: i64) -> Result<Option<Suggestion>, Error> {
+        self.ready()?;
+        self.conn
+            .query_row(
+                include_str!("sql/get_suggestion"),
+                params![id],
+                map_suggestion,
+            )
+            .optional()
+            .map_err(|err| Error::new(ErrorKind::Query, err.to_string()))
+    }
+
     /// Remove every item.
     ///
     /// The rows are gone on the next read. Old bytes may still sit on disk
@@ -467,21 +585,31 @@ pub struct ReadLogEntry {
 }
 
 fn ensure_schema(conn: &Connection) -> Result<bool, Error> {
+    let suggestions_before: i64 = conn
+        .query_row(
+            include_str!("sql/table_count"),
+            params!["suggestions"],
+            |row| row.get(0),
+        )
+        .map_err(|err| Error::new(ErrorKind::Query, err.to_string()))?;
     conn.execute(include_str!("sql/create_table"), [])
         .map_err(|err| Error::new(ErrorKind::Query, err.to_string()))?;
     conn.execute(include_str!("sql/create_grants"), [])
         .map_err(|err| Error::new(ErrorKind::Query, err.to_string()))?;
     conn.execute(include_str!("sql/create_read_log"), [])
         .map_err(|err| Error::new(ErrorKind::Query, err.to_string()))?;
+    conn.execute(include_str!("sql/create_suggestions"), [])
+        .map_err(|err| Error::new(ErrorKind::Query, err.to_string()))?;
+    let mut changed = suggestions_before == 0;
     let hash_column: i64 = conn
         .query_row(include_str!("sql/token_hash_column"), [], |row| row.get(0))
         .map_err(|err| Error::new(ErrorKind::Query, err.to_string()))?;
     if hash_column == 0 {
         conn.execute(include_str!("sql/add_token_hash"), [])
             .map_err(|err| Error::new(ErrorKind::Query, err.to_string()))?;
-        return Ok(true);
+        changed = true;
     }
-    Ok(false)
+    Ok(changed)
 }
 
 fn map_grant(row: &rusqlite::Row<'_>) -> rusqlite::Result<Grant> {
@@ -495,6 +623,22 @@ fn map_grant(row: &rusqlite::Row<'_>) -> rusqlite::Result<Grant> {
         expires_unix_ms: row.get(5)?,
         revoked_unix_ms: row.get(6)?,
         last_used_unix_ms: row.get(7)?,
+    })
+}
+
+fn map_suggestion(row: &rusqlite::Row<'_>) -> rusqlite::Result<Suggestion> {
+    let id: i64 = row.get(0)?;
+    let tag_text: String = row.get(1)?;
+    let body: String = row.get(2)?;
+    let created_unix_ms: i64 = row.get(3)?;
+    let tag = Tag::from_stored(&tag_text).map_err(|err| {
+        rusqlite::Error::FromSqlConversionFailure(1, rusqlite::types::Type::Text, Box::new(err))
+    })?;
+    Ok(Suggestion {
+        id,
+        tag,
+        body,
+        created_unix_ms,
     })
 }
 

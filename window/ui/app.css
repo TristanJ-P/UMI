@@ -25,7 +25,8 @@ button {
   margin-right: 0.4rem;
 }
 
-.item {
+.item,
+.suggestion {
   border-top: 1px solid #ccc;
   margin-top: 0.8rem;
   padding-top: 0.6rem;
