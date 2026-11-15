@@ -49,6 +49,8 @@ fn main() {
             add_item,
             edit_item,
             delete_item,
+            delete_all,
+            export_all,
             make_pack,
             save_pack
         ])
@@ -118,6 +120,24 @@ fn delete_item(state: tauri::State<'_, AppState>, id: i64) -> String {
     let mut boot = lock(state.inner());
     match &mut *boot {
         Boot::Ready(session) => session.delete_json(id),
+        Boot::Failed(code) => failed_page(code),
+    }
+}
+
+#[tauri::command]
+fn delete_all(state: tauri::State<'_, AppState>) -> String {
+    let mut boot = lock(state.inner());
+    match &mut *boot {
+        Boot::Ready(session) => session.delete_all_json(),
+        Boot::Failed(code) => failed_page(code),
+    }
+}
+
+#[tauri::command]
+fn export_all(state: tauri::State<'_, AppState>) -> String {
+    let boot = lock(state.inner());
+    match &*boot {
+        Boot::Ready(session) => session.export_all_json(),
         Boot::Failed(code) => failed_page(code),
     }
 }

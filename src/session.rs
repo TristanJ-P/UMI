@@ -18,20 +18,26 @@ const WINDOW_KEYS: &[&str] = &[
     "cancel_edit",
     "clipboard_failed",
     "confirm_delete",
+    "confirm_delete_all",
     "copy_both",
     "copy_me",
     "copy_work",
     "could_not_delete",
+    "could_not_delete_all",
+    "could_not_export",
     "could_not_open",
     "could_not_pack",
     "could_not_save",
     "could_not_write",
+    "delete_all",
     "delete_item",
     "delete_note",
     "download_both",
     "download_me",
     "download_work",
     "edit_item",
+    "export_all",
+    "export_note",
     "file_not_encrypted",
     "items_heading",
     "no_data_dir",
@@ -165,6 +171,47 @@ impl Session {
         Ok(path)
     }
 
+    /// Write every item to a text file next to the database.
+    ///
+    /// The file is a copy of the rows. The user can keep it.
+    pub fn export_all(&self) -> Result<PathBuf, Error> {
+        let items = self.store.list()?;
+        let text = self.export_text(&items);
+        let directory = self.db_path.parent().unwrap_or_else(|| Path::new(""));
+        let path = directory.join(export_file_name());
+        fs::write(&path, text.as_bytes())
+            .map_err(|err| Error::new(ErrorKind::Io, err.to_string()))?;
+        Ok(path)
+    }
+
+    /// The path of the export file, or a machine code when the write fails.
+    pub fn export_all_json(&self) -> String {
+        match self.export_all() {
+            Ok(path) => {
+                let mut out = String::from("{");
+                push_key(&mut out, "ok");
+                out.push_str("true");
+                out.push(',');
+                push_key(&mut out, "path");
+                push_json_string(&mut out, &path.to_string_lossy());
+                out.push('}');
+                out
+            }
+            Err(err) => error_json(err.code()),
+        }
+    }
+
+    /// Remove every item. The next read is an empty list.
+    pub fn delete_all(&mut self) -> Result<(), Error> {
+        self.store.delete_all()
+    }
+
+    /// Remove every item, then return the page.
+    pub fn delete_all_json(&mut self) -> String {
+        let result = self.delete_all();
+        self.after_change(result)
+    }
+
     /// The path of a written pack, or a machine code when the write fails.
     pub fn write_pack_json(&self, kind: &str) -> String {
         match self.write_pack(kind) {
@@ -198,6 +245,26 @@ impl Session {
     pub fn delete_json(&mut self, id: i64) -> String {
         let result = self.delete(id);
         self.after_change(result)
+    }
+
+    fn export_text(&self, items: &[Item]) -> String {
+        let mut out = String::new();
+        out.push_str(self.en.get("export_note").map(String::as_str).unwrap_or(""));
+        out.push('\n');
+        out.push_str(self.ja.get("export_note").map(String::as_str).unwrap_or(""));
+        out.push('\n');
+        out.push('\n');
+        if items.is_empty() {
+            out.push_str(self.en.get("no_items").map(String::as_str).unwrap_or(""));
+            out.push('\n');
+            out.push_str(self.ja.get("no_items").map(String::as_str).unwrap_or(""));
+            out.push('\n');
+            return out;
+        }
+        for item in items {
+            push_export_row(&mut out, item);
+        }
+        out
     }
 
     fn after_change(&self, result: Result<(), Error>) -> String {
@@ -280,6 +347,33 @@ fn kind_name(kind: PackKind) -> &'static str {
         PackKind::Work => "work",
         PackKind::Both => "both",
     }
+}
+
+fn export_file_name() -> String {
+    let mut name = String::from("umi-all-memory");
+    name.push('.');
+    name.push_str("md");
+    name
+}
+
+fn push_export_row(out: &mut String, item: &Item) {
+    push_plain_field(out, "id", &item.id.to_string());
+    push_plain_field(out, "tag", item.tag.as_stored());
+    push_plain_field(out, "updated_unix_ms", &item.updated_unix_ms.to_string());
+    out.push_str("body");
+    out.push('\n');
+    out.push_str(&item.body);
+    if !out.ends_with('\n') {
+        out.push('\n');
+    }
+    out.push('\n');
+}
+
+fn push_plain_field(out: &mut String, key: &str, value: &str) {
+    out.push_str(key);
+    out.push_str(": ");
+    out.push_str(value);
+    out.push('\n');
 }
 
 fn pack_file_name(kind: PackKind) -> String {

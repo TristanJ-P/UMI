@@ -34,6 +34,9 @@ document.getElementById("cancel").addEventListener("click", () => {
   paintSave();
 });
 
+document.getElementById("export-all").addEventListener("click", exportAll);
+document.getElementById("delete-all").addEventListener("click", removeAll);
+
 for (const [id, key, kind, action] of buttons) {
   document.getElementById(id).addEventListener("click", () => {
     if (action === "copy") {
@@ -88,6 +91,8 @@ function paintChrome() {
   pair("cancel", "cancel_edit");
   fillSelect();
   paintSave();
+  pair("export-all", "export_all");
+  pair("delete-all", "delete_all");
   for (const [id, key] of buttons) {
     pair(id, key);
   }
@@ -167,6 +172,31 @@ async function removeItem(id) {
   apply(page);
 }
 
+async function exportAll() {
+  const page = await call("export_all", {});
+  if (!page.ok) {
+    showError(page.error, "export");
+    return;
+  }
+  document.getElementById("saved").textContent = line("saved_to") + "\n" + page.path;
+}
+
+async function removeAll() {
+  const question = line("confirm_delete_all");
+  if (!window.confirm(question)) {
+    return;
+  }
+  const page = await call("delete_all", {});
+  if (!page.ok) {
+    showError(page.error, "delete_all");
+    return;
+  }
+  editing = null;
+  document.getElementById("body").value = "";
+  document.getElementById("pack").textContent = "";
+  apply(page);
+}
+
 async function copyPack(kind) {
   const page = await call("make_pack", { kind });
   if (!page.ok) {
@@ -208,6 +238,12 @@ function clearError() {
 function messageKey(code, context) {
   if (code === "no_data_dir" || code === "clipboard_failed") {
     return code;
+  }
+  if (context === "delete_all") {
+    return "could_not_delete_all";
+  }
+  if (context === "export") {
+    return "could_not_export";
   }
   if (context === "delete" || code === "missing_item") {
     return "could_not_delete";

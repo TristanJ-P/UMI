@@ -63,7 +63,7 @@ fn walk(dir: &Path, needles: &[String], bad: &mut Vec<String>) {
         if name == ".git" || name == "target" {
             continue;
         }
-        // The window build writes a generated icon here. The folder is gitignored.
+        // The window icon is a picture, not text. The scan skips that folder.
         if name == "icons" && dir.file_name().and_then(|part| part.to_str()) == Some("window") {
             continue;
         }

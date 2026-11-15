@@ -1,7 +1,6 @@
 /target
 window/target
 window/gen
-window/icons
 window/permissions
 .env
 .env.*

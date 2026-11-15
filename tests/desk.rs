@@ -84,6 +84,71 @@ fn window_calls_change_a_temp_file_and_build_the_three_packs() {
     assert!(failed.contains("\"items\":[]"));
 }
 
+#[test]
+fn export_all_writes_every_row_and_delete_all_empties_the_list() {
+    let temp = TempDb::new();
+    let (en, ja) = catalogs();
+    let mut session = Session::open(&temp.db(), &en, &ja, env!("CARGO_PKG_VERSION")).unwrap();
+    session.add("me", "Likes short answers.").unwrap();
+    session.add("work", "Makes paper boats.").unwrap();
+
+    let path = session.export_all().unwrap();
+    assert_temp_only(&path);
+    assert_eq!(path.parent(), Some(temp.dir.as_path()));
+    let dump = fs::read_to_string(&path).unwrap();
+    assert!(dump.contains("This file is a copy of every item in the memory file."));
+    assert!(dump.contains("Likes short answers."));
+    assert!(dump.contains("Makes paper boats."));
+    assert!(dump.contains("tag: me\n"));
+    assert!(dump.contains("tag: work\n"));
+    assert!(!dump.to_ascii_lowercase().contains("shred"));
+    assert!(!dump.to_ascii_lowercase().contains("secure"));
+    assert!(!dump.to_ascii_lowercase().contains("encrypt"));
+
+    let page = session.delete_all_json();
+    assert!(page.contains("\"ok\":true"));
+    assert!(page.contains("\"items\":[]"));
+    let me = session.pack("me").unwrap();
+    let work = session.pack("work").unwrap();
+    let both = session.pack("both").unwrap();
+    assert!(!me.contains("Likes short answers."));
+    assert!(!work.contains("Makes paper boats."));
+    assert!(both.contains("There is nothing in this pack yet."));
+    assert!(both.find("## About Me").unwrap() < both.find("## About my work").unwrap());
+
+    let empty = fs::read_to_string(session.export_all().unwrap()).unwrap();
+    assert!(empty.contains("There are no items yet."));
+    assert!(!empty.contains("Likes short answers."));
+    assert!(!empty.contains("Makes paper boats."));
+
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let js = fs::read_to_string(root.join("window/ui/app.js")).unwrap();
+    let start = js.find("async function removeAll").unwrap();
+    let fun = &js[start..];
+    let end = fun[1..]
+        .find("async function")
+        .map(|index| index + 1)
+        .unwrap_or(fun.len());
+    let fun = &fun[..end];
+    assert!(fun.find("confirm").unwrap() < fun.find("\"delete_all\"").unwrap());
+    let en_text = fs::read_to_string(root.join("i18n/en.json")).unwrap();
+    let confirm = catalog_text(&en_text, "confirm_delete_all").to_ascii_lowercase();
+    assert!(!confirm.contains("shred"));
+    assert!(!confirm.contains("secure"));
+    assert!(!confirm.contains("encrypt"));
+}
+
+fn catalog_text(json: &str, key: &str) -> String {
+    let marker = format!("\"{key}\"");
+    let start = json.find(&marker).unwrap();
+    let after_key = &json[start..];
+    let text_at = after_key.find("\"text\"").unwrap();
+    let after_text = &after_key[text_at..];
+    let open = after_text.find(": \"").unwrap() + 3;
+    let close = after_text[open..].find('"').unwrap();
+    after_text[open..open + close].to_string()
+}
+
 fn last_id(json: &str) -> i64 {
     let marker = "\"id\":";
     let mut rest = json;
