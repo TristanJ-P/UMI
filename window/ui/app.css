@@ -1,0 +1,40 @@
+body {
+  font-family: sans-serif;
+  line-height: 1.4;
+  margin: 1.5rem;
+  max-width: 42rem;
+}
+
+label,
+button {
+  display: inline-block;
+  margin-top: 0.5rem;
+}
+
+textarea,
+select {
+  display: block;
+  width: 100%;
+}
+
+textarea {
+  min-height: 6rem;
+}
+
+button {
+  margin-right: 0.4rem;
+}
+
+.item {
+  border-top: 1px solid #ccc;
+  margin-top: 0.8rem;
+  padding-top: 0.6rem;
+}
+
+pre {
+  white-space: pre-wrap;
+}
+
+.pair {
+  display: block;
+}

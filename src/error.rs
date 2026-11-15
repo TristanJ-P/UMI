@@ -68,6 +68,11 @@ impl Error {
     pub fn detail(&self) -> &str {
         &self.detail
     }
+
+    /// A short machine code. This is not a sentence for the window.
+    pub fn code(&self) -> &'static str {
+        self.kind.as_code()
+    }
 }
 
 impl fmt::Display for Error {

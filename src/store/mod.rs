@@ -5,7 +5,7 @@
 //! Delete removes a row. It does not scrub leftover bytes on the disk.
 //!
 //! The caller passes the file path. This library does not choose a home folder.
-//! The window will pass the path when the window exists.
+//! The window passes the path when it opens.
 //!
 //! These methods change memory only when the caller asks.
 //! An AI must not call them. The user writes the text, and the window calls
@@ -30,7 +30,7 @@ pub enum Tag {
 }
 
 impl Tag {
-    fn as_stored(self) -> &'static str {
+    pub(crate) fn as_stored(self) -> &'static str {
         match self {
             Tag::Me => "me",
             Tag::Work => "work",

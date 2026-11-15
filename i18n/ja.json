@@ -1,6 +1,82 @@
 {
+  "add_item": {
+    "text": "追加",
+    "native_speaker_check": "pending"
+  },
+  "cancel_edit": {
+    "text": "キャンセル",
+    "native_speaker_check": "pending"
+  },
+  "clipboard_failed": {
+    "text": "パックはコピーされませんでした。手でコピーする場合は、下の文章を使ってください。",
+    "native_speaker_check": "pending"
+  },
+  "confirm_delete": {
+    "text": "この項目を削除しますか？",
+    "native_speaker_check": "pending"
+  },
+  "copy_both": {
+    "text": "両方をコピー",
+    "native_speaker_check": "pending"
+  },
+  "copy_me": {
+    "text": "自分についてをコピー",
+    "native_speaker_check": "pending"
+  },
+  "copy_work": {
+    "text": "仕事についてをコピー",
+    "native_speaker_check": "pending"
+  },
+  "could_not_delete": {
+    "text": "項目を削除できませんでした。",
+    "native_speaker_check": "pending"
+  },
+  "could_not_open": {
+    "text": "ファイルを開けませんでした。",
+    "native_speaker_check": "pending"
+  },
+  "could_not_pack": {
+    "text": "パックを作れませんでした。",
+    "native_speaker_check": "pending"
+  },
+  "could_not_save": {
+    "text": "項目を保存できませんでした。",
+    "native_speaker_check": "pending"
+  },
+  "could_not_write": {
+    "text": "パックのファイルを書き込めませんでした。",
+    "native_speaker_check": "pending"
+  },
+  "delete_item": {
+    "text": "削除",
+    "native_speaker_check": "pending"
+  },
+  "delete_note": {
+    "text": "削除すると、その行は消えます。ディスク上の古いデータは、その場所が再利用されるまで残ることがあります。",
+    "native_speaker_check": "pending"
+  },
+  "download_both": {
+    "text": "両方をダウンロード",
+    "native_speaker_check": "pending"
+  },
+  "download_me": {
+    "text": "自分についてをダウンロード",
+    "native_speaker_check": "pending"
+  },
+  "download_work": {
+    "text": "仕事についてをダウンロード",
+    "native_speaker_check": "pending"
+  },
+  "edit_item": {
+    "text": "編集",
+    "native_speaker_check": "pending"
+  },
   "empty_pack": {
     "text": "このパックには、まだ何もありません。",
+    "native_speaker_check": "pending"
+  },
+  "file_not_encrypted": {
+    "text": "このファイルは普通のSQLiteです。SQLiteは、一つのファイルに入った小さなデータベースです。暗号化されていません。このユーザーアカウントを読める人は、このファイルも読めます。",
     "native_speaker_check": "pending"
   },
   "header_date": {
@@ -19,8 +95,20 @@
     "text": "UMIのバージョン",
     "native_speaker_check": "pending"
   },
+  "items_heading": {
+    "text": "項目",
+    "native_speaker_check": "pending"
+  },
   "local_time": {
     "text": "現地時刻",
+    "native_speaker_check": "pending"
+  },
+  "no_data_dir": {
+    "text": "Windowsのローカルアプリデータフォルダが見つからなかったので、ファイルは作られていません。",
+    "native_speaker_check": "pending"
+  },
+  "no_items": {
+    "text": "項目はまだありません。",
     "native_speaker_check": "pending"
   },
   "pack_name_both": {
@@ -35,6 +123,14 @@
     "text": "仕事について",
     "native_speaker_check": "pending"
   },
+  "save_item": {
+    "text": "保存",
+    "native_speaker_check": "pending"
+  },
+  "saved_to": {
+    "text": "保存先",
+    "native_speaker_check": "pending"
+  },
   "section_me": {
     "text": "自分について",
     "native_speaker_check": "pending"
@@ -47,8 +143,32 @@
     "text": "この見出しより下の本文のバイト数",
     "native_speaker_check": "pending"
   },
+  "tag_label": {
+    "text": "タグ",
+    "native_speaker_check": "pending"
+  },
+  "tag_me": {
+    "text": "自分",
+    "native_speaker_check": "pending"
+  },
+  "tag_work": {
+    "text": "仕事",
+    "native_speaker_check": "pending"
+  },
+  "text_label": {
+    "text": "本文",
+    "native_speaker_check": "pending"
+  },
+  "updated_label": {
+    "text": "更新",
+    "native_speaker_check": "pending"
+  },
   "warning": {
     "text": "貼り付けた相手は、その内容を保持できます。UMIは、貼り付けたパックを取り消せません。",
+    "native_speaker_check": "pending"
+  },
+  "window_title": {
+    "text": "UMI",
     "native_speaker_check": "pending"
   }
 }

@@ -1,0 +1,13 @@
+[package]
+name = "umi-window"
+version = "0.0.0"
+edition = "2021"
+publish = false
+description = "Desktop window for one person. It calls the UMI library."
+
+[dependencies]
+umi = { path = ".." }
+tauri = "2.12.5"
+
+[build-dependencies]
+tauri-build = "2.7.4"

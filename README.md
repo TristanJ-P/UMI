@@ -4,11 +4,26 @@ Local memory for one person. This is the app, not the landing site.
 
 The rules are in `AGENTS.md` and `docs/PRINCIPLES.md`. The work log is `docs/PROJECT_LOG.md`. Milestone 1 is a Tauri desktop app for Windows. The spec is `docs/specs/M1.md`.
 
-The library keeps memory in one ordinary SQLite file (a small database in one file on the computer) and builds three packs: About Me, About my work, and Both. The window is not built yet. The file is not encrypted. `docs/CHECKS.md` says which checks the build really enforces, and which are still placeholders.
+The library keeps memory in one ordinary SQLite file (a small database in one file on the computer) and builds three packs: About Me, About my work, and Both. The desktop window calls that library. The file is not encrypted. `docs/CHECKS.md` says which checks the build really enforces, and which are still placeholders.
 
-Run the tests with the network blocked:
+Linux CI does not open the window. It does not use WebView2, the Windows component that draws the window. A run on Windows is still required before anyone says the window works there. Japanese text is pending a native-speaker check.
+
+Run the library tests with the network blocked:
 
 ```bash
 cargo fetch --locked
 ./scripts/test-offline.sh
 ```
+
+## Run the window on Windows
+
+This is not an installer. `cargo run` downloads crates while it builds. That download is for the build, not a call the app makes. The app's approved address list stays empty. If WebView2 is missing, do not assume setup stays offline. Windows 11 already includes WebView2.
+
+1. Install Rust 1.90.0. The file `rust-toolchain.toml` asks rustup for that compiler.
+2. Install the Microsoft C++ build tools, with the "Desktop development with C++" workload.
+3. Clone this repo and check out the branch.
+4. From the `window` folder, run `cargo fetch --locked` and then `cargo run`.
+5. The memory file is `%LOCALAPPDATA%\UMI\memory.sqlite`. The window says the file is ordinary SQLite and is not encrypted. A Japanese user name in that path is kept as the operating system gives it.
+6. Add an item, edit it, delete it, and use Copy and Download for About Me, About my work, and Both. The pack text starts with the paste warning in English and Japanese. If copy fails, the window says so and still shows the text.
+
+To use a different file, set `UMI_MEMORY_FILE` to a full path before `cargo run`. If that variable is unset and the Windows local app data folder is missing, the window does not create a file in the home folder.

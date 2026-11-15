@@ -33,3 +33,7 @@ Still no product code. No window was built. The checks are unchanged: the same o
 ## 2026-11-15, store and packs
 
 The library now keeps memory in one ordinary SQLite file and builds the three packs; the paste warning is in English and in Japanese that is still pending a native-speaker check, tests use a temporary database file, the file is not encrypted, and there is no window and no AI write path.
+
+## 2026-11-15, window
+
+The desktop window is a thin shell that calls the existing store and pack library; Linux CI still does not open that window or use WebView2, Japanese window strings are pending a native-speaker check, and the file stays ordinary SQLite.

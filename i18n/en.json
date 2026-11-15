@@ -1,6 +1,63 @@
 {
+  "add_item": {
+    "text": "Add"
+  },
+  "cancel_edit": {
+    "text": "Cancel"
+  },
+  "clipboard_failed": {
+    "text": "The pack was not copied. The text is below if you want to copy it by hand."
+  },
+  "confirm_delete": {
+    "text": "Delete this item?"
+  },
+  "copy_both": {
+    "text": "Copy Both"
+  },
+  "copy_me": {
+    "text": "Copy About Me"
+  },
+  "copy_work": {
+    "text": "Copy About my work"
+  },
+  "could_not_delete": {
+    "text": "The item could not be deleted."
+  },
+  "could_not_open": {
+    "text": "The file could not be opened."
+  },
+  "could_not_pack": {
+    "text": "The pack could not be made."
+  },
+  "could_not_save": {
+    "text": "The item could not be saved."
+  },
+  "could_not_write": {
+    "text": "The pack file could not be written."
+  },
+  "delete_item": {
+    "text": "Delete"
+  },
+  "delete_note": {
+    "text": "Delete removes the row. It does not wipe the old bytes on disk."
+  },
+  "download_both": {
+    "text": "Download Both"
+  },
+  "download_me": {
+    "text": "Download About Me"
+  },
+  "download_work": {
+    "text": "Download About my work"
+  },
+  "edit_item": {
+    "text": "Edit"
+  },
   "empty_pack": {
     "text": "There is nothing in this pack yet."
+  },
+  "file_not_encrypted": {
+    "text": "This file is ordinary SQLite, a small database kept in one file. It is not encrypted. Anyone who can read this user account can read it."
   },
   "header_date": {
     "text": "Date"
@@ -14,8 +71,17 @@
   "header_version": {
     "text": "UMI version"
   },
+  "items_heading": {
+    "text": "Items"
+  },
   "local_time": {
     "text": "local time"
+  },
+  "no_data_dir": {
+    "text": "The Windows local app data folder was not found, so the memory file was not created."
+  },
+  "no_items": {
+    "text": "There are no items yet."
   },
   "pack_name_both": {
     "text": "Both"
@@ -26,6 +92,12 @@
   "pack_name_work": {
     "text": "About my work"
   },
+  "save_item": {
+    "text": "Save"
+  },
+  "saved_to": {
+    "text": "Saved to"
+  },
   "section_me": {
     "text": "About Me"
   },
@@ -35,7 +107,25 @@
   "size_note": {
     "text": "bytes of the text below this header"
   },
+  "tag_label": {
+    "text": "Tag"
+  },
+  "tag_me": {
+    "text": "Me"
+  },
+  "tag_work": {
+    "text": "Work"
+  },
+  "text_label": {
+    "text": "Text"
+  },
+  "updated_label": {
+    "text": "Updated"
+  },
   "warning": {
     "text": "Anyone you paste this to can keep it. UMI cannot revoke a pasted pack."
+  },
+  "window_title": {
+    "text": "UMI"
   }
 }
