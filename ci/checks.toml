@@ -1,0 +1,98 @@
+# Charter checks. status is "real" or "placeholder".
+# A placeholder does not prove the rule. It keeps the gap on the list.
+
+[[check]]
+id = "network-outside-module"
+status = "real"
+test = "network_calls_stay_in_the_network_module"
+summary = "Clippy denies network types outside src/network, unsafe is forbidden, and a scan backs that up."
+
+[[check]]
+id = "approved-addresses"
+status = "real"
+test = "outbound_addresses_match_the_allowlist"
+summary = "The approved outbound list is empty. An address literal must not sneak in, and 0.0.0.0 is refused."
+
+[[check]]
+id = "tests-network-blocked"
+status = "real"
+test = "suite_network_is_blocked"
+summary = "scripts/test-offline.sh runs the suite inside a network namespace. The probe must fail to reach a host listener."
+
+[[check]]
+id = "japanese-strings"
+status = "real"
+test = "user_facing_strings_have_japanese"
+summary = "Every English user-facing string has Japanese, the Japanese is marked for a native speaker, and product source cannot hide a sentence."
+
+[[check]]
+id = "secrets-not-in-git"
+status = "real"
+test = "secrets_stay_out_of_git"
+summary = ".env is gitignored, and a scan rejects obvious private keys and tokens."
+
+[[check]]
+id = "grant-expiry"
+status = "placeholder"
+test = "placeholder_grant_expiry"
+summary = "An expired grant must be refused on the next request. No grant code exists yet."
+
+[[check]]
+id = "grant-revoke"
+status = "placeholder"
+test = "placeholder_grant_revoke"
+summary = "A revoked grant must be refused on the next read. No grant code exists yet."
+
+[[check]]
+id = "scope-no-leak"
+status = "placeholder"
+test = "placeholder_scope_no_leak"
+summary = "A Work grant must not read Me. No grant code exists yet."
+
+[[check]]
+id = "bind-loopback"
+status = "placeholder"
+test = "placeholder_bind_loopback"
+summary = "The localhost server must listen on 127.0.0.1 only, never 0.0.0.0. No server exists yet."
+
+[[check]]
+id = "origin-check"
+status = "placeholder"
+test = "placeholder_origin_check"
+summary = "The localhost server must reject a bad Origin header. No server exists yet."
+
+[[check]]
+id = "token-on-every-request"
+status = "placeholder"
+test = "placeholder_token_on_every_request"
+summary = "The localhost server must refuse a request with no grant token. No server exists yet."
+
+[[check]]
+id = "ai-write-approval"
+status = "placeholder"
+test = "placeholder_ai_write_approval"
+summary = "An AI must not write memory without the user's approval. No AI write path exists yet."
+
+[[check]]
+id = "token-hash"
+status = "placeholder"
+test = "placeholder_token_hash"
+summary = "Store grant tokens only as hashes. No grant store exists yet."
+
+[[check]]
+id = "read-log"
+status = "placeholder"
+test = "placeholder_read_log"
+summary = "A grant read is logged with the grant, the pack, and the time, never the memory content. No log exists yet."
+
+[[check]]
+id = "pack-format"
+status = "placeholder"
+test = "placeholder_pack_format"
+summary = "Pack tests must check sections, size limits, and a stable format. No pack generator exists yet."
+
+[[check]]
+id = "mcp-inspector"
+status = "placeholder"
+test = "placeholder_mcp_inspector"
+summary = "MCP Inspector must be run against the local server. No MCP server exists yet."

@@ -1,0 +1,14 @@
+disallowed-methods = [
+    { path = "std::net::TcpStream::connect", reason = "Open sockets only in the network module. No other module may use the network." },
+    { path = "std::net::TcpStream::connect_timeout", reason = "Open sockets only in the network module. No other module may use the network." },
+    { path = "std::net::TcpListener::bind", reason = "Listen only in the network module, and only on 127.0.0.1 when a server exists." },
+    { path = "std::net::UdpSocket::bind", reason = "Open sockets only in the network module. No other module may use the network." },
+    { path = "std::net::UdpSocket::connect", reason = "Open sockets only in the network module. No other module may use the network." },
+    { path = "std::net::UdpSocket::send_to", reason = "Open sockets only in the network module. No other module may use the network." },
+]
+
+disallowed-types = [
+    "std::net::TcpStream",
+    "std::net::TcpListener",
+    "std::net::UdpSocket",
+]

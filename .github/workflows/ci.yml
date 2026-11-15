@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+jobs:
+  charter:
+    name: Charter checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v4
+
+      - name: Install the Rust toolchain
+        uses: dtolnay/rust-toolchain@1.83.0
+        with:
+          components: clippy, rustfmt
+
+      - name: Allow a network namespace for the tests
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+
+      - name: Fetch locked crates
+        run: cargo fetch --locked
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Run the network lint
+        run: cargo clippy --offline --locked --all-targets -- -D warnings
+
+      - name: Run the tests with the network blocked
+        run: chmod +x scripts/test-offline.sh && ./scripts/test-offline.sh

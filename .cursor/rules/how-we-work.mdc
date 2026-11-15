@@ -1,0 +1,50 @@
+---
+description: How we work on the UMI app. Tristan has the final say.
+alwaysApply: true
+---
+
+# How we work
+
+This repository is the UMI app. Do not edit the landing site repository `TristanJ-P/UMI`. Harry owns that.
+
+Tristan has the final say. Chopper checks every spec and every commit SHA. Zeldris, Chopper, and their backups can send work and checks. They do not approve merges. An agent's approval never counts.
+
+Spec first. One branch and one pull request per change. Keep the pull request a draft until it is checked.
+
+Never merge, force-push, rebase or delete anything without Tristan's own words.
+
+Read docs/PRINCIPLES.md and docs/PROJECT_LOG.md before every task. Add a dated entry to `docs/PROJECT_LOG.md` when you change the repo. Write in plain words. Short sentences. If you use a technical word, explain it in one line.
+
+Secrets never go in git or in chat. `.env` stays out of git. Fake data only. Tests and demos use made-up fixtures. Do not ask for Tristan's real memory.
+
+No Docker. Use native tools for build, run, and tests. Windows first.
+
+## Network
+
+All network code lives in `src/network`. The lint allows socket types only there. The approved outbound list is `src/network/allowlist.txt`. It is empty. Add a host only when the user turns that call on, and say why in `docs/PROJECT_LOG.md`.
+
+Run the tests with the network blocked:
+
+```bash
+cargo fetch --locked
+./scripts/test-offline.sh
+```
+
+Plain `cargo test` is not the suite. It does not block the network.
+
+## Words the user sees
+
+User-facing strings go in `i18n/en.json` and `i18n/ja.json`, not in Rust source. Every English key needs Japanese text. Japanese entries include `native_speaker_check`. Leave it as `pending`. A native speaker sets `checked`, and the project log says who. The build can see the mark. It cannot tell who the speaker was.
+
+## What the build fails for
+
+The build is meant to fail if:
+
+- code outside the network module makes a network call, or calls an address that is not approved
+- the localhost server listens beyond 127.0.0.1, accepts a bad Origin, or answers without a token
+- a revoked or expired grant is not refused on the next request
+- a scope leaks (a Work grant reads Me)
+- an AI write skips user approval
+- a new user-facing string has no Japanese
+
+Some of those checks are still placeholders, because the product code is not written. `docs/CHECKS.md` says which are real and which are placeholders. Do not describe a placeholder as done. Do not delete a placeholder. When the code exists, replace the placeholder with a test that proves the rule, then mark the check real.
