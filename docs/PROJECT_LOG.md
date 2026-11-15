@@ -14,8 +14,18 @@ These checks are real today: network calls outside the network module, the appro
 
 These checks are placeholders: grant expiry, revoke, scope, listening only on 127.0.0.1, the Origin header, a token on every request, AI write approval, token hashes, the read log, pack format, and MCP Inspector. A placeholder does not prove the rule. The detail is in `docs/CHECKS.md`.
 
-`docs/specs/M1.md` is the spec for the store and the three packs. It recommends a command-line tool first, with a desktop window later so revoke-all can be a real button when grants exist. Tristan has not chosen. This change does not decide it.
+The first draft of `docs/specs/M1.md` recommended a command-line tool and left the shell open. That draft is replaced by the entry below.
 
 The checks were run here on Linux. Windows was not run. MCP Inspector was not run, because there is no server. No Japanese product copy was written, so a native speaker had nothing to check.
 
 This change is a draft pull request. It is not merged.
+
+## 2026-11-15, later
+
+Tristan locked milestone 1 as a Tauri desktop app, Windows first. That is allowed by the charter: native tools, no Docker, Windows first. `docs/specs/M1.md` now describes that window, the store, and the three packs.
+
+A command-line tool was not chosen. It has no window. Copy, download, and the later revoke-all control need a real button. A command is not a button.
+
+Encrypting the file on disk stays after milestone 1. The milestone 1 file is ordinary SQLite, and the window must say it is not encrypted.
+
+Still no product code. No window was built. The checks are unchanged: the same ones are real, and the same ones are placeholders. Windows was still not run.

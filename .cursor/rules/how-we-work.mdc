@@ -11,6 +11,8 @@ Tristan has the final say. Chopper checks every spec and every commit SHA. Zeldr
 
 Spec first. One branch and one pull request per change. Keep the pull request a draft until it is checked.
 
+Milestone 1 is a Tauri desktop app, Windows first. Tristan locked that. Encrypting memory on disk stays after milestone 1. The spec is `docs/specs/M1.md`. Do not reopen a command-line milestone 1.
+
 Never merge, force-push, rebase or delete anything without Tristan's own words.
 
 Read docs/PRINCIPLES.md and docs/PROJECT_LOG.md before every task. Add a dated entry to `docs/PROJECT_LOG.md` when you change the repo. Write in plain words. Short sentences. If you use a technical word, explain it in one line.
