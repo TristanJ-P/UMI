@@ -1,0 +1,8 @@
+-- The memory table. Ordinary SQLite. The file is not encrypted.
+-- Delete removes a row. It does not scrub leftover bytes on disk.
+create table if not exists items (
+    id integer primary key,
+    tag text not null check (tag in ('me', 'work')),
+    body text not null,
+    updated_unix_ms integer not null
+)

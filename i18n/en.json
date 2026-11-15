@@ -1,1 +1,41 @@
-{}
+{
+  "empty_pack": {
+    "text": "There is nothing in this pack yet."
+  },
+  "header_date": {
+    "text": "Date"
+  },
+  "header_pack": {
+    "text": "Pack"
+  },
+  "header_size": {
+    "text": "Size"
+  },
+  "header_version": {
+    "text": "UMI version"
+  },
+  "local_time": {
+    "text": "local time"
+  },
+  "pack_name_both": {
+    "text": "Both"
+  },
+  "pack_name_me": {
+    "text": "About Me"
+  },
+  "pack_name_work": {
+    "text": "About my work"
+  },
+  "section_me": {
+    "text": "About Me"
+  },
+  "section_work": {
+    "text": "About my work"
+  },
+  "size_note": {
+    "text": "bytes of the text below this header"
+  },
+  "warning": {
+    "text": "Anyone you paste this to can keep it. UMI cannot revoke a pasted pack."
+  }
+}

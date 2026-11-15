@@ -89,7 +89,7 @@ summary = "A grant read is logged with the grant, the pack, and the time, never 
 id = "pack-format"
 status = "placeholder"
 test = "placeholder_pack_format"
-summary = "Pack tests must check sections, size limits, and a stable format. No pack generator exists yet."
+summary = "The library builds the three packs. Tests check sections, the size count, and the format. A size limit is not set, so this placeholder does not prove a cap."
 
 [[check]]
 id = "mcp-inspector"

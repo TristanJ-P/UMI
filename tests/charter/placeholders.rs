@@ -54,7 +54,7 @@ fn placeholder_read_log() {
     assert_placeholder("read-log");
 }
 
-/// PLACEHOLDER. This does not prove pack sections, size limits, or a stable format.
+/// PLACEHOLDER. A size limit is not set, so this does not prove a cap.
 #[test]
 fn placeholder_pack_format() {
     assert_placeholder("pack-format");
