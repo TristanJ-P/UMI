@@ -22,12 +22,20 @@ fn window_calls_change_a_temp_file_and_build_the_three_packs() {
     let mut session = Session::open(&db, &en, &ja, env!("CARGO_PKG_VERSION")).unwrap();
 
     let page = session.snapshot_json().unwrap();
-    assert!(page.contains("\"encrypted\":false"));
+    assert!(page.contains("\"encrypted\":true"));
     assert!(page.contains("\"ok\":true"));
     assert!(page.contains(WARNING_EN));
-    assert!(page.contains("This file is ordinary SQLite"));
-    assert!(page.contains("暗号化されていない"));
+    assert!(page.contains("encrypted on disk"));
+    assert!(page.contains("does not ask you to type a password"));
+    assert!(page.contains("ディスク上で暗号化されています"));
+    assert!(page.contains("パスワードの入力を求めません"));
+    assert!(!page.contains("It is not encrypted"));
+    assert!(!page.contains("ordinary SQLite"));
     assert!(page.contains("\"items\":[]"));
+    #[cfg(windows)]
+    assert!(page.contains("\"wrap\":\"dpapi\""));
+    #[cfg(not(windows))]
+    assert!(page.contains("\"wrap\":\"session\""));
 
     let added = session.add_json("me", "Likes short answers.");
     assert!(added.contains("\"ok\":true"));
@@ -96,14 +104,14 @@ fn export_all_writes_every_row_and_delete_all_empties_the_list() {
     assert_temp_only(&path);
     assert_eq!(path.parent(), Some(temp.dir.as_path()));
     let dump = fs::read_to_string(&path).unwrap();
-    assert!(dump.contains("This file is a copy of every item in the memory file."));
+    assert!(dump.contains("Encrypting the memory file does not cover this export."));
+    assert!(dump.contains("この書き出しには及びません"));
     assert!(dump.contains("Likes short answers."));
     assert!(dump.contains("Makes paper boats."));
     assert!(dump.contains("tag: me\n"));
     assert!(dump.contains("tag: work\n"));
     assert!(!dump.to_ascii_lowercase().contains("shred"));
     assert!(!dump.to_ascii_lowercase().contains("secure"));
-    assert!(!dump.to_ascii_lowercase().contains("encrypt"));
 
     let page = session.delete_all_json();
     assert!(page.contains("\"ok\":true"));
@@ -199,6 +207,10 @@ fn shown_path_is_the_file_the_window_opens() {
     let js = fs::read_to_string(root.join("window/ui/app.js")).unwrap();
     assert!(js.contains("page.path"));
     assert!(js.contains("same_file"));
+    assert!(js.contains("page.wrap === \"dpapi\""));
+    assert!(js.contains("file_encrypted_dpapi"));
+    assert!(js.contains("file_encrypted_session"));
+    assert!(!js.contains("file_not_encrypted"));
     let html = fs::read_to_string(root.join("window/ui/index.html")).unwrap();
     assert!(html.contains("id=\"path\""));
     assert!(html.contains("id=\"same-file\""));

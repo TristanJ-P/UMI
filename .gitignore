@@ -1,5 +1,6 @@
 /target
 window/target
+umi-seal/target
 window/gen
 window/permissions
 .env

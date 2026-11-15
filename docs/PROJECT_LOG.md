@@ -69,3 +69,7 @@ Chopper failed tip abcd7688e00911f3001a5830b5afd68593c1a707 because the marks sa
 ## 2026-11-15, paste only
 
 The window can copy pack text or the grant lines onto the clipboard so the user can paste them into another app; UMI does not write that app's files, the new Japanese is pending a native-speaker check, and the file stays ordinary SQLite.
+
+## 2026-11-15, encrypted file
+
+The memory file is now sealed on disk with AES-GCM, and the key is wrapped for the signed-in user (Windows DPAPI, or the kernel user key on Linux) with no typed password; Linux CI proves the file is ciphertext and that a failed migration leaves the old file, and it does not prove DPAPI. The new Japanese is pending a native-speaker check.

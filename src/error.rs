@@ -26,6 +26,14 @@ pub enum ErrorKind {
     BadVersion,
     /// A file could not be read.
     Io,
+    /// The on-disk file could not be sealed or opened.
+    ///
+    /// The file is left as it was.
+    Seal,
+    /// An older unencrypted file could not be sealed.
+    ///
+    /// The older file is not deleted.
+    Migrate,
 }
 
 impl ErrorKind {
@@ -40,6 +48,8 @@ impl ErrorKind {
             ErrorKind::BadStamp => "bad_stamp",
             ErrorKind::BadVersion => "bad_version",
             ErrorKind::Io => "io",
+            ErrorKind::Seal => "seal",
+            ErrorKind::Migrate => "migrate",
         }
     }
 }

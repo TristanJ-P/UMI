@@ -1,4 +1,4 @@
--- The memory table. Ordinary SQLite. The file is not encrypted.
+-- The working table. The file on disk is sealed. This text is not that file.
 -- Delete removes a row. It does not scrub leftover bytes on disk.
 create table if not exists items (
     id integer primary key,

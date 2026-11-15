@@ -43,8 +43,11 @@ const WINDOW_KEYS: &[&str] = &[
     "export_all",
     "export_note",
     "could_not_grant",
+    "could_not_migrate",
     "could_not_revoke",
-    "file_not_encrypted",
+    "could_not_unlock",
+    "file_encrypted_dpapi",
+    "file_encrypted_session",
     "grant_day",
     "grant_expired",
     "grant_expiry_label",
@@ -80,6 +83,7 @@ const WINDOW_KEYS: &[&str] = &[
     "no_data_dir",
     "no_items",
     "paste_only",
+    "plaintext_leftover",
     "same_file",
     "save_item",
     "saved_to",
@@ -129,15 +133,20 @@ impl Session {
 
     /// The page the window draws: the file path, the catalog strings, and the items.
     ///
-    /// The JSON says the file is not encrypted. That field is false.
+    /// `encrypted` is true because this open file is sealed on disk.
     pub fn snapshot_json(&self) -> Result<String, Error> {
         let items = self.store.list()?;
         let grants = self.store.list_grants()?;
         let reads = self.store.list_reads()?;
         Ok(page_json(
-            true,
-            None,
-            Some(&self.db_path),
+            PageHead {
+                ok: true,
+                error: None,
+                path: Some(&self.db_path),
+                encrypted: true,
+                wrap: Some(self.store.wrap_name()),
+                leftover: self.store.plaintext_leftover(),
+            },
             (&items, &grants, &reads),
             &self.en,
             &self.ja,
@@ -153,9 +162,14 @@ impl Session {
         require_window_keys(&en)?;
         require_window_keys(&ja)?;
         Ok(page_json(
-            false,
-            Some(code),
-            None,
+            PageHead {
+                ok: false,
+                error: Some(code),
+                path: None,
+                encrypted: false,
+                wrap: None,
+                leftover: None,
+            },
             (&[], &[], &[]),
             &en,
             &ja,
@@ -611,14 +625,29 @@ fn now_unix_ms() -> i64 {
         .unwrap_or(0)
 }
 
-fn page_json(
+struct PageHead<'a> {
     ok: bool,
-    error: Option<&str>,
-    path: Option<&Path>,
+    error: Option<&'a str>,
+    path: Option<&'a Path>,
+    encrypted: bool,
+    wrap: Option<&'a str>,
+    leftover: Option<&'a Path>,
+}
+
+fn page_json(
+    head: PageHead<'_>,
     lists: (&[Item], &[Grant], &[ReadLogEntry]),
     en: &std::collections::BTreeMap<String, String>,
     ja: &std::collections::BTreeMap<String, String>,
 ) -> String {
+    let PageHead {
+        ok,
+        error,
+        path,
+        encrypted,
+        wrap,
+        leftover,
+    } = head;
     let (items, grants, reads) = lists;
     let mut out = String::from("{");
     push_key(&mut out, "ok");
@@ -637,7 +666,19 @@ fn page_json(
     }
     out.push(',');
     push_key(&mut out, "encrypted");
-    out.push_str("false");
+    out.push_str(if encrypted { "true" } else { "false" });
+    out.push(',');
+    push_key(&mut out, "wrap");
+    match wrap {
+        Some(kind) => push_json_string(&mut out, kind),
+        None => out.push_str("null"),
+    }
+    out.push(',');
+    push_key(&mut out, "plaintext_leftover");
+    match leftover {
+        Some(path) => push_json_string(&mut out, &path.to_string_lossy()),
+        None => out.push_str("null"),
+    }
     out.push(',');
     push_key(&mut out, "strings");
     out.push('{');

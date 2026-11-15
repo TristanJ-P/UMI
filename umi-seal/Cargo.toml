@@ -1,0 +1,22 @@
+[package]
+name = "umi-seal"
+version = "0.0.0"
+edition = "2021"
+publish = false
+description = "Seals the memory database for the signed-in user. No typed password."
+
+[dependencies]
+aes-gcm = "0.10.3"
+getrandom = "0.2.15"
+rusqlite = { version = "0.32.1", default-features = false, features = ["bundled", "serialize"] }
+zeroize = "1"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = [
+    "Win32_Foundation",
+    "Win32_Security_Cryptography",
+    "Win32_System_Memory",
+] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2"

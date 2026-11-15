@@ -1,0 +1,1 @@
+insert into read_log (id, grant_id, pack, read_unix_ms) values (?1, ?2, ?3, ?4)

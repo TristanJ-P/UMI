@@ -1,0 +1,1 @@
+select id, token_hash from grants order by id asc

@@ -1,0 +1,1 @@
+insert into items (id, tag, body, updated_unix_ms) values (?1, ?2, ?3, ?4)
