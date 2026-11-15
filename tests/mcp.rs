@@ -41,13 +41,18 @@ fn bad_origin_is_refused() {
     let (_grant, token) = session.create_grant("Desk", "me", "never", 10).unwrap();
     let origin = catalog_origin();
     let mut called = false;
-    let response = exchange(&request("nope", &token, "me"), &origin, |token, pack| {
-        called = true;
-        session.read_with_token_at(token, pack, 10)
-    });
+    let response = exchange(
+        &request("nope", &token, "me", &origin),
+        &origin,
+        |token, pack| {
+            called = true;
+            session.read_with_token_at(token, pack, 10)
+        },
+    );
     assert!(!called);
     assert!(response.contains("403"));
-    assert!(response.contains("\"error\":\"origin\""));
+    assert!(response.contains("\"message\":\"origin\""));
+    assert!(response.contains("\"jsonrpc\""));
     assert!(!response.contains(SECRET));
     assert!(session.list_reads().unwrap().is_empty());
 }
@@ -60,25 +65,33 @@ fn missing_token_is_refused() {
     let (_grant, token) = session.create_grant("Desk", "me", "never", 10).unwrap();
     let origin = catalog_origin();
     let mut called = false;
-    let response = exchange(&request(&origin, "", "me"), &origin, |token, pack| {
-        called = true;
-        session.read_with_token_at(token, pack, 10)
-    });
+    let response = exchange(
+        &request(&origin, "", "me", &origin),
+        &origin,
+        |token, pack| {
+            called = true;
+            session.read_with_token_at(token, pack, 10)
+        },
+    );
     assert!(!called);
-    assert!(response.contains("\"error\":\"token\""));
+    assert!(response.contains("\"text\":\"token\""));
+    assert!(response.contains("\"isError\":true"));
     assert!(!response.contains(SECRET));
     let wrong = exchange(
-        &request(&origin, "not-the-token", "me"),
+        &request(&origin, "not-the-token", "me", &origin),
         &origin,
         |got, pack| session.read_with_token_at(got, pack, 10),
     );
-    assert!(wrong.contains("\"error\":\"token\""));
+    assert!(wrong.contains("\"text\":\"token\""));
     assert!(!wrong.contains(&token));
     assert!(session.list_reads().unwrap().is_empty());
-    let stdio = umi::network::answer_block(&request(&origin, "", "me"), &origin, |got, pack| {
+    let info = read_info(&origin);
+    let stdio = umi::network::answer_mcp(&tool_call(4, &origin, "", "me"), &info, |got, pack| {
         session.read_with_token_at(got, pack, 10)
-    });
-    assert!(stdio.contains("\"error\":\"token\""));
+    })
+    .unwrap();
+    assert!(stdio.contains("\"text\":\"token\""));
+    assert!(stdio.contains("\"jsonrpc\""));
 }
 
 #[test]
@@ -115,23 +128,31 @@ fn revoked_token_is_refused_on_the_next_stdio_read() {
     let (grant, token) = session.create_grant("Desk", "me", "never", 10).unwrap();
     let (_other, other) = session.create_grant("Lamp", "work", "never", 11).unwrap();
     let origin = catalog_origin();
-    let first = exchange(&request(&origin, &token, "me"), &origin, |got, pack| {
-        session.read_with_token_at(got, pack, 20)
-    });
+    let first = exchange(
+        &request(&origin, &token, "me", &origin),
+        &origin,
+        |got, pack| session.read_with_token_at(got, pack, 20),
+    );
     assert!(first.contains("200"));
-    assert!(first.contains("\"ok\":true"));
+    assert!(first.contains("\"isError\":false"));
     assert!(first.contains(SECRET));
     session.revoke_grant(grant.id, 21).unwrap();
-    let next = umi::network::answer_block(&request(&origin, &token, "me"), &origin, |got, pack| {
-        session.read_with_token_at(got, pack, 22)
-    });
-    assert!(next.contains("\"error\":\"revoked\""));
+    let info = read_info(&origin);
+    let next =
+        umi::network::answer_mcp(&tool_call(7, &origin, &token, "me"), &info, |got, pack| {
+            session.read_with_token_at(got, pack, 22)
+        })
+        .unwrap();
+    assert!(next.contains("\"text\":\"revoked\""));
+    assert!(next.contains("\"isError\":true"));
     assert!(!next.contains(SECRET));
     session.revoke_all_grants(23).unwrap();
-    let after_all = exchange(&request(&origin, &other, "work"), &origin, |got, pack| {
-        session.read_with_token_at(got, pack, 24)
-    });
-    assert!(after_all.contains("\"error\":\"revoked\""));
+    let after_all = exchange(
+        &request(&origin, &other, "work", &origin),
+        &origin,
+        |got, pack| session.read_with_token_at(got, pack, 24),
+    );
+    assert!(after_all.contains("\"text\":\"revoked\""));
     assert!(!after_all.contains("Makes paper boats."));
     let reads = session.list_reads().unwrap();
     assert_eq!(reads.len(), 1);
@@ -144,21 +165,110 @@ fn revoked_token_is_refused_on_the_next_stdio_read() {
     assert!(ja.contains("グラントはパックを代わりに貼り付けません。"));
 }
 
+#[test]
+fn mcp_list_does_not_read_memory() {
+    let temp = TempDb::new();
+    let mut session = open(&temp);
+    session.add("me", SECRET).unwrap();
+    let origin = catalog_origin();
+    let info = umi::network::ReadInfo {
+        origin: &origin,
+        description: "Reads one pack.",
+        version: "0.0.0",
+    };
+    let mut called = false;
+    let init = umi::network::answer_mcp(
+        "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2024-11-05\",\"capabilities\":{},\"clientInfo\":{\"name\":\"probe\",\"version\":\"0\"}}}",
+        &info,
+        |_, _| {
+            called = true;
+            Ok(String::new())
+        },
+    )
+    .unwrap();
+    assert!(!called);
+    assert!(init.contains("2024-11-05"));
+    assert!(!init.contains(SECRET));
+    let listed = umi::network::answer_mcp(
+        "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/list\"}",
+        &info,
+        |_, _| {
+            called = true;
+            Ok(String::new())
+        },
+    )
+    .unwrap();
+    assert!(!called);
+    assert!(listed.starts_with('{') && listed.ends_with('}'));
+    assert!(listed.contains("read_pack"));
+    assert!(listed.contains("Reads one pack."));
+    assert!(listed.contains("\"origin\""));
+    assert!(listed.contains("\"token\""));
+    assert!(listed.contains("\"pack\""));
+    assert!(!listed.contains(SECRET));
+    let note = umi::network::answer_mcp(
+        "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}",
+        &info,
+        |_, _| {
+            called = true;
+            Ok(String::new())
+        },
+    );
+    assert!(note.is_none());
+    assert!(!called);
+    assert!(session.list_reads().unwrap().is_empty());
+    let shell = fs::read_to_string(root().join("window/src/main.rs")).unwrap();
+    assert!(shell.contains("answer_mcp"));
+    assert!(shell.contains("mcp_tool"));
+}
+
 fn exchange<F>(request: &str, origin: &str, gate: F) -> String
 where
     F: FnOnce(&str, &str) -> Result<String, umi::Error>,
 {
+    let info = read_info(origin);
     if std::env::var("UMI_NET_ISOLATION").ok().as_deref() == Some("1") {
-        return umi::network::answer_http(request, origin, gate);
+        return umi::network::answer_http(request, &info, gate);
     }
     Loopback::bind()
         .unwrap()
-        .roundtrip(request, origin, gate)
+        .roundtrip(request, &info, gate)
         .unwrap()
 }
 
-fn request(origin: &str, token: &str, pack: &str) -> String {
-    format!("GET /read HTTP/1.1\r\norigin: {origin}\r\ntoken: {token}\r\npack: {pack}\r\n\r\n")
+fn read_info(origin: &str) -> umi::network::ReadInfo<'_> {
+    umi::network::ReadInfo {
+        origin,
+        description: "Reads one pack.",
+        version: "0.0.0",
+    }
+}
+
+fn request(header_origin: &str, token: &str, pack: &str, arg_origin: &str) -> String {
+    let body = tool_call(1, arg_origin, token, pack);
+    format!("POST /mcp HTTP/1.1\r\norigin: {header_origin}\r\n\r\n{body}")
+}
+
+fn tool_call(id: i64, origin: &str, token: &str, pack: &str) -> String {
+    format!(
+        "{{\"jsonrpc\":\"2.0\",\"id\":{id},\"method\":\"tools/call\",\"params\":{{\"name\":\"read_pack\",\"arguments\":{{\"origin\":{},\"token\":{},\"pack\":{}}}}}}}",
+        json_string(origin),
+        json_string(token),
+        json_string(pack)
+    )
+}
+
+fn json_string(text: &str) -> String {
+    let mut out = String::from("\"");
+    for ch in text.chars() {
+        match ch {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            _ => out.push(ch),
+        }
+    }
+    out.push('"');
+    out
 }
 
 fn catalog_origin() -> String {

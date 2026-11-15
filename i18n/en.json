@@ -183,13 +183,16 @@
     "text": "Items"
   },
   "mcp_config": {
-    "text": "Paste these fields into the other app yourself. UMI does not edit that app. origin is the value below. token is the token shown once. pack is me, work, or both."
+    "text": "The headless command speaks MCP. Call the tool read_pack yourself. UMI does not edit the other app. origin is the value below. token is the token shown once. pack is me, work, or both."
   },
   "mcp_listen": {
     "text": "The read server listens on 127.0.0.1 only. It does not listen on every network interface."
   },
   "mcp_origin": {
     "text": "http://127.0.0.1"
+  },
+  "mcp_tool": {
+    "text": "Read one pack through a live grant. This does not paste the pack."
   },
   "local_time": {
     "text": "local time"

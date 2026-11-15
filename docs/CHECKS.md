@@ -117,7 +117,7 @@ The library builds the three packs. Tests check the sections, the header, the si
 
 Status: placeholder
 
-MCP Inspector is the official test client for a local MCP server. MCP (Model Context Protocol) is the way an AI app connects to a local tool. A headless read path exists. It is not the Inspector protocol. Inspector has not been run.
+MCP Inspector is the official test client for a local MCP server. MCP (Model Context Protocol) is the JSON-RPC conversation a desktop client uses to call a local tool. The headless command speaks that conversation on stdio and on 127.0.0.1. A tool read still needs a live grant, the Origin, and the token. This placeholder does not prove Inspector was run. CI does not run Inspector.
 
 ## Known gaps
 
@@ -129,6 +129,6 @@ These are real limits of the checks above. They are not extra guarantees.
 - A dependency whose name is not on the denylist could still make a network call. `windows-sys` is one of those names, because the same crate can also set the Windows console to UTF-8. Unsafe is forbidden in our crate, which blocks a hand-written socket, not a safe wrapper we have not named.
 - The secret scan looks for a short list of patterns only.
 - The native-speaker field does not prove a person checked the Japanese.
-- Placeholders do not prove an AI write approval, a pack size cap, or MCP Inspector. Library tests check grant expiry, revoke, scope, the read log, the loopback bind, Origin, the token, and the token hash. A size limit is not set. Inspector has not been run. Linux CI does not start the window process.
+- Placeholders do not prove an AI write approval, a pack size cap, or that MCP Inspector was run. Library tests check grant expiry, revoke, scope, the read log, the loopback bind, Origin, the token, and the token hash. They also speak the MCP tool messages. A size limit is not set. CI does not run Inspector. Linux CI does not start the window process.
 - The offline suite uses a Linux network namespace. Windows has not been run.
 - Linux CI does not open the desktop window and does not use WebView2. It proves the store and pack calls the window makes, on a temporary file. It does not prove the window draws on Windows.

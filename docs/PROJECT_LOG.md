@@ -49,3 +49,7 @@ The window can turn on a read-only local grant, revoke it, revoke all of them, a
 ## 2026-11-15, headless read
 
 The same library can read a pack on stdio or on 127.0.0.1 when a live grant token and the Origin label match; revoke refuses the next read, the token is stored only as a hash, the window stays the place to grant and revoke, MCP Inspector was not run, Japanese for the new words is pending a native-speaker check, and the file stays ordinary SQLite.
+
+## 2026-11-15, MCP tool
+
+The headless command speaks MCP on stdio and on 127.0.0.1; a tool read still needs a live grant, the Origin, and the token, revoke refuses the next read, the Inspector check stays a placeholder, Japanese for the new words is pending a native-speaker check, and the file stays ordinary SQLite.

@@ -8,6 +8,7 @@
 #![forbid(unsafe_code)]
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+use std::io::BufRead;
 use std::path::PathBuf;
 use std::sync::Mutex;
 
@@ -74,34 +75,47 @@ fn run_mcp() -> Result<(), String> {
     let session = open_session()?;
     let origin = catalog_text(EN, "mcp_origin").map_err(|err| err.code().to_string())?;
     let listen = catalog_text(EN, "mcp_listen").map_err(|err| err.code().to_string())?;
+    let description = catalog_text(EN, "mcp_tool").map_err(|err| err.code().to_string())?;
     let bound = umi::network::Loopback::bind().map_err(|_| "bind".to_string())?;
     let port = bound.port().map_err(|_| "bind".to_string())?;
     eprintln!("{listen}");
     eprintln!("{port}");
     let shared = std::sync::Arc::new(Mutex::new(session));
     let origin_thread = origin.clone();
+    let description_thread = description.clone();
     let shared_thread = std::sync::Arc::clone(&shared);
     std::thread::spawn(move || loop {
-        let origin = origin_thread.clone();
+        let info = umi::network::ReadInfo {
+            origin: &origin_thread,
+            description: &description_thread,
+            version: VERSION,
+        };
         let shared = std::sync::Arc::clone(&shared_thread);
-        let _ = bound.serve_one(&origin, |token, pack| {
+        let _ = bound.serve_one(&info, |token, pack| {
             let mut session = shared.lock().unwrap_or_else(|poison| poison.into_inner());
             session.read_with_token(token, pack)
         });
     });
-    let mut block = String::new();
-    let _ = std::io::Read::read_to_string(&mut std::io::stdin(), &mut block);
-    if !block.trim().is_empty() {
+    let stdin = std::io::stdin();
+    for line in stdin.lock().lines() {
+        let line = line.map_err(|_| "read".to_string())?;
+        if line.trim().is_empty() {
+            continue;
+        }
         let mut session = shared.lock().unwrap_or_else(|poison| poison.into_inner());
-        let answer = umi::network::answer_block(&block, &origin, |token, pack| {
+        let info = umi::network::ReadInfo {
+            origin: &origin,
+            description: &description,
+            version: VERSION,
+        };
+        if let Some(answer) = umi::network::answer_mcp(&line, &info, |token, pack| {
             session.read_with_token(token, pack)
-        });
-        print!("{answer}");
-        std::process::exit(0);
+        }) {
+            println!("{answer}");
+            let _ = std::io::Write::flush(&mut std::io::stdout());
+        }
     }
-    loop {
-        std::thread::park();
-    }
+    std::process::exit(0);
 }
 
 fn open_session() -> Result<Session, String> {
