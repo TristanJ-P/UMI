@@ -3,7 +3,7 @@ name = "umi"
 version = "0.0.0"
 edition = "2021"
 publish = false
-description = "Local memory for one person. Ordinary SQLite store, three packs, a desktop window, and a loopback read through a live grant."
+description = "Local memory for one person. Encrypted on-disk store, three packs, a desktop window, and a loopback read through a live grant."
 
 [dependencies]
 rusqlite = { version = "0.32.1", default-features = false, features = ["bundled"] }
@@ -11,6 +11,8 @@ chrono = { version = "0.4.38", default-features = false, features = ["clock", "s
 iana-time-zone = "0.1.61"
 sha2 = "0.10.8"
 getrandom = "0.2.15"
+umi-seal = { path = "umi-seal" }
+zeroize = "1"
 
 [dev-dependencies]
 syn = { version = "2", features = ["full", "visit"] }

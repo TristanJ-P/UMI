@@ -67,7 +67,7 @@ async function call(name, args) {
 function apply(page) {
   if (page.strings) {
     strings = page.strings;
-    paintChrome();
+    paintChrome(page);
   }
   document.getElementById("path").textContent = page.path || "";
   if (!page.ok) {
@@ -83,10 +83,10 @@ function apply(page) {
   paintReads(page.reads || []);
 }
 
-function paintChrome() {
+function paintChrome(page) {
   const title = text("window_title");
   document.title = title.en;
-  pair("file-note", "file_not_encrypted");
+  paintFileNote(page);
   pair("same-file", "same_file");
   pair("delete-note", "delete_note");
   pair("warning-en", "warning", "en");
@@ -117,6 +117,29 @@ function paintChrome() {
   fillGrantSelects();
   for (const [id, key] of buttons) {
     pair(id, key);
+  }
+}
+
+function paintFileNote(page) {
+  if (!page.ok && page.error === "migrate") {
+    pair("file-note", "could_not_migrate");
+  } else if (!page.ok && page.error === "seal") {
+    pair("file-note", "could_not_unlock");
+  } else if (!page.ok || !page.encrypted) {
+    pair("file-note", "could_not_open");
+  } else if (page.wrap === "dpapi") {
+    pair("file-note", "file_encrypted_dpapi");
+  } else {
+    pair("file-note", "file_encrypted_session");
+  }
+  const leftover = document.getElementById("leftover");
+  leftover.replaceChildren();
+  if (page.plaintext_leftover) {
+    pair("leftover", "plaintext_leftover");
+    leftover.append(document.createElement("br"));
+    const path = document.createElement("span");
+    path.textContent = page.plaintext_leftover;
+    leftover.append(path);
   }
 }
 
@@ -453,6 +476,8 @@ function messageKey(code, context) {
   if (code === "no_data_dir" || code === "clipboard_failed") {
     return code;
   }
+  if (code === "migrate") return "could_not_migrate";
+  if (code === "seal") return "could_not_unlock";
   if (code === "revoked") return "grant_refused_revoked";
   if (code === "expired") return "grant_refused_expired";
   if (code === "scope") return "grant_refused_scope";

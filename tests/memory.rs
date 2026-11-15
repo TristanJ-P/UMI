@@ -25,7 +25,7 @@ fn store_sees_adds_edits_and_deletes_on_a_temp_file() {
     let path = temp.db();
     assert_temp_only(&path);
 
-    let store = Store::open(&path).expect("open");
+    let mut store = Store::open(&path).expect("open");
     assert!(path.is_file());
     assert!(store.list().unwrap().is_empty());
 
@@ -91,10 +91,14 @@ fn store_sees_adds_edits_and_deletes_on_a_temp_file() {
     drop(store);
 
     let bytes = fs::read(&path).unwrap();
-    assert!(
-        bytes.starts_with(b"SQLite format 3\0"),
-        "the file is ordinary SQLite"
-    );
+    assert_eq!(&bytes[..8], b"UMIENC1\0");
+    assert!(!bytes.starts_with(b"SQLite format 3\0"));
+    assert!(!bytes
+        .windows(b"Likes short answers still.".len())
+        .any(|window| window == b"Likes short answers still."));
+    assert!(!bytes
+        .windows(b"Makes paper boats.".len())
+        .any(|window| window == b"Makes paper boats."));
     let canon = path.canonicalize().unwrap();
     assert_temp_only(&canon);
 }
@@ -102,7 +106,7 @@ fn store_sees_adds_edits_and_deletes_on_a_temp_file() {
 #[test]
 fn store_keeps_user_text_and_sorts_by_update_time() {
     let temp = TempDb::new();
-    let store = Store::open(&temp.db()).unwrap();
+    let mut store = Store::open(&temp.db()).unwrap();
 
     let evil = "'); drop table items; --";
     store.add(Tag::Me, evil, 1).unwrap();
@@ -123,7 +127,7 @@ fn store_keeps_user_text_and_sorts_by_update_time() {
     drop(temp);
 
     let temp = TempDb::new();
-    let store = Store::open(&temp.db()).unwrap();
+    let mut store = Store::open(&temp.db()).unwrap();
     let later = store.add(Tag::Me, "later", 10).unwrap();
     let earlier = store.add(Tag::Me, "earlier", 3).unwrap();
     let same_a = store.add(Tag::Work, "low id", 7).unwrap();
@@ -161,7 +165,7 @@ fn three_packs_match_the_spec_on_a_fixed_clock() {
     );
 
     let temp = TempDb::new();
-    let store = Store::open(&temp.db()).unwrap();
+    let mut store = Store::open(&temp.db()).unwrap();
     store.add(Tag::Me, "Likes short answers.", 1).unwrap();
     store.add(Tag::Work, "Makes paper boats.", 2).unwrap();
     let items = store.list().unwrap();
@@ -432,7 +436,7 @@ fn source_has_no_home_path_and_no_quiet_ai_write() {
         sql.push_str(&fs::read_to_string(&path).unwrap());
         sql.push('\n');
     }
-    assert_eq!(sql.matches("insert into").count(), 3);
+    assert_eq!(sql.matches("insert into").count(), 6);
     assert_eq!(sql.matches("delete from").count(), 2);
     assert_eq!(sql.matches("update items").count(), 1);
 }

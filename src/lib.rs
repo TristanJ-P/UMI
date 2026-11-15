@@ -5,8 +5,10 @@
 //! A headless read uses the same store and the same grant rules.
 //! Sockets are allowed only in the `network` module.
 //!
-//! The store is one ordinary SQLite file. SQLite is a small database kept in
-//! one file on the computer. The file is not encrypted.
+//! The working store is SQLite in memory. SQLite is a small database.
+//! The file on disk is sealed. The raw key is not stored next to that file.
+//! Windows wraps the key for the signed-in user. Other systems use the
+//! operating-system user key. The program does not ask for a password.
 
 #![forbid(unsafe_code)]
 

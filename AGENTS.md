@@ -42,7 +42,7 @@ Secrets never go in git or in chat. `.env` stays out of git. No Docker. Windows 
 - How we work: `.cursor/rules/how-we-work.mdc`
 - Dated log: `docs/PROJECT_LOG.md`
 - What the build really checks: `docs/CHECKS.md`
-- Milestone 1 spec: `docs/specs/M1.md` (Tristan locked a Tauri desktop app, Windows first. Encrypting the file stays after milestone 1.)
+- Milestone 1 spec: `docs/specs/M1.md` (Tristan locked a Tauri desktop app, Windows first. The memory file on disk is encrypted. Linux CI does not prove Windows DPAPI.)
 - The only network module: `src/network`
 - Approved outbound addresses: `src/network/allowlist.txt` (none yet)
 - User-facing strings: `i18n/en.json` and `i18n/ja.json`
@@ -58,4 +58,4 @@ cargo fetch --locked
 ./scripts/test-offline.sh
 ```
 
-The memory store, the three packs, a desktop window, a local grant, and a headless MCP read path are in this repo. The window calls the library and shows the memory file it opened. A tool read still needs a live grant. CI does not run MCP Inspector, so that check stays a placeholder. Do not claim the app works on Windows until someone has run it there. Linux CI does not open the window. Japanese strings are pending a native-speaker check.
+The memory store, the three packs, a desktop window, a local grant, and a headless MCP read path are in this repo. The window calls the library and shows the memory file it opened. The file on disk is encrypted. The raw key is not stored next to it. Linux CI proves the ciphertext and that a failed migration leaves the old file. It does not call Windows DPAPI. A tool read still needs a live grant. CI does not run MCP Inspector, so that check stays a placeholder. Do not claim the app works on Windows until someone has run it there. Linux CI does not open the window. Japanese strings are pending a native-speaker check.

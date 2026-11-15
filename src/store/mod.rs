@@ -1,7 +1,8 @@
 //! The memory store.
 //!
-//! One SQLite file. SQLite is a small database kept in one file on the computer.
-//! The file is ordinary SQLite. It is not encrypted.
+//! The working copy is SQLite in memory. SQLite is a small database.
+//! The file on disk is sealed with a cipher. The raw key is not next to it.
+//! The signed-in operating-system user unlocks it. There is no password.
 //! Delete removes a row. It does not scrub leftover bytes on the disk.
 //!
 //! The caller passes the file path. This library does not choose a home folder.
@@ -11,10 +12,13 @@
 //! An AI must not call them. The user writes the text, and the window calls
 //! these methods for that person. There is no other write path.
 
+mod disk;
+
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use rusqlite::{params, Connection, OptionalExtension};
+use zeroize::Zeroize;
 
 use crate::error::{Error, ErrorKind};
 
@@ -64,15 +68,65 @@ pub struct Item {
 /// The open database.
 ///
 /// Use it from one thread. The window will own it.
+/// Opening takes a path only. It does not take a password.
 pub struct Store {
     conn: Connection,
+    path: PathBuf,
+    dek: Dek,
+    wrapped: Vec<u8>,
+    wrap_id: u8,
+    plaintext_leftover: Option<PathBuf>,
+    poisoned: bool,
+}
+
+impl std::fmt::Debug for Store {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("store")
+            .field("wrap_id", &self.wrap_id)
+            .field("poisoned", &self.poisoned)
+            .finish()
+    }
+}
+
+struct Dek([u8; 32]);
+
+impl Drop for Dek {
+    fn drop(&mut self) {
+        self.0.zeroize();
+    }
+}
+
+impl Dek {
+    fn random() -> Result<Self, Error> {
+        let mut bytes = [0u8; 32];
+        getrandom::getrandom(&mut bytes)
+            .map_err(|err| Error::new(ErrorKind::Seal, err.to_string()))?;
+        Ok(Self(bytes))
+    }
+
+    fn from_vec(mut bytes: Vec<u8>) -> Result<Self, Error> {
+        if bytes.len() != 32 {
+            bytes.zeroize();
+            return Err(Error::new(ErrorKind::Seal, "dek_len"));
+        }
+        let mut dek = [0u8; 32];
+        dek.copy_from_slice(&bytes);
+        bytes.zeroize();
+        Ok(Self(dek))
+    }
+
+    fn as_bytes(&self) -> &[u8] {
+        &self.0
+    }
 }
 
 impl Store {
-    /// Open the database file, or create it if it is missing.
+    /// Open the memory file, or create it if it is missing.
     ///
     /// The parent folder is created when it is missing.
     /// The path is whatever the caller passes.
+    /// An older unencrypted database is sealed in place.
+    /// If that move fails, the older file is not deleted.
     pub fn open(path: &Path) -> Result<Self, Error> {
         if let Some(parent) = path.parent() {
             if !parent.as_os_str().is_empty() {
@@ -80,28 +134,81 @@ impl Store {
                     .map_err(|err| Error::new(ErrorKind::Io, err.to_string()))?;
             }
         }
-        let conn =
-            Connection::open(path).map_err(|err| Error::new(ErrorKind::Open, err.to_string()))?;
-        conn.execute(include_str!("sql/create_table"), [])
-            .map_err(|err| Error::new(ErrorKind::Query, err.to_string()))?;
-        conn.execute(include_str!("sql/create_grants"), [])
-            .map_err(|err| Error::new(ErrorKind::Query, err.to_string()))?;
-        conn.execute(include_str!("sql/create_read_log"), [])
-            .map_err(|err| Error::new(ErrorKind::Query, err.to_string()))?;
-        let hash_column: i64 = conn
-            .query_row(include_str!("sql/token_hash_column"), [], |row| row.get(0))
-            .map_err(|err| Error::new(ErrorKind::Query, err.to_string()))?;
-        if hash_column == 0 {
-            conn.execute(include_str!("sql/add_token_hash"), [])
-                .map_err(|err| Error::new(ErrorKind::Query, err.to_string()))?;
+        if !path.exists() {
+            if disk::sibling(path, "before-encrypt").exists() {
+                return Err(Error::new(ErrorKind::Migrate, "migrate_leftover"));
+            }
+            return disk::create_new(path);
         }
-        Ok(Self { conn })
+        disk::open_existing(path)
+    }
+
+    pub(crate) fn wrap_name(&self) -> &'static str {
+        if self.wrap_id == 1 {
+            "dpapi"
+        } else {
+            "session"
+        }
+    }
+
+    pub(crate) fn plaintext_leftover(&self) -> Option<&Path> {
+        self.plaintext_leftover.as_deref()
+    }
+
+    fn ready(&self) -> Result<(), Error> {
+        if self.poisoned {
+            Err(Error::new(ErrorKind::Seal, "poison"))
+        } else {
+            Ok(())
+        }
+    }
+
+    fn write_disk(&self) -> Result<(), Error> {
+        let mut plain = umi_seal::image_bytes(&self.conn)
+            .map_err(|err| Error::new(ErrorKind::Seal, err.code()))?;
+        let packed = disk::pack(self.dek.as_bytes(), &self.wrapped, self.wrap_id, &plain)?;
+        plain.zeroize();
+        disk::write_atomic(&self.path, &packed)
+    }
+
+    fn change<T>(&mut self, f: impl FnOnce(&Connection) -> Result<T, Error>) -> Result<T, Error> {
+        self.ready()?;
+        let mut before = umi_seal::image_bytes(&self.conn)
+            .map_err(|err| Error::new(ErrorKind::Seal, err.code()))?;
+        if let Err(err) = self.conn.execute_batch("begin") {
+            before.zeroize();
+            return Err(Error::new(ErrorKind::Query, err.to_string()));
+        }
+        let value = match f(&self.conn) {
+            Ok(value) => value,
+            Err(err) => {
+                let _ = self.conn.execute_batch("rollback");
+                before.zeroize();
+                return Err(err);
+            }
+        };
+        if let Err(err) = self.conn.execute_batch("commit") {
+            let _ = self.conn.execute_batch("rollback");
+            before.zeroize();
+            return Err(Error::new(ErrorKind::Query, err.to_string()));
+        }
+        if let Err(err) = self.write_disk() {
+            match umi_seal::image_connection(&before) {
+                Ok(conn) => self.conn = conn,
+                Err(_) => self.poisoned = true,
+            }
+            before.zeroize();
+            return Err(err);
+        }
+        before.zeroize();
+        Ok(value)
     }
 
     /// Every item, oldest update first.
     ///
     /// When two updates share a time, the smaller id comes first.
     pub fn list(&self) -> Result<Vec<Item>, Error> {
+        self.ready()?;
         let mut statement = self
             .conn
             .prepare(include_str!("sql/list_items"))
@@ -118,6 +225,7 @@ impl Store {
 
     /// One item, if that id exists.
     pub fn get(&self, id: i64) -> Result<Option<Item>, Error> {
+        self.ready()?;
         self.conn
             .query_row(include_str!("sql/get_item"), params![id], map_item)
             .optional()
@@ -127,30 +235,42 @@ impl Store {
     /// Add an item and return it.
     ///
     /// `updated_unix_ms` is milliseconds since 1970-01-01 00:00 UTC.
-    pub fn add(&self, tag: Tag, body: &str, updated_unix_ms: i64) -> Result<Item, Error> {
-        self.conn
-            .execute(
+    pub fn add(&mut self, tag: Tag, body: &str, updated_unix_ms: i64) -> Result<Item, Error> {
+        let stored = tag.as_stored();
+        let id = self.change(|conn| {
+            conn.execute(
                 include_str!("sql/insert_item"),
-                params![tag.as_stored(), body, updated_unix_ms],
+                params![stored, body, updated_unix_ms],
             )
             .map_err(|err| Error::new(ErrorKind::Query, err.to_string()))?;
-        let id = self.conn.last_insert_rowid();
+            Ok(conn.last_insert_rowid())
+        })?;
         self.get(id)?
             .ok_or_else(|| Error::new(ErrorKind::Query, "missing_after_add"))
     }
 
     /// Change the tag, the text, and the update time of one item.
-    pub fn edit(&self, id: i64, tag: Tag, body: &str, updated_unix_ms: i64) -> Result<Item, Error> {
-        let changed = self
-            .conn
-            .execute(
-                include_str!("sql/update_item"),
-                params![tag.as_stored(), body, updated_unix_ms, id],
-            )
-            .map_err(|err| Error::new(ErrorKind::Query, err.to_string()))?;
-        if changed == 0 {
-            return Err(Error::bare(ErrorKind::MissingItem));
-        }
+    pub fn edit(
+        &mut self,
+        id: i64,
+        tag: Tag,
+        body: &str,
+        updated_unix_ms: i64,
+    ) -> Result<Item, Error> {
+        let stored = tag.as_stored();
+        self.change(|conn| {
+            let changed = conn
+                .execute(
+                    include_str!("sql/update_item"),
+                    params![stored, body, updated_unix_ms, id],
+                )
+                .map_err(|err| Error::new(ErrorKind::Query, err.to_string()))?;
+            if changed == 0 {
+                Err(Error::bare(ErrorKind::MissingItem))
+            } else {
+                Ok(())
+            }
+        })?;
         self.get(id)?
             .ok_or_else(|| Error::bare(ErrorKind::MissingItem))
     }
@@ -159,31 +279,34 @@ impl Store {
     ///
     /// The row is gone on the next read. Old bytes may still sit on disk
     /// until the computer reuses that space.
-    pub fn delete(&self, id: i64) -> Result<(), Error> {
-        let changed = self
-            .conn
-            .execute(include_str!("sql/delete_item"), params![id])
-            .map_err(|err| Error::new(ErrorKind::Query, err.to_string()))?;
-        if changed == 0 {
-            return Err(Error::bare(ErrorKind::MissingItem));
-        }
-        Ok(())
+    pub fn delete(&mut self, id: i64) -> Result<(), Error> {
+        self.change(|conn| {
+            let changed = conn
+                .execute(include_str!("sql/delete_item"), params![id])
+                .map_err(|err| Error::new(ErrorKind::Query, err.to_string()))?;
+            if changed == 0 {
+                Err(Error::bare(ErrorKind::MissingItem))
+            } else {
+                Ok(())
+            }
+        })
     }
 
     /// Remove every item.
     ///
     /// The rows are gone on the next read. Old bytes may still sit on disk
     /// until the computer reuses that space.
-    pub fn delete_all(&self) -> Result<(), Error> {
-        self.conn
-            .execute(include_str!("sql/delete_all"), [])
-            .map_err(|err| Error::new(ErrorKind::Query, err.to_string()))?;
-        Ok(())
+    pub fn delete_all(&mut self) -> Result<(), Error> {
+        self.change(|conn| {
+            conn.execute(include_str!("sql/delete_all"), [])
+                .map_err(|err| Error::new(ErrorKind::Query, err.to_string()))?;
+            Ok(())
+        })
     }
 
     /// Turn on one read-only grant. The caller picks the scope and the expiry time.
     pub fn create_grant(
-        &self,
+        &mut self,
         name: &str,
         scope: &str,
         created_unix_ms: i64,
@@ -196,18 +319,20 @@ impl Store {
         if !matches!(scope, "me" | "work" | "both") {
             return Err(Error::new(ErrorKind::Query, "bad_scope"));
         }
-        self.conn
-            .execute(
+        let id = self.change(|conn| {
+            conn.execute(
                 include_str!("sql/insert_grant"),
                 params![name, scope, created_unix_ms, expires_unix_ms, token_hash],
             )
             .map_err(|err| Error::new(ErrorKind::Query, err.to_string()))?;
-        let id = self.conn.last_insert_rowid();
+            Ok(conn.last_insert_rowid())
+        })?;
         self.get_grant(id)?
             .ok_or_else(|| Error::new(ErrorKind::Query, "missing_grant"))
     }
 
     pub fn get_grant_by_hash(&self, token_hash: &str) -> Result<Option<Grant>, Error> {
+        self.ready()?;
         self.conn
             .query_row(
                 include_str!("sql/get_grant_by_hash"),
@@ -219,6 +344,7 @@ impl Store {
     }
 
     pub fn list_grants(&self) -> Result<Vec<Grant>, Error> {
+        self.ready()?;
         let mut statement = self
             .conn
             .prepare(include_str!("sql/list_grants"))
@@ -234,6 +360,7 @@ impl Store {
     }
 
     pub fn get_grant(&self, id: i64) -> Result<Option<Grant>, Error> {
+        self.ready()?;
         self.conn
             .query_row(include_str!("sql/get_grant"), params![id], map_grant)
             .optional()
@@ -241,52 +368,65 @@ impl Store {
     }
 
     /// Mark one grant revoked. A later read must refuse it.
-    pub fn revoke_grant(&self, id: i64, revoked_unix_ms: i64) -> Result<(), Error> {
-        let changed = self
-            .conn
-            .execute(
-                include_str!("sql/revoke_grant"),
-                params![revoked_unix_ms, id],
-            )
-            .map_err(|err| Error::new(ErrorKind::Query, err.to_string()))?;
-        if changed == 0 {
-            let exists = self.get_grant(id)?;
-            if exists.is_none() {
-                return Err(Error::new(ErrorKind::Query, "missing_grant"));
+    pub fn revoke_grant(&mut self, id: i64, revoked_unix_ms: i64) -> Result<(), Error> {
+        self.change(|conn| {
+            let changed = conn
+                .execute(
+                    include_str!("sql/revoke_grant"),
+                    params![revoked_unix_ms, id],
+                )
+                .map_err(|err| Error::new(ErrorKind::Query, err.to_string()))?;
+            if changed == 0 {
+                let found = conn
+                    .query_row(include_str!("sql/get_grant"), params![id], |row| {
+                        row.get::<_, i64>(0)
+                    })
+                    .optional()
+                    .map_err(|err| Error::new(ErrorKind::Query, err.to_string()))?;
+                if found.is_none() {
+                    return Err(Error::new(ErrorKind::Query, "missing_grant"));
+                }
             }
-        }
-        Ok(())
+            Ok(())
+        })
     }
 
     /// Mark every grant that is still on as revoked.
-    pub fn revoke_all_grants(&self, revoked_unix_ms: i64) -> Result<(), Error> {
-        self.conn
-            .execute(
+    pub fn revoke_all_grants(&mut self, revoked_unix_ms: i64) -> Result<(), Error> {
+        self.change(|conn| {
+            conn.execute(
                 include_str!("sql/revoke_all_grants"),
                 params![revoked_unix_ms],
             )
             .map_err(|err| Error::new(ErrorKind::Query, err.to_string()))?;
-        Ok(())
+            Ok(())
+        })
     }
 
     /// Record that a grant read a pack. The row has no memory text.
-    pub fn record_read(&self, grant_id: i64, pack: &str, read_unix_ms: i64) -> Result<(), Error> {
-        self.conn
-            .execute(
+    pub fn record_read(
+        &mut self,
+        grant_id: i64,
+        pack: &str,
+        read_unix_ms: i64,
+    ) -> Result<(), Error> {
+        self.change(|conn| {
+            conn.execute(
                 include_str!("sql/insert_read"),
                 params![grant_id, pack, read_unix_ms],
             )
             .map_err(|err| Error::new(ErrorKind::Query, err.to_string()))?;
-        self.conn
-            .execute(
+            conn.execute(
                 include_str!("sql/touch_grant"),
                 params![read_unix_ms, grant_id],
             )
             .map_err(|err| Error::new(ErrorKind::Query, err.to_string()))?;
-        Ok(())
+            Ok(())
+        })
     }
 
     pub fn list_reads(&self) -> Result<Vec<ReadLogEntry>, Error> {
+        self.ready()?;
         let mut statement = self
             .conn
             .prepare(include_str!("sql/list_reads"))
@@ -326,6 +466,24 @@ pub struct ReadLogEntry {
     pub read_unix_ms: i64,
 }
 
+fn ensure_schema(conn: &Connection) -> Result<bool, Error> {
+    conn.execute(include_str!("sql/create_table"), [])
+        .map_err(|err| Error::new(ErrorKind::Query, err.to_string()))?;
+    conn.execute(include_str!("sql/create_grants"), [])
+        .map_err(|err| Error::new(ErrorKind::Query, err.to_string()))?;
+    conn.execute(include_str!("sql/create_read_log"), [])
+        .map_err(|err| Error::new(ErrorKind::Query, err.to_string()))?;
+    let hash_column: i64 = conn
+        .query_row(include_str!("sql/token_hash_column"), [], |row| row.get(0))
+        .map_err(|err| Error::new(ErrorKind::Query, err.to_string()))?;
+    if hash_column == 0 {
+        conn.execute(include_str!("sql/add_token_hash"), [])
+            .map_err(|err| Error::new(ErrorKind::Query, err.to_string()))?;
+        return Ok(true);
+    }
+    Ok(false)
+}
+
 fn map_grant(row: &rusqlite::Row<'_>) -> rusqlite::Result<Grant> {
     let read_only: i64 = row.get(3)?;
     Ok(Grant {
@@ -337,16 +495,6 @@ fn map_grant(row: &rusqlite::Row<'_>) -> rusqlite::Result<Grant> {
         expires_unix_ms: row.get(5)?,
         revoked_unix_ms: row.get(6)?,
         last_used_unix_ms: row.get(7)?,
-    })
-}
-
-fn map_read(row: &rusqlite::Row<'_>) -> rusqlite::Result<ReadLogEntry> {
-    Ok(ReadLogEntry {
-        id: row.get(0)?,
-        grant_id: row.get(1)?,
-        grant_name: row.get(2)?,
-        pack: row.get(3)?,
-        read_unix_ms: row.get(4)?,
     })
 }
 
@@ -364,4 +512,219 @@ fn map_item(row: &rusqlite::Row<'_>) -> rusqlite::Result<Item> {
         body,
         updated_unix_ms,
     })
+}
+
+fn map_read(row: &rusqlite::Row<'_>) -> rusqlite::Result<ReadLogEntry> {
+    Ok(ReadLogEntry {
+        id: row.get(0)?,
+        grant_id: row.get(1)?,
+        grant_name: row.get(2)?,
+        pack: row.get(3)?,
+        read_unix_ms: row.get(4)?,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    use std::fs;
+    use std::path::{Path, PathBuf};
+    use std::sync::atomic::{AtomicU64, Ordering};
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    use crate::error::ErrorKind;
+
+    fn scratch(name: &str) -> PathBuf {
+        static TICK: AtomicU64 = AtomicU64::new(1);
+        let tick = TICK.fetch_add(1, Ordering::Relaxed);
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let dir = std::env::temp_dir().join(format!("umi-disk-{nanos}-{tick}"));
+        fs::create_dir_all(&dir).unwrap();
+        dir.join(name)
+    }
+
+    fn cleanup(path: &Path) {
+        if let Some(dir) = path.parent() {
+            let _ = fs::remove_dir_all(dir);
+        }
+    }
+
+    fn must_fail(path: &Path) -> Error {
+        match Store::open(path) {
+            Ok(_) => panic!("opened"),
+            Err(err) => err,
+        }
+    }
+
+    #[test]
+    fn file_is_ciphertext_and_reopen_needs_no_secret() {
+        let path = scratch("memory.sqlite");
+        let mut store = Store::open(&path).unwrap();
+        store.add(Tag::Me, "Likes short answers.", 1).unwrap();
+        let dek = store.dek.0;
+        let wrapped = store.wrapped.clone();
+        drop(store);
+        let bytes = fs::read(&path).unwrap();
+        assert_eq!(&bytes[..8], &super::disk::MAGIC);
+        assert_ne!(wrapped.as_slice(), &dek);
+        assert!(!bytes.windows(32).any(|window| window == dek));
+        assert!(bytes
+            .windows(wrapped.len())
+            .any(|window| window == wrapped.as_slice()));
+        assert!(!bytes
+            .windows(b"Likes short answers.".len())
+            .any(|window| window == b"Likes short answers."));
+        let names: Vec<_> = fs::read_dir(path.parent().unwrap())
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name())
+            .collect();
+        assert!(names
+            .iter()
+            .all(|name| !name.to_string_lossy().to_ascii_lowercase().contains("key")));
+        let again = Store::open(&path).unwrap();
+        assert_eq!(again.list().unwrap()[0].body, "Likes short answers.");
+        assert_eq!(again.dek.0, dek);
+        cleanup(&path);
+    }
+
+    #[test]
+    fn legacy_sqlite_is_sealed_without_dropping_rows() {
+        let path = scratch("memory.sqlite");
+        let conn = rusqlite::Connection::open(&path).unwrap();
+        conn.execute_batch(include_str!("sql/create_table"))
+            .unwrap();
+        conn.execute_batch(include_str!("sql/create_grants"))
+            .unwrap();
+        conn.execute_batch(include_str!("sql/create_read_log"))
+            .unwrap();
+        conn.execute(
+            include_str!("sql/insert_item"),
+            rusqlite::params!["me", "Likes short answers.", 5_i64],
+        )
+        .unwrap();
+        conn.execute(
+            include_str!("sql/insert_grant"),
+            rusqlite::params!["Desk", "me", 1_i64, None::<i64>, "fixturehash"],
+        )
+        .unwrap();
+        let grant_id = conn.last_insert_rowid();
+        conn.execute(
+            include_str!("sql/insert_read"),
+            rusqlite::params![grant_id, "me", 9_i64],
+        )
+        .unwrap();
+        drop(conn);
+
+        let store = Store::open(&path).unwrap();
+        assert_eq!(store.list().unwrap()[0].body, "Likes short answers.");
+        let grant = store.get_grant_by_hash("fixturehash").unwrap().unwrap();
+        assert_eq!(grant.name, "Desk");
+        assert_eq!(store.list_reads().unwrap().len(), 1);
+        drop(store);
+
+        let bytes = fs::read(&path).unwrap();
+        assert_eq!(&bytes[..8], &super::disk::MAGIC);
+        assert!(!bytes.starts_with(b"SQLite format 3\0"));
+        assert!(!bytes
+            .windows(b"Likes short answers.".len())
+            .any(|window| window == b"Likes short answers."));
+        assert!(!bytes
+            .windows(b"fixturehash".len())
+            .any(|window| window == b"fixturehash"));
+        assert!(!super::disk::sibling(&path, "before-encrypt").exists());
+        let again = Store::open(&path).unwrap();
+        assert_eq!(again.list().unwrap().len(), 1);
+        cleanup(&path);
+    }
+
+    #[test]
+    fn failed_migration_leaves_the_old_file() {
+        let path = scratch("memory.sqlite");
+        let conn = rusqlite::Connection::open(&path).unwrap();
+        conn.execute_batch(include_str!("sql/create_table"))
+            .unwrap();
+        conn.execute(
+            include_str!("sql/insert_item"),
+            rusqlite::params!["me", "Likes short answers.", 1_i64],
+        )
+        .unwrap();
+        drop(conn);
+        let before = fs::read(&path).unwrap();
+        fs::create_dir(super::disk::sibling(&path, "encrypting")).unwrap();
+        let err = must_fail(&path);
+        assert_eq!(err.kind, ErrorKind::Migrate);
+        assert_eq!(fs::read(&path).unwrap(), before);
+        assert!(super::disk::sibling(&path, "encrypting").is_dir());
+        cleanup(&path);
+    }
+
+    #[test]
+    fn sidecar_refuses_migration() {
+        let path = scratch("memory.sqlite");
+        let conn = rusqlite::Connection::open(&path).unwrap();
+        conn.execute_batch(include_str!("sql/create_table"))
+            .unwrap();
+        conn.execute(
+            include_str!("sql/insert_item"),
+            rusqlite::params!["work", "Makes paper boats.", 2_i64],
+        )
+        .unwrap();
+        drop(conn);
+        let mut wal_name = path.file_name().unwrap().to_os_string();
+        wal_name.push("-wal");
+        let wal = path.with_file_name(wal_name);
+        fs::write(&wal, b"wal-bytes").unwrap();
+        let before = fs::read(&path).unwrap();
+        let err = must_fail(&path);
+        assert_eq!(err.kind, ErrorKind::Migrate);
+        assert_eq!(err.detail(), "migrate_sidecar");
+        assert_eq!(fs::read(&path).unwrap(), before);
+        assert_eq!(fs::read(&wal).unwrap(), b"wal-bytes");
+        cleanup(&path);
+    }
+
+    #[test]
+    fn flipped_ciphertext_is_refused_and_kept() {
+        let path = scratch("memory.sqlite");
+        let mut store = Store::open(&path).unwrap();
+        store.add(Tag::Work, "Makes paper boats.", 2).unwrap();
+        drop(store);
+        let mut bytes = fs::read(&path).unwrap();
+        let last = bytes.len() - 1;
+        bytes[last] ^= 0xff;
+        fs::write(&path, &bytes).unwrap();
+        let err = must_fail(&path);
+        assert_eq!(err.kind, ErrorKind::Seal);
+        assert_eq!(fs::read(&path).unwrap(), bytes);
+        cleanup(&path);
+    }
+
+    #[test]
+    fn wrong_wrap_is_refused_and_kept() {
+        let path = scratch("memory.sqlite");
+        Store::open(&path).unwrap();
+        let mut bytes = fs::read(&path).unwrap();
+        bytes[9] = if bytes[9] == 1 { 2 } else { 1 };
+        fs::write(&path, &bytes).unwrap();
+        let err = must_fail(&path);
+        assert_eq!(err.kind, ErrorKind::Seal);
+        assert_eq!(err.detail(), "wrap_mismatch");
+        assert_eq!(fs::read(&path).unwrap(), bytes);
+        cleanup(&path);
+    }
+
+    #[test]
+    fn unknown_bytes_are_left_alone() {
+        let path = scratch("memory.sqlite");
+        fs::write(&path, b"not a database").unwrap();
+        let err = must_fail(&path);
+        assert_eq!(err.kind, ErrorKind::Open);
+        assert_eq!(err.detail(), "bad_file");
+        assert_eq!(fs::read(&path).unwrap(), b"not a database");
+        cleanup(&path);
+    }
 }
