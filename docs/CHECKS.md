@@ -51,7 +51,7 @@ The build can see the native-speaker mark. It cannot tell whether a native speak
 
 Status: real
 
-`.env` and `.env.*` are gitignored. The tree is scanned for a short list of obvious private-key and token patterns. This is not a full secret review. The window build writes a generated icon under `window/icons`. That folder is gitignored, and the scan skips it.
+`.env` and `.env.*` are gitignored. The tree is scanned for a short list of obvious private-key and token patterns. This is not a full secret review. The window icon in `window/icons` is a picture, not text, and the scan skips that folder.
 
 ## grant-expiry
 

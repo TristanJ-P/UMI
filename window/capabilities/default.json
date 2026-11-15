@@ -8,6 +8,8 @@
     "allow-add-item",
     "allow-edit-item",
     "allow-delete-item",
+    "allow-delete-all",
+    "allow-export-all",
     "allow-make-pack",
     "allow-save-pack"
   ]

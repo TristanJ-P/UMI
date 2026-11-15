@@ -158,6 +158,17 @@ impl Store {
         }
         Ok(())
     }
+
+    /// Remove every item.
+    ///
+    /// The rows are gone on the next read. Old bytes may still sit on disk
+    /// until the computer reuses that space.
+    pub fn delete_all(&self) -> Result<(), Error> {
+        self.conn
+            .execute(include_str!("sql/delete_all"), [])
+            .map_err(|err| Error::new(ErrorKind::Query, err.to_string()))?;
+        Ok(())
+    }
 }
 
 fn map_item(row: &rusqlite::Row<'_>) -> rusqlite::Result<Item> {

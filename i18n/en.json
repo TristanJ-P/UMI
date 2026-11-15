@@ -11,6 +11,9 @@
   "confirm_delete": {
     "text": "Delete this item?"
   },
+  "confirm_delete_all": {
+    "text": "Delete all items? Delete removes the rows. It does not wipe the old bytes on disk."
+  },
   "copy_both": {
     "text": "Copy Both"
   },
@@ -23,6 +26,12 @@
   "could_not_delete": {
     "text": "The item could not be deleted."
   },
+  "could_not_delete_all": {
+    "text": "The items could not be deleted."
+  },
+  "could_not_export": {
+    "text": "The export file could not be written."
+  },
   "could_not_open": {
     "text": "The file could not be opened."
   },
@@ -34,6 +43,9 @@
   },
   "could_not_write": {
     "text": "The pack file could not be written."
+  },
+  "delete_all": {
+    "text": "Delete all"
   },
   "delete_item": {
     "text": "Delete"
@@ -52,6 +64,12 @@
   },
   "edit_item": {
     "text": "Edit"
+  },
+  "export_all": {
+    "text": "Export all"
+  },
+  "export_note": {
+    "text": "This file is a copy of every item in the memory file."
   },
   "empty_pack": {
     "text": "There is nothing in this pack yet."

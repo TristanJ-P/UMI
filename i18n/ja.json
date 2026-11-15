@@ -15,6 +15,10 @@
     "text": "この項目を削除しますか？",
     "native_speaker_check": "pending"
   },
+  "confirm_delete_all": {
+    "text": "すべての項目を削除しますか？削除すると、行は消えます。ディスク上の古いデータは、その場所が再利用されるまで残ることがあります。",
+    "native_speaker_check": "pending"
+  },
   "copy_both": {
     "text": "両方をコピー",
     "native_speaker_check": "pending"
@@ -31,6 +35,14 @@
     "text": "項目を削除できませんでした。",
     "native_speaker_check": "pending"
   },
+  "could_not_delete_all": {
+    "text": "項目をすべて削除できませんでした。",
+    "native_speaker_check": "pending"
+  },
+  "could_not_export": {
+    "text": "書き出しファイルを書き込めませんでした。",
+    "native_speaker_check": "pending"
+  },
   "could_not_open": {
     "text": "ファイルを開けませんでした。",
     "native_speaker_check": "pending"
@@ -45,6 +57,10 @@
   },
   "could_not_write": {
     "text": "パックのファイルを書き込めませんでした。",
+    "native_speaker_check": "pending"
+  },
+  "delete_all": {
+    "text": "すべて削除",
     "native_speaker_check": "pending"
   },
   "delete_item": {
@@ -69,6 +85,14 @@
   },
   "edit_item": {
     "text": "編集",
+    "native_speaker_check": "pending"
+  },
+  "export_all": {
+    "text": "すべて書き出す",
+    "native_speaker_check": "pending"
+  },
+  "export_note": {
+    "text": "このファイルは、メモリファイルにあるすべての項目のコピーです。",
     "native_speaker_check": "pending"
   },
   "empty_pack": {

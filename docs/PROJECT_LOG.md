@@ -37,3 +37,7 @@ The library now keeps memory in one ordinary SQLite file and builds the three pa
 ## 2026-11-15, window
 
 The desktop window is a thin shell that calls the existing store and pack library; Linux CI still does not open that window or use WebView2, Japanese window strings are pending a native-speaker check, and the file stays ordinary SQLite.
+
+## 2026-11-15, export and delete all
+
+The window can export every item to a text file and, after one confirmation, delete every row; delete removes the rows and does not wipe old bytes, Japanese for the new words is pending a native-speaker check, and the file stays ordinary SQLite.
