@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title></title>
+    <link rel="stylesheet" href="app.css" />
+  </head>
+  <body>
+    <p id="file-note"></p>
+    <p id="delete-note"></p>
+    <p id="path"></p>
+    <p id="warning-en"></p>
+    <p id="warning-ja"></p>
+    <p id="error"></p>
+    <h1 id="items-heading"></h1>
+    <p id="empty"></p>
+    <div id="items"></div>
+    <form id="editor">
+      <label id="tag-label" for="tag"></label>
+      <select id="tag"></select>
+      <label id="text-label" for="body"></label>
+      <textarea id="body"></textarea>
+      <button type="submit" id="save"></button>
+      <button type="button" id="cancel"></button>
+    </form>
+    <p>
+      <button type="button" id="copy-me"></button>
+      <button type="button" id="download-me"></button>
+    </p>
+    <p>
+      <button type="button" id="copy-work"></button>
+      <button type="button" id="download-work"></button>
+    </p>
+    <p>
+      <button type="button" id="copy-both"></button>
+      <button type="button" id="download-both"></button>
+    </p>
+    <p id="saved"></p>
+    <pre id="pack"></pre>
+    <script src="app.js"></script>
+  </body>
+</html>

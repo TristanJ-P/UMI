@@ -1,0 +1,14 @@
+{
+  "identifier": "default",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "core:window:allow-set-title",
+    "allow-snapshot",
+    "allow-add-item",
+    "allow-edit-item",
+    "allow-delete-item",
+    "allow-make-pack",
+    "allow-save-pack"
+  ]
+}

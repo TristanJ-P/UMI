@@ -1,0 +1,154 @@
+//! The desktop window.
+//!
+//! This file opens the window and forwards button calls to the library.
+//! It does not store items and it does not build pack text.
+//! On Windows the file is under the local app data folder.
+//! Set UMI_MEMORY_FILE to a full path to use a different file.
+
+#![forbid(unsafe_code)]
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+use std::path::PathBuf;
+use std::sync::Mutex;
+
+use tauri::Manager;
+use umi::{catalog_text, memory_file, Session};
+
+const EN: &str = include_str!("../../i18n/en.json");
+const JA: &str = include_str!("../../i18n/ja.json");
+const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+struct AppState {
+    inner: Mutex<Boot>,
+}
+
+enum Boot {
+    Ready(Box<Session>),
+    Failed(String),
+}
+
+fn main() {
+    let boot = match open_session() {
+        Ok(session) => Boot::Ready(Box::new(session)),
+        Err(code) => Boot::Failed(code),
+    };
+    let app = tauri::Builder::default()
+        .manage(AppState {
+            inner: Mutex::new(boot),
+        })
+        .setup(|app| {
+            if let Some(window) = app.get_webview_window("main") {
+                if let Ok(title) = catalog_text(EN, "window_title") {
+                    let _ = window.set_title(&title);
+                }
+            }
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            snapshot,
+            add_item,
+            edit_item,
+            delete_item,
+            make_pack,
+            save_pack
+        ])
+        .run(tauri::generate_context!());
+    if app.is_err() {
+        std::process::exit(1);
+    }
+}
+
+fn open_session() -> Result<Session, String> {
+    let path = memory_path()?;
+    Session::open(&path, EN, JA, VERSION).map_err(|err| err.code().to_string())
+}
+
+fn memory_path() -> Result<PathBuf, String> {
+    if let Some(path) = std::env::var_os("UMI_MEMORY_FILE") {
+        if !path.is_empty() {
+            return Ok(PathBuf::from(path));
+        }
+    }
+    let Some(base) = std::env::var_os("LOCALAPPDATA") else {
+        return Err("no_data_dir".to_string());
+    };
+    Ok(memory_file(std::path::Path::new(&base)))
+}
+
+fn lock(state: &AppState) -> std::sync::MutexGuard<'_, Boot> {
+    state
+        .inner
+        .lock()
+        .unwrap_or_else(|poison| poison.into_inner())
+}
+
+#[tauri::command]
+fn snapshot(state: tauri::State<'_, AppState>) -> String {
+    let boot = lock(state.inner());
+    match &*boot {
+        Boot::Ready(session) => session.snapshot_json().unwrap_or_else(|err| {
+            Session::failure_json(EN, JA, err.code()).unwrap_or_else(|_| bare_error(err.code()))
+        }),
+        Boot::Failed(code) => {
+            Session::failure_json(EN, JA, code).unwrap_or_else(|_| bare_error(code))
+        }
+    }
+}
+
+#[tauri::command]
+fn add_item(state: tauri::State<'_, AppState>, tag: String, body: String) -> String {
+    let mut boot = lock(state.inner());
+    match &mut *boot {
+        Boot::Ready(session) => session.add_json(&tag, &body),
+        Boot::Failed(code) => failed_page(code),
+    }
+}
+
+#[tauri::command]
+fn edit_item(state: tauri::State<'_, AppState>, id: i64, tag: String, body: String) -> String {
+    let mut boot = lock(state.inner());
+    match &mut *boot {
+        Boot::Ready(session) => session.edit_json(id, &tag, &body),
+        Boot::Failed(code) => failed_page(code),
+    }
+}
+
+#[tauri::command]
+fn delete_item(state: tauri::State<'_, AppState>, id: i64) -> String {
+    let mut boot = lock(state.inner());
+    match &mut *boot {
+        Boot::Ready(session) => session.delete_json(id),
+        Boot::Failed(code) => failed_page(code),
+    }
+}
+
+#[tauri::command]
+fn make_pack(state: tauri::State<'_, AppState>, kind: String) -> String {
+    let boot = lock(state.inner());
+    match &*boot {
+        Boot::Ready(session) => session.pack_json(&kind),
+        Boot::Failed(code) => failed_page(code),
+    }
+}
+
+#[tauri::command]
+fn save_pack(state: tauri::State<'_, AppState>, kind: String) -> String {
+    let boot = lock(state.inner());
+    match &*boot {
+        Boot::Ready(session) => session.write_pack_json(&kind),
+        Boot::Failed(code) => failed_page(code),
+    }
+}
+
+fn failed_page(code: &str) -> String {
+    Session::failure_json(EN, JA, code).unwrap_or_else(|_| bare_error(code))
+}
+
+fn bare_error(code: &str) -> String {
+    let mut out = String::from("{");
+    out.push_str("\"ok\":false,\"error\":");
+    out.push('"');
+    out.push_str(code);
+    out.push_str("\"}");
+    out
+}

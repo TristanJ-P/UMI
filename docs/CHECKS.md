@@ -51,7 +51,7 @@ The build can see the native-speaker mark. It cannot tell whether a native speak
 
 Status: real
 
-`.env` and `.env.*` are gitignored. The tree is scanned for a short list of obvious private-key and token patterns. This is not a full secret review.
+`.env` and `.env.*` are gitignored. The tree is scanned for a short list of obvious private-key and token patterns. This is not a full secret review. The window build writes a generated icon under `window/icons`. That folder is gitignored, and the scan skips it.
 
 ## grant-expiry
 
@@ -131,3 +131,4 @@ These are real limits of the checks above. They are not extra guarantees.
 - The native-speaker field does not prove a person checked the Japanese.
 - Placeholders do not prove grants, scope, Origin, tokens, bind behavior, a pack size cap, or MCP. Library tests check the store and the three packs. A size limit is not set.
 - The offline suite uses a Linux network namespace. Windows has not been run.
+- Linux CI does not open the desktop window and does not use WebView2. It proves the store and pack calls the window makes, on a temporary file. It does not prove the window draws on Windows.

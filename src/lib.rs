@@ -1,7 +1,7 @@
 //! UMI app library.
 //!
 //! The memory store and the three pack generators live here.
-//! The window does not.
+//! The desktop window calls this library. It does not keep a second copy of that logic.
 //! Sockets are allowed only in the `network` module.
 //!
 //! The store is one ordinary SQLite file. SQLite is a small database kept in
@@ -15,8 +15,10 @@ mod catalog;
 mod clock;
 mod error;
 mod pack;
+mod session;
 mod store;
 
 pub use error::{Error, ErrorKind};
 pub use pack::{local_stamp_now, render_pack, LocalStamp, PackKind, Phrases};
+pub use session::{catalog_text, memory_file, Session};
 pub use store::{Item, Store, Tag};

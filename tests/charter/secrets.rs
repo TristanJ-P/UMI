@@ -63,6 +63,10 @@ fn walk(dir: &Path, needles: &[String], bad: &mut Vec<String>) {
         if name == ".git" || name == "target" {
             continue;
         }
+        // The window build writes a generated icon here. The folder is gitignored.
+        if name == "icons" && dir.file_name().and_then(|part| part.to_str()) == Some("window") {
+            continue;
+        }
         if name == ".env" || name.starts_with(".env.") {
             bad.push(format!("env file in the tree: {}", entry.path().display()));
         }

@@ -1,0 +1,233 @@
+//! The window's library calls.
+//!
+//! The database file is under the system temp directory.
+//! These tests do not open a web view and do not need WebView2.
+
+#![forbid(unsafe_code)]
+
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use umi::{memory_file, Session};
+
+const WARNING_EN: &str = "Anyone you paste this to can keep it. UMI cannot revoke a pasted pack.";
+
+#[test]
+fn window_calls_change_a_temp_file_and_build_the_three_packs() {
+    let temp = TempDb::new();
+    let db = temp.db();
+    let (en, ja) = catalogs();
+    let mut session = Session::open(&db, &en, &ja, env!("CARGO_PKG_VERSION")).unwrap();
+
+    let page = session.snapshot_json().unwrap();
+    assert!(page.contains("\"encrypted\":false"));
+    assert!(page.contains("\"ok\":true"));
+    assert!(page.contains(WARNING_EN));
+    assert!(page.contains("This file is ordinary SQLite"));
+    assert!(page.contains("暗号化されていません"));
+    assert!(page.contains("\"items\":[]"));
+
+    let added = session.add_json("me", "Likes short answers.");
+    assert!(added.contains("\"ok\":true"));
+    assert!(added.contains("Likes short answers."));
+    let me_id = last_id(&added);
+    let added = session.add_json("work", "Makes paper boats.");
+    assert!(added.contains("Makes paper boats."));
+    let work_id = last_id(&added);
+
+    let me = session.pack("me").unwrap();
+    let work = session.pack("work").unwrap();
+    let both = session.pack("both").unwrap();
+    assert!(me.starts_with(WARNING_EN));
+    assert!(work.starts_with(WARNING_EN));
+    assert!(both.starts_with(WARNING_EN));
+    assert!(me.contains("Likes short answers."));
+    assert!(!me.contains("Makes paper boats."));
+    assert!(work.contains("Makes paper boats."));
+    assert!(!work.contains("Likes short answers."));
+    assert!(both.find("## About Me").unwrap() < both.find("## About my work").unwrap());
+    assert_eq!(both.matches("Likes short answers.").count(), 1);
+    assert!(both.contains(&format!("UMI version: {}\n", env!("CARGO_PKG_VERSION"))));
+
+    let edited = session.edit_json(me_id, "me", "Likes short answers still.");
+    assert!(edited.contains("Likes short answers still."));
+    assert!(!session
+        .pack("me")
+        .unwrap()
+        .contains("Likes short answers.\n"));
+
+    let removed = session.delete_json(work_id);
+    assert!(removed.contains("\"ok\":true"));
+    assert!(!session.pack("work").unwrap().contains("Makes paper boats."));
+    let missing = session.delete_json(work_id);
+    assert!(missing.contains("\"ok\":false"));
+    assert!(missing.contains("missing_item"));
+
+    let bad = session.add_json("other", "nope");
+    assert!(bad.contains("\"ok\":false"));
+
+    let written = session.write_pack("me").unwrap();
+    assert_temp_only(&written);
+    assert_eq!(written.parent(), Some(temp.dir.as_path()));
+    let text = String::from_utf8(fs::read(&written).unwrap()).unwrap();
+    assert!(text.starts_with(WARNING_EN));
+    assert!(text.contains("Likes short answers still."));
+    assert!(!text.contains('\r'));
+    assert!(text.contains(&format!("UMI version: {}\n", env!("CARGO_PKG_VERSION"))));
+
+    let failed = Session::failure_json(&en, &ja, "no_data_dir").unwrap();
+    assert!(failed.contains("\"ok\":false"));
+    assert!(failed.contains("no_data_dir"));
+    assert!(failed.contains("\"encrypted\":false"));
+    assert!(failed.contains("\"items\":[]"));
+}
+
+fn last_id(json: &str) -> i64 {
+    let marker = "\"id\":";
+    let mut rest = json;
+    let mut last = None;
+    while let Some(pos) = rest.find(marker) {
+        let start = pos + marker.len();
+        let digits = rest[start..]
+            .find(|ch: char| !ch.is_ascii_digit())
+            .unwrap_or(rest[start..].len());
+        last = Some(rest[start..start + digits].parse().unwrap());
+        rest = &rest[start + digits..];
+    }
+    last.expect("id")
+}
+
+#[test]
+fn memory_file_stays_under_the_folder_it_is_given() {
+    let temp = TempDb::new();
+    let path = memory_file(&temp.dir);
+    assert_eq!(path, temp.dir.join("UMI").join("memory.sqlite"));
+    assert!(!path.exists());
+    assert_temp_only(&path);
+}
+
+#[test]
+fn shell_does_not_rebuild_store_or_pack_text() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let session = fs::read_to_string(root.join("src/session.rs")).unwrap();
+    assert!(session.contains("render_pack"));
+    assert!(session.contains("Store::open"));
+    assert!(!session.contains("## "));
+    assert!(!session.contains(WARNING_EN));
+    assert!(!session.contains("LOCALAPPDATA"));
+
+    let mut rust = Vec::new();
+    walk_rust(&root.join("src"), &mut rust);
+    for path in rust {
+        let text = fs::read_to_string(&path).unwrap();
+        assert!(
+            !text.contains("LOCALAPPDATA"),
+            "{} reads the Windows app-data variable",
+            path.display()
+        );
+    }
+
+    let shell = fs::read_to_string(root.join("window/src/main.rs")).unwrap();
+    assert!(shell.contains("Session::open"));
+    assert!(shell.contains("LOCALAPPDATA"));
+    assert!(!shell.contains("render_pack"));
+    assert!(!shell.contains("insert into"));
+    for relative in [
+        "window/src/main.rs",
+        "window/ui/index.html",
+        "window/ui/app.js",
+        "window/ui/app.css",
+        "window/tauri.conf.json",
+        "window/capabilities/default.json",
+    ] {
+        let text = fs::read_to_string(root.join(relative)).unwrap();
+        assert!(!text.contains(WARNING_EN), "{relative}");
+        assert!(!text.contains("About Me"), "{relative}");
+        assert!(!text.contains("http://"), "{relative}");
+        assert!(!text.contains("https://"), "{relative}");
+        assert!(!text.contains("localhost"), "{relative}");
+        assert!(!text.contains("innerHTML"), "{relative}");
+    }
+
+    let library = fs::read_to_string(root.join("Cargo.toml")).unwrap();
+    let window = fs::read_to_string(root.join("window/Cargo.toml")).unwrap();
+    assert!(library.contains("version = \"0.0.0\""));
+    assert!(window.contains("version = \"0.0.0\""));
+}
+
+fn catalogs() -> (String, String) {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    (
+        fs::read_to_string(root.join("i18n/en.json")).unwrap(),
+        fs::read_to_string(root.join("i18n/ja.json")).unwrap(),
+    )
+}
+
+struct TempDb {
+    dir: PathBuf,
+}
+
+impl TempDb {
+    fn new() -> Self {
+        let temp = std::env::temp_dir().canonicalize().expect("temp directory");
+        assert_temp_only(&temp);
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|duration| duration.as_nanos())
+            .unwrap_or(0);
+        let ticket = TICKET.fetch_add(1, Ordering::Relaxed);
+        let dir = temp.join(format!(
+            "umi-window-{}-{}-{}",
+            std::process::id(),
+            nanos,
+            ticket
+        ));
+        assert_temp_only(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let dir = dir.canonicalize().unwrap();
+        assert_temp_only(&dir);
+        Self { dir }
+    }
+
+    fn db(&self) -> PathBuf {
+        let path = self.dir.join("memory.sqlite");
+        assert_temp_only(&path);
+        path
+    }
+}
+
+impl Drop for TempDb {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.dir);
+    }
+}
+
+static TICKET: AtomicU64 = AtomicU64::new(1);
+
+fn assert_temp_only(path: &Path) {
+    let temp = std::env::temp_dir();
+    assert!(path.starts_with(&temp), "{}", path.display());
+    if let Some(home) = std::env::var_os("HOME") {
+        assert!(!path.starts_with(PathBuf::from(home)), "{}", path.display());
+    }
+    if let Some(local) = std::env::var_os("LOCALAPPDATA") {
+        assert!(
+            !path.starts_with(PathBuf::from(local)),
+            "{}",
+            path.display()
+        );
+    }
+}
+
+fn walk_rust(dir: &Path, out: &mut Vec<PathBuf>) {
+    for entry in fs::read_dir(dir).unwrap() {
+        let path = entry.unwrap().path();
+        if path.is_dir() {
+            walk_rust(&path, out);
+        } else if path.extension().and_then(|ext| ext.to_str()) == Some("rs") {
+            out.push(path);
+        }
+    }
+}

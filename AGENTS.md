@@ -58,4 +58,4 @@ cargo fetch --locked
 ./scripts/test-offline.sh
 ```
 
-The memory store and the three packs are in this library. The window is not built yet. Do not claim the app works on Windows until someone has run it there. Japanese pack strings are pending a native-speaker check.
+The memory store, the three packs, and a desktop window are in this repo. The window calls the library. Do not claim the app works on Windows until someone has run it there. Linux CI does not open the window. Japanese strings are pending a native-speaker check.

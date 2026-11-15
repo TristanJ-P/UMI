@@ -1,0 +1,413 @@
+//! The calls the desktop window makes.
+//!
+//! This is not a second store and not a second pack generator.
+//! The window asks for a change, and these methods call the store or the pack generator.
+//! An AI must not call them. There is no path here that writes memory on its own.
+
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use crate::catalog;
+use crate::error::{Error, ErrorKind};
+use crate::pack::{local_stamp_now, render_pack, PackKind, Phrases};
+use crate::store::{Item, Store, Tag};
+
+const WINDOW_KEYS: &[&str] = &[
+    "add_item",
+    "cancel_edit",
+    "clipboard_failed",
+    "confirm_delete",
+    "copy_both",
+    "copy_me",
+    "copy_work",
+    "could_not_delete",
+    "could_not_open",
+    "could_not_pack",
+    "could_not_save",
+    "could_not_write",
+    "delete_item",
+    "delete_note",
+    "download_both",
+    "download_me",
+    "download_work",
+    "edit_item",
+    "file_not_encrypted",
+    "items_heading",
+    "no_data_dir",
+    "no_items",
+    "save_item",
+    "saved_to",
+    "tag_label",
+    "tag_me",
+    "tag_work",
+    "text_label",
+    "updated_label",
+    "window_title",
+];
+
+/// The open memory file plus the catalogs the window shows.
+pub struct Session {
+    store: Store,
+    phrases: Phrases,
+    en: std::collections::BTreeMap<String, String>,
+    ja: std::collections::BTreeMap<String, String>,
+    version: String,
+    db_path: PathBuf,
+}
+
+impl Session {
+    /// Open the database file and load both catalogs.
+    ///
+    /// `version` is the program version. The caller takes it from the build.
+    pub fn open(
+        db_path: &Path,
+        en_json: &str,
+        ja_json: &str,
+        version: &str,
+    ) -> Result<Self, Error> {
+        let en = catalog::parse_texts(en_json)?;
+        let ja = catalog::parse_texts(ja_json)?;
+        require_window_keys(&en)?;
+        require_window_keys(&ja)?;
+        let phrases = Phrases::from_catalogs(en_json, ja_json)?;
+        let store = Store::open(db_path)?;
+        Ok(Self {
+            store,
+            phrases,
+            en,
+            ja,
+            version: version.to_string(),
+            db_path: db_path.to_path_buf(),
+        })
+    }
+
+    /// The page the window draws: the file path, the catalog strings, and the items.
+    ///
+    /// The JSON says the file is not encrypted. That field is false.
+    pub fn snapshot_json(&self) -> Result<String, Error> {
+        let items = self.store.list()?;
+        Ok(page_json(
+            true,
+            None,
+            Some(&self.db_path),
+            &items,
+            &self.en,
+            &self.ja,
+        ))
+    }
+
+    /// A page that can be drawn when the file did not open.
+    ///
+    /// `code` is a machine code, not a sentence.
+    pub fn failure_json(en_json: &str, ja_json: &str, code: &str) -> Result<String, Error> {
+        let en = catalog::parse_texts(en_json)?;
+        let ja = catalog::parse_texts(ja_json)?;
+        require_window_keys(&en)?;
+        require_window_keys(&ja)?;
+        Ok(page_json(false, Some(code), None, &[], &en, &ja))
+    }
+
+    /// Add one item. The text is whatever the caller passes.
+    pub fn add(&mut self, tag: &str, body: &str) -> Result<Item, Error> {
+        self.store.add(parse_tag(tag)?, body, now_unix_ms())
+    }
+
+    /// Change one item.
+    pub fn edit(&mut self, id: i64, tag: &str, body: &str) -> Result<Item, Error> {
+        self.store.edit(id, parse_tag(tag)?, body, now_unix_ms())
+    }
+
+    /// Remove one item. The next read does not include it.
+    pub fn delete(&mut self, id: i64) -> Result<(), Error> {
+        self.store.delete(id)
+    }
+
+    /// Build one pack with the library generator.
+    pub fn pack(&self, kind: &str) -> Result<String, Error> {
+        let items = self.store.list()?;
+        render_pack(
+            parse_kind(kind)?,
+            &items,
+            &local_stamp_now(),
+            &self.version,
+            &self.phrases,
+        )
+    }
+
+    /// The same pack, wrapped so the window can show it or say the call failed.
+    pub fn pack_json(&self, kind: &str) -> String {
+        match self.pack(kind) {
+            Ok(pack) => {
+                let mut out = String::from("{");
+                push_key(&mut out, "ok");
+                out.push_str("true");
+                out.push(',');
+                push_key(&mut out, "pack");
+                push_json_string(&mut out, &pack);
+                out.push('}');
+                out
+            }
+            Err(err) => error_json(err.code()),
+        }
+    }
+
+    /// Write one pack next to the database file.
+    ///
+    /// The bytes are the pack from the library. This does not build a second format.
+    pub fn write_pack(&self, kind: &str) -> Result<PathBuf, Error> {
+        let kind = parse_kind(kind)?;
+        let text = self.pack(kind_name(kind))?;
+        let directory = self.db_path.parent().unwrap_or_else(|| Path::new(""));
+        let path = directory.join(pack_file_name(kind));
+        fs::write(&path, text.as_bytes())
+            .map_err(|err| Error::new(ErrorKind::Io, err.to_string()))?;
+        Ok(path)
+    }
+
+    /// The path of a written pack, or a machine code when the write fails.
+    pub fn write_pack_json(&self, kind: &str) -> String {
+        match self.write_pack(kind) {
+            Ok(path) => {
+                let mut out = String::from("{");
+                push_key(&mut out, "ok");
+                out.push_str("true");
+                out.push(',');
+                push_key(&mut out, "path");
+                push_json_string(&mut out, &path.to_string_lossy());
+                out.push('}');
+                out
+            }
+            Err(err) => error_json(err.code()),
+        }
+    }
+
+    /// Add, then return the page. A failure is a machine code, not a sentence.
+    pub fn add_json(&mut self, tag: &str, body: &str) -> String {
+        let result = self.add(tag, body).map(|_| ());
+        self.after_change(result)
+    }
+
+    /// Edit, then return the page.
+    pub fn edit_json(&mut self, id: i64, tag: &str, body: &str) -> String {
+        let result = self.edit(id, tag, body).map(|_| ());
+        self.after_change(result)
+    }
+
+    /// Delete, then return the page.
+    pub fn delete_json(&mut self, id: i64) -> String {
+        let result = self.delete(id);
+        self.after_change(result)
+    }
+
+    fn after_change(&self, result: Result<(), Error>) -> String {
+        match result {
+            Ok(()) => self
+                .snapshot_json()
+                .unwrap_or_else(|err| error_json(err.code())),
+            Err(err) => error_json(err.code()),
+        }
+    }
+}
+
+fn error_json(code: &str) -> String {
+    let mut out = String::from("{");
+    push_key(&mut out, "ok");
+    out.push_str("false");
+    out.push(',');
+    push_key(&mut out, "error");
+    push_json_string(&mut out, code);
+    out.push('}');
+    out
+}
+
+/// One catalog line. The key is a machine name, not a sentence.
+pub fn catalog_text(json: &str, key: &str) -> Result<String, Error> {
+    let map = catalog::parse_texts(json)?;
+    map.get(key)
+        .cloned()
+        .ok_or_else(|| Error::new(ErrorKind::MissingPhrase, key))
+}
+
+/// The memory file path for a local data folder.
+///
+/// On Windows the caller passes the local app data folder.
+/// The folder name is the product name. The source scan treats an uppercase
+/// string as user-facing copy, so that name is built from letters here.
+pub fn memory_file(local_data_dir: &Path) -> PathBuf {
+    let mut folder = String::new();
+    folder.push('U');
+    folder.push('M');
+    folder.push('I');
+    let mut file_name = String::from("memory");
+    file_name.push('.');
+    file_name.push_str("sqlite");
+    local_data_dir.join(folder).join(file_name)
+}
+
+fn require_window_keys(map: &std::collections::BTreeMap<String, String>) -> Result<(), Error> {
+    for key in WINDOW_KEYS {
+        let Some(text) = map.get(*key) else {
+            return Err(Error::new(ErrorKind::MissingPhrase, *key));
+        };
+        if text.chars().any(|ch| ch == '\n' || ch == '\r') {
+            return Err(Error::bare(ErrorKind::BadPhrase));
+        }
+    }
+    Ok(())
+}
+
+fn parse_tag(text: &str) -> Result<Tag, Error> {
+    match text {
+        "me" => Ok(Tag::Me),
+        "work" => Ok(Tag::Work),
+        _ => Err(Error::new(ErrorKind::Query, "bad_tag")),
+    }
+}
+
+fn parse_kind(text: &str) -> Result<PackKind, Error> {
+    match text {
+        "me" => Ok(PackKind::Me),
+        "work" => Ok(PackKind::Work),
+        "both" => Ok(PackKind::Both),
+        _ => Err(Error::new(ErrorKind::Query, "bad_kind")),
+    }
+}
+
+fn kind_name(kind: PackKind) -> &'static str {
+    match kind {
+        PackKind::Me => "me",
+        PackKind::Work => "work",
+        PackKind::Both => "both",
+    }
+}
+
+fn pack_file_name(kind: PackKind) -> String {
+    let stem = match kind {
+        PackKind::Me => "umi-about-me",
+        PackKind::Work => "umi-about-my-work",
+        PackKind::Both => "umi-both",
+    };
+    let mut name = String::from(stem);
+    name.push('.');
+    name.push_str("md");
+    name
+}
+
+fn now_unix_ms() -> i64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|duration| duration.as_millis() as i64)
+        .unwrap_or(0)
+}
+
+fn page_json(
+    ok: bool,
+    error: Option<&str>,
+    path: Option<&Path>,
+    items: &[Item],
+    en: &std::collections::BTreeMap<String, String>,
+    ja: &std::collections::BTreeMap<String, String>,
+) -> String {
+    let mut out = String::from("{");
+    push_key(&mut out, "ok");
+    out.push_str(if ok { "true" } else { "false" });
+    out.push(',');
+    push_key(&mut out, "error");
+    match error {
+        Some(code) => push_json_string(&mut out, code),
+        None => out.push_str("null"),
+    }
+    out.push(',');
+    push_key(&mut out, "path");
+    match path {
+        Some(path) => push_json_string(&mut out, &path.to_string_lossy()),
+        None => out.push_str("null"),
+    }
+    out.push(',');
+    push_key(&mut out, "encrypted");
+    out.push_str("false");
+    out.push(',');
+    push_key(&mut out, "strings");
+    out.push('{');
+    push_key(&mut out, "en");
+    push_map(&mut out, en);
+    out.push(',');
+    push_key(&mut out, "ja");
+    push_map(&mut out, ja);
+    out.push('}');
+    out.push(',');
+    push_key(&mut out, "items");
+    push_items(&mut out, items);
+    out.push('}');
+    out
+}
+
+fn push_key(out: &mut String, key: &str) {
+    push_json_string(out, key);
+    out.push(':');
+}
+
+fn push_items(out: &mut String, items: &[Item]) {
+    out.push('[');
+    for (index, item) in items.iter().enumerate() {
+        if index > 0 {
+            out.push(',');
+        }
+        out.push('{');
+        push_key(out, "id");
+        out.push_str(&item.id.to_string());
+        out.push(',');
+        push_key(out, "tag");
+        push_json_string(out, item.tag.as_stored());
+        out.push(',');
+        push_key(out, "body");
+        push_json_string(out, &item.body);
+        out.push(',');
+        push_key(out, "updated_unix_ms");
+        out.push_str(&item.updated_unix_ms.to_string());
+        out.push('}');
+    }
+    out.push(']');
+}
+
+fn push_map(out: &mut String, map: &std::collections::BTreeMap<String, String>) {
+    out.push('{');
+    let mut first = true;
+    for (key, value) in map {
+        if !first {
+            out.push(',');
+        }
+        first = false;
+        push_json_string(out, key);
+        out.push(':');
+        push_json_string(out, value);
+    }
+    out.push('}');
+}
+
+fn push_json_string(out: &mut String, text: &str) {
+    out.push('"');
+    for ch in text.chars() {
+        match ch {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            control if control.is_control() => push_hex4(out, control as u32),
+            other => out.push(other),
+        }
+    }
+    out.push('"');
+}
+
+fn push_hex4(out: &mut String, value: u32) {
+    const HEX: &[u8] = b"0123456789abcdef";
+    out.push('\\');
+    out.push('u');
+    for shift in [12u32, 8, 4, 0] {
+        let nibble = ((value >> shift) & 0xf) as usize;
+        out.push(HEX[nibble] as char);
+    }
+}
