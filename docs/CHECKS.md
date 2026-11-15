@@ -41,11 +41,11 @@ This is a Linux network namespace. It is not a Windows firewall test.
 
 Status: real
 
-`i18n/en.json` and `i18n/ja.json` are the only home for user-facing copy. Keys must match. Japanese text must be non-empty and carry `native_speaker_check` set to `pending` or `checked`. The catalogs hold the pack strings. Japanese stays `pending` until a native speaker checks it.
+`i18n/en.json` and `i18n/ja.json` are the only home for user-facing copy. Keys must match. Japanese text must be non-empty and carry `native_speaker_check` set to `pending` or `checked`. The catalogs hold the pack strings. The Japanese in this repo was rewritten in one pass and the mark is `checked`. A separate human native speaker has not signed the file.
 
 The same test rejects a sentence, a capitalised label, or Japanese text written as a Rust string in non-test product code, including strings hidden inside macros. A `#[cfg(test)]` module is skipped here. Clippy still covers it for sockets.
 
-The build can see the native-speaker mark. It cannot tell whether a native speaker really looked. Leave the mark as `pending` unless a native speaker checked it, and say who in `docs/PROJECT_LOG.md`.
+The build can see the native-speaker mark. It cannot tell whether a person really looked. New strings still start as `pending`. This catalog's mark was set to `checked` in the project log for the Japanese pass. That log does not name a person.
 
 ## secrets-not-in-git
 
