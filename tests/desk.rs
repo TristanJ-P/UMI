@@ -236,6 +236,46 @@ fn open(temp: &TempDb, path: &Path) -> Session {
 }
 
 #[test]
+fn paste_only_shows_text_and_does_not_write_another_app() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let js = fs::read_to_string(root.join("window/ui/app.js")).unwrap();
+    let html = fs::read_to_string(root.join("window/ui/index.html")).unwrap();
+    assert!(html.contains("id=\"paste-lines\""));
+    assert!(html.contains("id=\"copy-lines\""));
+    assert!(html.contains("id=\"pack\""));
+    let lines = function_body(&js, "async function copyLines");
+    let pack = function_body(&js, "async function copyPack");
+    assert!(lines.find("writeText").unwrap() < lines.find("copied_lines").unwrap());
+    assert!(lines.find("copied_lines").unwrap() < lines.find("catch").unwrap());
+    assert!(pack.find("textContent").unwrap() < pack.find("writeText").unwrap());
+    assert!(pack.find("writeText").unwrap() < pack.find("copied_pack").unwrap());
+    assert!(pack.find("copied_pack").unwrap() < pack.find("catch").unwrap());
+    assert!(pack.contains("clipboard_failed"));
+    assert!(lines.contains("clipboard_failed"));
+    for banned in [".cursor", "claude", "mcp.json", "writeFile", "fs.write"] {
+        assert!(!js.contains(banned), "{banned}");
+        assert!(!html.contains(banned), "{banned}");
+    }
+    let en = fs::read_to_string(root.join("i18n/en.json")).unwrap();
+    let ja = fs::read_to_string(root.join("i18n/ja.json")).unwrap();
+    assert!(en.contains("You paste it into the other app yourself."));
+    assert!(ja.contains("\"paste_only\""));
+    assert!(ja.contains("native_speaker_check\": \"pending\""));
+    assert!(!ja.contains("\"checked\""));
+}
+
+fn function_body(source: &str, name: &str) -> String {
+    let start = source.find(name).unwrap();
+    let rest = &source[start..];
+    let end = rest[1..]
+        .find("\nasync function")
+        .or_else(|| rest[1..].find("\nfunction "))
+        .map(|index| index + 1)
+        .unwrap_or(rest.len());
+    rest[..end].to_string()
+}
+
+#[test]
 fn memory_file_stays_under_the_folder_it_is_given() {
     let temp = TempDb::new();
     let path = memory_file(&temp.dir);
