@@ -95,3 +95,7 @@ The window can hold a suggestion with a live grant token, and that call uses the
 ## 2026-11-16, Windows plain-text backup proof
 
 Desk and memory temp-path asserts now compare without the Windows `\\?\` prefix, and the desk path reader unescapes JSON, so export-all, pack copy/download, and the shown memory path prove on Windows; product code is unchanged. MCP library tests already pass on this machine. The offline network probe still needs the Linux script.
+
+## 2026-11-16, Windows MCP live poke
+
+On this Windows machine, `umi-window mcp` was poked live: stdio initialize → tools/list → read_pack with a live grant returned the pack, then after revoke the next read_pack was refused. The same grant → read_pack → revoke → refuse path was also run through MCP Inspector CLI (`npx @modelcontextprotocol/inspector --cli`) against `window/target/debug/umi-window.exe mcp`. Helper: `cargo run --example mcp_windows_poke` (Windows only; needs that built exe). Product code is unchanged. The mcp-inspector check stays a placeholder because CI does not run Inspector. The desktop window UI was not clicked in this tip.
