@@ -374,6 +374,7 @@ fn suggestion_is_not_memory_until_approve() {
     let caps = fs::read_to_string(root.join("window/capabilities/default.json")).unwrap();
     for name in [
         "suggest_addition",
+        "propose_with_grant",
         "approve_suggestion",
         "reject_suggestion",
     ] {
@@ -381,6 +382,7 @@ fn suggestion_is_not_memory_until_approve() {
     }
     for name in [
         "allow-suggest-addition",
+        "allow-propose-with-grant",
         "allow-approve-suggestion",
         "allow-reject-suggestion",
     ] {
@@ -447,6 +449,13 @@ fn suggestion_is_not_memory_until_approve() {
         "could_not_approve",
         "could_not_reject",
         "could_not_suggest",
+        "could_not_propose",
+        "grant_propose",
+        "grant_propose_note",
+        "grant_propose_token",
+        "grant_propose_refused_expired",
+        "grant_propose_refused_revoked",
+        "grant_propose_refused_scope",
         "mcp_propose",
     ] {
         assert!(en.contains(&format!("\"{key}\"")), "{key}");
@@ -468,6 +477,362 @@ fn suggestion_is_not_memory_until_approve() {
     assert!(
         principles.contains("They can only suggest additions, which the user approves or rejects.")
     );
+}
+
+#[test]
+fn live_grant_propose_then_window_approve() {
+    let temp = TempDb::new();
+    let path = temp.db();
+    let mut session = open(&temp);
+    session.add("me", KEPT).unwrap();
+    let kept = json_array(&session.snapshot_json().unwrap(), "items");
+    assert_eq!(kept.matches(KEPT).count(), 1);
+
+    for token in ["", "not-the-token"] {
+        let refused = session.propose_json(token, "me", HELD);
+        assert!(refused.contains("\"ok\":false"), "{refused}");
+        assert!(refused.contains("token"), "{refused}");
+        assert!(!refused.contains(HELD), "{refused}");
+    }
+    assert_eq!(json_array(&session.snapshot_json().unwrap(), "items"), kept);
+    assert!(!json_array(&session.snapshot_json().unwrap(), "suggestions").contains(HELD));
+
+    let created = session.create_grant_json("Desk", "both", "never");
+    assert!(created.contains("\"ok\":true"), "{created}");
+    let token = json_string_field(&created, "token");
+    assert_eq!(token.len(), 64);
+    assert!(!json_array(&created, "items").contains(&token));
+    assert!(!json_array(&created, "grants").contains(&token));
+    let grant_id = first_id(&json_array(&created, "grants"));
+
+    let held = session.propose_json(&token, "work", HELD);
+    assert!(held.contains("\"ok\":true"), "{held}");
+    assert!(!held.contains(&token));
+    assert_eq!(json_array(&held, "items"), kept);
+    let pending = json_array(&held, "suggestions");
+    assert_eq!(pending.matches(HELD).count(), 1);
+    assert!(pending.contains("\"tag\":\"work\""));
+    assert!(!session.pack("me").unwrap().contains(HELD));
+    assert!(!session.pack("work").unwrap().contains(HELD));
+    assert!(!session.pack("both").unwrap().contains(HELD));
+    let export = fs::read_to_string(session.export_all().unwrap()).unwrap();
+    assert!(export.contains(KEPT));
+    assert!(!export.contains(HELD));
+    assert!(session.list_reads().unwrap().is_empty());
+    let suggestion_id = id_for_body(&pending, HELD);
+
+    drop(session);
+    assert_sealed(&path);
+    let bytes = fs::read(&path).unwrap();
+    assert!(!bytes
+        .windows(token.len())
+        .any(|window| window == token.as_bytes()));
+    let mut session = open(&temp);
+    let reopened = session.snapshot_json().unwrap();
+    assert_eq!(json_array(&reopened, "items"), kept);
+    assert_eq!(
+        id_for_body(&json_array(&reopened, "suggestions"), HELD),
+        suggestion_id
+    );
+
+    let rejected = session.reject_json(suggestion_id);
+    assert!(rejected.contains("\"ok\":true"), "{rejected}");
+    assert_eq!(json_array(&rejected, "items"), kept);
+    assert!(!json_array(&rejected, "suggestions").contains(HELD));
+    assert!(!session.pack("both").unwrap().contains(HELD));
+    let export = fs::read_to_string(session.export_all().unwrap()).unwrap();
+    assert!(!export.contains(HELD));
+    let missing = session.reject_json(suggestion_id);
+    assert!(missing.contains("missing_suggestion"));
+    assert_eq!(json_array(&session.snapshot_json().unwrap(), "items"), kept);
+
+    let proposed = session.propose_json(&token, "me", PROPOSED);
+    assert!(proposed.contains("\"ok\":true"), "{proposed}");
+    assert_eq!(json_array(&proposed, "items"), kept);
+    let pending = json_array(&proposed, "suggestions");
+    assert_eq!(pending.matches(PROPOSED).count(), 1);
+    assert!(pending.contains("\"tag\":\"me\""));
+    assert!(!session.pack("me").unwrap().contains(PROPOSED));
+    assert!(!session.pack("both").unwrap().contains(PROPOSED));
+    let export = fs::read_to_string(session.export_all().unwrap()).unwrap();
+    assert!(!export.contains(PROPOSED));
+    assert!(session.list_reads().unwrap().is_empty());
+    let proposed_id = id_for_body(&pending, PROPOSED);
+    let grants = json_array(&proposed, "grants");
+    assert_eq!(
+        grants.matches("\"last_used_unix_ms\":null").count(),
+        grants.matches("\"id\":").count()
+    );
+
+    let origin = catalog_origin();
+    let info = ReadInfo {
+        origin: &origin,
+        description: "Reads one pack.",
+        propose: "Holds one proposal.",
+        version: "0.0.0",
+    };
+    for (id, name) in [
+        (21, "approve_suggestion"),
+        (22, "reject_suggestion"),
+        (23, "add_item"),
+        (24, "write_item"),
+        (25, "propose_with_grant"),
+    ] {
+        let mut called = false;
+        let blocked = umi::network::answer_mcp(
+            &format!(
+                "{{\"jsonrpc\":\"2.0\",\"id\":{id},\"method\":\"tools/call\",\"params\":{{\"name\":{},\"arguments\":{{\"id\":{proposed_id},\"origin\":{},\"token\":{},\"tag\":\"me\",\"body\":{}}}}}}}",
+                json_string(name),
+                json_string(&origin),
+                json_string(&token),
+                json_string(PROPOSED)
+            ),
+            &info,
+            |call| {
+                called = true;
+                match call {
+                    McpCall::Read { .. } => Ok(McpDone::Pack(KEPT.to_string())),
+                    McpCall::Propose { .. } => Ok(McpDone::Held),
+                }
+            },
+        )
+        .unwrap();
+        assert!(!called, "{name}");
+        assert!(blocked.contains("\"isError\":true"), "{name} {blocked}");
+        assert!(!blocked.contains(PROPOSED), "{name}");
+        assert_eq!(
+            json_array(&session.snapshot_json().unwrap(), "items"),
+            kept,
+            "{name}"
+        );
+        assert!(json_array(&session.snapshot_json().unwrap(), "suggestions").contains(PROPOSED));
+    }
+
+    let mut read_called = false;
+    let moons = "Paints paper moons.";
+    let extra = umi::network::answer_mcp(
+        &format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":26,\"method\":\"tools/call\",\"params\":{{\"name\":\"propose_addition\",\"arguments\":{{\"origin\":{},\"token\":{},\"tag\":\"work\",\"body\":{},\"approve\":true,\"reject\":true}}}}}}",
+            json_string(&origin),
+            json_string(&token),
+            json_string(moons)
+        ),
+        &info,
+        |call| match call {
+            McpCall::Read { .. } => {
+                read_called = true;
+                Ok(McpDone::Pack(KEPT.to_string()))
+            }
+            McpCall::Propose { token, tag, body } => session
+                .propose_with_token(&token, &tag, &body)
+                .map(|()| McpDone::Held),
+        },
+    )
+    .unwrap();
+    assert!(!read_called);
+    assert!(extra.contains("\"text\":\"held\""));
+    assert!(extra.contains("\"isError\":false"));
+    assert!(!extra.contains(moons));
+    assert!(!extra.contains(PROPOSED));
+    assert!(!extra.contains(KEPT));
+    let after_mcp = session.snapshot_json().unwrap();
+    assert_eq!(json_array(&after_mcp, "items"), kept);
+    let pending = json_array(&after_mcp, "suggestions");
+    assert!(pending.contains(PROPOSED));
+    assert_eq!(pending.matches(moons).count(), 1);
+    assert!(!session.pack("work").unwrap().contains(moons));
+    let export = fs::read_to_string(session.export_all().unwrap()).unwrap();
+    assert!(!export.contains(moons));
+    assert!(session.list_reads().unwrap().is_empty());
+    let moon_id = id_for_body(&pending, moons);
+    let dropped = session.reject_json(moon_id);
+    assert!(dropped.contains("\"ok\":true"));
+    assert_eq!(json_array(&dropped, "items"), kept);
+    assert!(!json_array(&dropped, "suggestions").contains(moons));
+    assert!(json_array(&dropped, "suggestions").contains(PROPOSED));
+    assert!(!session.pack("both").unwrap().contains(moons));
+
+    let approved = session.approve_json(proposed_id);
+    assert!(approved.contains("\"ok\":true"), "{approved}");
+    let items = json_array(&approved, "items");
+    assert_eq!(items.matches(KEPT).count(), 1);
+    assert_eq!(items.matches(PROPOSED).count(), 1);
+    assert!(items.contains("\"tag\":\"me\""));
+    assert!(!json_array(&approved, "suggestions").contains(PROPOSED));
+    assert!(session.pack("me").unwrap().contains(PROPOSED));
+    assert!(!session.pack("work").unwrap().contains(PROPOSED));
+    assert_eq!(session.pack("both").unwrap().matches(PROPOSED).count(), 1);
+    let export = fs::read_to_string(session.export_all().unwrap()).unwrap();
+    assert_eq!(export.matches(PROPOSED).count(), 1);
+    assert!(!export.contains(HELD));
+    assert!(!export.contains(moons));
+    let second = session.approve_json(proposed_id);
+    assert!(second.contains("\"ok\":false"));
+    assert!(second.contains("missing_suggestion"));
+    assert_eq!(
+        json_array(&session.snapshot_json().unwrap(), "items")
+            .matches(PROPOSED)
+            .count(),
+        1
+    );
+    assert!(session.list_reads().unwrap().is_empty());
+
+    let again = session.propose_json(&token, "me", HELD);
+    assert!(again.contains("\"ok\":true"), "{again}");
+    let again_id = id_for_body(&json_array(&again, "suggestions"), HELD);
+    session.revoke_grant_json(grant_id);
+    let revoked = session.propose_json(&token, "me", moons);
+    assert!(revoked.contains("\"ok\":false"));
+    assert!(revoked.contains("revoked"));
+    assert!(!revoked.contains(moons));
+    assert!(!json_array(&session.snapshot_json().unwrap(), "suggestions").contains(moons));
+    assert_eq!(
+        json_array(&session.snapshot_json().unwrap(), "items")
+            .matches(PROPOSED)
+            .count(),
+        1
+    );
+    let still = session.reject_json(again_id);
+    assert!(still.contains("\"ok\":true"));
+    assert!(!json_array(&still, "suggestions").contains(HELD));
+    assert!(!json_array(&still, "items").contains(HELD));
+
+    let (old, old_token) = session.create_grant("Cup", "me", "hour", 10).unwrap();
+    assert!(old.expires_unix_ms.is_some());
+    let expired = session.propose_json(&old_token, "me", HELD);
+    assert!(expired.contains("\"ok\":false"), "{expired}");
+    assert!(expired.contains("expired"));
+    assert!(!json_array(&session.snapshot_json().unwrap(), "suggestions").contains(HELD));
+    assert!(!json_array(&session.snapshot_json().unwrap(), "items").contains(HELD));
+
+    let scoped = session.create_grant_json("Lamp", "work", "never");
+    assert!(scoped.contains("\"ok\":true"), "{scoped}");
+    let work_token = json_string_field(&scoped, "token");
+    let wrong_tag = session.propose_json(&work_token, "me", HELD);
+    assert!(wrong_tag.contains("scope"), "{wrong_tag}");
+    assert!(!json_array(&session.snapshot_json().unwrap(), "suggestions").contains(HELD));
+    let cups = "Stacks paper cups.";
+    let allowed = session.propose_json(&work_token, "work", cups);
+    assert!(allowed.contains("\"ok\":true"), "{allowed}");
+    assert!(!json_array(&allowed, "items").contains(cups));
+    assert_eq!(json_array(&allowed, "suggestions").matches(cups).count(), 1);
+    let cup_id = id_for_body(&json_array(&allowed, "suggestions"), cups);
+    let dropped = session.reject_json(cup_id);
+    assert!(dropped.contains("\"ok\":true"));
+    assert!(!json_array(&dropped, "items").contains(cups));
+    assert!(!json_array(&dropped, "suggestions").contains(cups));
+    assert!(!session.pack("work").unwrap().contains(cups));
+    let export = fs::read_to_string(session.export_all().unwrap()).unwrap();
+    assert!(!export.contains(cups));
+    assert!(!export.contains(HELD));
+    assert_eq!(export.matches(PROPOSED).count(), 1);
+    assert!(session.list_reads().unwrap().is_empty());
+
+    drop(session);
+    assert_sealed(&path);
+    let bytes = fs::read(&path).unwrap();
+    for phrase in [
+        KEPT,
+        HELD,
+        PROPOSED,
+        moons,
+        cups,
+        token.as_str(),
+        work_token.as_str(),
+    ] {
+        let raw = phrase.as_bytes();
+        assert!(
+            !bytes.windows(raw.len()).any(|window| window == raw),
+            "{phrase} was in the memory file bytes"
+        );
+    }
+
+    let root = root();
+    let session_src = fs::read_to_string(root.join("src/session.rs")).unwrap();
+    let propose_json = region(&session_src, "fn propose_json(");
+    assert!(propose_json.contains("propose_with_token"));
+    assert!(!propose_json.contains("propose_with_token_at"));
+    assert!(!propose_json.contains("approve"));
+    assert!(!propose_json.contains("reject"));
+    assert!(!propose_json.contains(".add("));
+    assert!(!propose_json.contains("insert_item"));
+    let propose = region(&session_src, "fn propose_with_token(");
+    assert!(propose.contains("propose_with_token_at"));
+    assert!(!propose.contains("approve"));
+    assert!(!propose.contains(".add("));
+
+    let shell = fs::read_to_string(root.join("window/src/main.rs")).unwrap();
+    let command = region(&shell, "fn propose_with_grant(");
+    assert!(command.contains("propose_json"));
+    assert!(!command.contains("approve"));
+    assert!(!command.contains("reject"));
+    assert!(!command.contains("suggest_json"));
+    assert!(!command.contains("add_json"));
+    assert!(!command.contains(".add("));
+    let run_mcp = region(&shell, "fn run_mcp(");
+    assert!(run_mcp.contains("propose_with_token"));
+    assert!(!run_mcp.contains("propose_json"));
+    assert!(!run_mcp.contains("propose_with_grant"));
+    assert!(!run_mcp.contains("approve"));
+    assert!(!run_mcp.contains("reject"));
+    let mcp = fs::read_to_string(root.join("src/network/mcp.rs")).unwrap();
+    assert!(!mcp.contains("propose_with_grant"));
+    assert!(!mcp.contains("approve"));
+    assert!(!mcp.contains("propose_json"));
+
+    let js = fs::read_to_string(root.join("window/ui/app.js")).unwrap();
+    let html = fs::read_to_string(root.join("window/ui/index.html")).unwrap();
+    assert!(html.contains("id=\"grant-propose-form\""));
+    assert!(html.contains("id=\"grant-propose-token\""));
+    assert!(html.contains("id=\"suggestions\""));
+    let propose_js = js_region(&js, "async function proposeWithGrant");
+    assert!(propose_js.contains("propose_with_grant"));
+    assert!(!propose_js.contains("approve_suggestion"));
+    assert!(!propose_js.contains("reject_suggestion"));
+    assert!(!propose_js.contains("add_item"));
+    assert!(!propose_js.contains("suggest_addition"));
+    assert!(!propose_js.contains("localStorage"));
+    assert!(propose_js.find("propose_with_grant").unwrap() < propose_js.find("apply(").unwrap());
+    let paint = js_region(&js, "function paintSuggestions");
+    assert!(paint.contains("approveSuggestion"));
+    assert!(paint.contains("rejectSuggestion"));
+    assert!(!paint.contains("propose_with_grant"));
+    assert!(!paint.contains("add_item"));
+    let create = js_region(&js, "async function createGrant");
+    assert!(create.contains("create_grant"));
+    assert!(create.contains("grant-propose-token"));
+    assert!(!create.contains("propose_with_grant"));
+    assert!(!create.contains("approve_suggestion"));
+    assert!(js.contains("grant_propose_refused_revoked"));
+    assert!(js.contains("grant_propose_refused_expired"));
+    assert!(js.contains("grant_propose_refused_scope"));
+    assert!(js.contains("could_not_propose"));
+    assert!(!js.contains("localStorage"));
+    assert!(!js.contains("writeFile"));
+}
+
+fn json_string_field(page: &str, key: &str) -> String {
+    let marker = format!("\"{key}\":\"");
+    let start = page.rfind(&marker).unwrap_or_else(|| panic!("{key}")) + marker.len();
+    let mut out = String::new();
+    let mut chars = page[start..].chars();
+    while let Some(ch) = chars.next() {
+        match ch {
+            '\\' => match chars.next() {
+                Some('"') => out.push('"'),
+                Some('\\') => out.push('\\'),
+                Some(other) => {
+                    out.push('\\');
+                    out.push(other);
+                }
+                None => break,
+            },
+            '"' => break,
+            _ => out.push(ch),
+        }
+    }
+    assert!(!out.is_empty(), "{key}");
+    out
 }
 
 fn assert_sealed(path: &Path) {

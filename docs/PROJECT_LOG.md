@@ -81,3 +81,7 @@ An AI suggestion is held apart from memory items. The window shows it, and a mem
 ## 2026-11-15, MCP suggest only
 
 A headless or MCP caller can propose an addition into the suggestions table only. The window still approves or rejects it. MCP cannot write an item, approve, reject, or skip that step. The new Japanese is pending a native-speaker check. Revoke, Origin, the token, paste-only copy, and the encrypted file stay as they were.
+
+## 2026-11-16
+
+The window can hold a suggestion with a live grant token, and that call uses the same grant check as a headless proposal. The suggestion stays out of memory until the person approves it in the window. Approve adds the item once, a second approve adds nothing, and reject adds nothing. The headless command still cannot approve, reject, or write an item. The new Japanese is pending a native-speaker check. Revoke, paste-only copy, the encrypted file, Origin, and the token stay as they were. Linux CI does not open the window and does not prove Windows DPAPI.

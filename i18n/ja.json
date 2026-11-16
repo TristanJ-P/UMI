@@ -75,6 +75,10 @@
     "text": "パックを作成できませんでした。",
     "native_speaker_check": "pending"
   },
+  "could_not_propose": {
+    "text": "その許可では提案を置けなかったので、記憶には何も追加されていません。",
+    "native_speaker_check": "pending"
+  },
   "could_not_reject": {
     "text": "提案を却下できませんでした。記憶は変わっていません。",
     "native_speaker_check": "pending"
@@ -197,6 +201,30 @@
   },
   "grant_paste_manual": {
     "text": "パックのコピーと貼り付けは、自分で行います。許可がパックを貼り付けることはありません。",
+    "native_speaker_check": "pending"
+  },
+  "grant_propose": {
+    "text": "この許可で提案を置く",
+    "native_speaker_check": "pending"
+  },
+  "grant_propose_note": {
+    "text": "今有効にした許可のトークンがここに入ります。別のトークンを貼り付けることもできます。これは提案を置くだけです。記憶の項目は追加せず、承認もしません。承認と却下は、提案のところにあります。取り消した、期限が切れた、違う、または範囲外のトークンは拒否されます。",
+    "native_speaker_check": "pending"
+  },
+  "grant_propose_refused_expired": {
+    "text": "この許可は期限切れです。提案は置かれず、記憶には何も追加されていません。",
+    "native_speaker_check": "pending"
+  },
+  "grant_propose_refused_revoked": {
+    "text": "この許可は取り消されています。提案は置かれず、記憶には何も追加されていません。",
+    "native_speaker_check": "pending"
+  },
+  "grant_propose_refused_scope": {
+    "text": "この許可はその分類を含みません。提案は置かれず、記憶には何も追加されていません。",
+    "native_speaker_check": "pending"
+  },
+  "grant_propose_token": {
+    "text": "許可のトークン",
     "native_speaker_check": "pending"
   },
   "grant_read_both": {
@@ -372,7 +400,7 @@
     "native_speaker_check": "pending"
   },
   "suggest_note": {
-    "text": "AIの提案は記憶の項目ではありません。画面なしのコマンドからの提案も、ここで待ちます。この画面で承認するまで、記憶には追加されません。却下しても記憶には何も追加されません。画面なしのコマンドは、承認も拒否もできません。",
+    "text": "AIの提案は記憶の項目ではありません。有効な許可からの提案は、この画面で置いたものも、画面なしのコマンドが置いたものも、ここで待ちます。この画面で承認するまで、記憶には追加されません。却下しても記憶には何も追加されません。同じ提案をもう一度承認しても、二重には追加されません。画面なしのコマンドは、承認も拒否もできません。",
     "native_speaker_check": "pending"
   },
   "suggest_pending": {

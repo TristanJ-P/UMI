@@ -12,7 +12,8 @@ button {
 }
 
 textarea,
-select {
+select,
+#grant-propose-token {
   display: block;
   width: 100%;
 }

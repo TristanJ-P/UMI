@@ -13,6 +13,7 @@ const buttons = [
 ];
 
 document.getElementById("suggest-form").addEventListener("submit", holdSuggestion);
+document.getElementById("grant-propose-form").addEventListener("submit", proposeWithGrant);
 document.getElementById("editor").addEventListener("submit", async (event) => {
   event.preventDefault();
   const tag = document.getElementById("tag").value;
@@ -116,6 +117,12 @@ function paintChrome(page) {
   pair("grant-config", "mcp_config");
   pair("paste-only", "paste_only");
   pair("copy-lines", "copy_lines");
+  pair("grant-propose-note", "grant_propose_note");
+  pair("grant-propose-token-label", "grant_propose_token");
+  pair("grant-propose-tag-label", "tag_label");
+  pair("grant-propose-text-label", "text_label");
+  pair("grant-propose", "grant_propose");
+  fillGrantProposeSelect();
   pair("grant-revoke-note", "grant_revoke_note");
   pair("grant-read-only", "grant_read_only");
   pair("grant-name-label", "grant_name_label");
@@ -280,6 +287,33 @@ async function rejectSuggestion(id) {
   apply(page);
 }
 
+async function proposeWithGrant(event) {
+  event.preventDefault();
+  const token = document.getElementById("grant-propose-token").value;
+  const tag = document.getElementById("grant-propose-tag").value;
+  const body = document.getElementById("grant-propose-body").value;
+  const page = await call("propose_with_grant", { token, tag, body });
+  if (!page.ok) {
+    showError(page.error, "propose");
+    return;
+  }
+  document.getElementById("grant-propose-body").value = "";
+  apply(page);
+}
+
+function fillGrantProposeSelect() {
+  const select = document.getElementById("grant-propose-tag");
+  const current = select.value || "me";
+  select.replaceChildren();
+  for (const [value, key] of [["me", "tag_me"], ["work", "tag_work"]]) {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = line(key);
+    select.append(option);
+  }
+  select.value = current;
+}
+
 function startEdit(item) {
   editing = item.id;
   document.getElementById("tag").value = item.tag;
@@ -439,6 +473,7 @@ async function createGrant(event) {
     document.getElementById("grant-token").textContent =
       line("grant_token_once") + "\n" + page.token;
     document.getElementById("paste-lines").textContent = pasteLines(page.token);
+    document.getElementById("grant-propose-token").value = page.token;
   }
 }
 
@@ -565,6 +600,15 @@ function messageKey(code, context) {
   }
   if (code === "migrate") return "could_not_migrate";
   if (code === "seal") return "could_not_unlock";
+  if (context === "propose" && code === "revoked") {
+    return "grant_propose_refused_revoked";
+  }
+  if (context === "propose" && code === "expired") {
+    return "grant_propose_refused_expired";
+  }
+  if (context === "propose" && code === "scope") {
+    return "grant_propose_refused_scope";
+  }
   if (code === "revoked") return "grant_refused_revoked";
   if (code === "expired") return "grant_refused_expired";
   if (code === "scope") return "grant_refused_scope";
@@ -590,6 +634,9 @@ function messageKey(code, context) {
   }
   if (context === "suggest") {
     return "could_not_suggest";
+  }
+  if (context === "propose") {
+    return "could_not_propose";
   }
   if (context === "approve") {
     return "could_not_approve";
