@@ -2,6 +2,12 @@
 
 This is the dated log of what changed. Read it before a task. Write in plain words.
 
+## 2026-11-16
+
+Added the PolyForm Noncommercial License 1.0.0 and a commercial side-door: noncommercial use under that license; commercial use needs a separate deal with Tristan Jenner-Parson via tjparson1000@gmail.com. `LICENSE` at the repo root; `license-file` on the three crates; README side-door line. No product code changed.
+
+This change is a draft pull request. It is not merged.
+
 ## 2026-11-15
 
 The rules now live in the repo: `AGENTS.md`, `.cursor/rules/`, `docs/PRINCIPLES.md`, and this log. The eight principles are in force. Only Tristan's own words can change them.

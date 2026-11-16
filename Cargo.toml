@@ -3,6 +3,7 @@ name = "umi"
 version = "0.0.0"
 edition = "2021"
 publish = false
+license-file = "LICENSE"
 description = "Local memory for one person. Encrypted on-disk store, three packs, a desktop window, and a loopback read through a live grant."
 
 [dependencies]

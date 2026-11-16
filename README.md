@@ -2,6 +2,12 @@
 
 Local memory for one person. This is the app, not the landing site.
 
+## License
+
+Licensed under the [PolyForm Noncommercial License 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0). See [LICENSE](./LICENSE).
+
+Noncommercial use is allowed under that license (personal, hobby, research, and many nonprofit / education / government uses). **Commercial use needs a separate license from Tristan Jenner-Parson** — email `tjparson1000@gmail.com`.
+
 The rules are in `AGENTS.md` and `docs/PRINCIPLES.md`. The work log is `docs/PROJECT_LOG.md`. Milestone 1 is a Tauri desktop app for Windows. The spec is `docs/specs/M1.md`.
 
 The library keeps memory in one file on the computer and builds three packs: About Me, About my work, and Both. The working copy is SQLite, a small database, held in memory. The file on disk is encrypted. The desktop window calls that library. `docs/CHECKS.md` says which checks the build really enforces, and which are still placeholders. Linux CI does not prove Windows DPAPI, the Windows function that wraps a key for the signed-in user.
