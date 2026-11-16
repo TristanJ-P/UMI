@@ -117,7 +117,7 @@ The library builds the three packs. Tests check the sections, the header, the si
 
 Status: placeholder
 
-MCP Inspector is the official test client for a local MCP server. MCP (Model Context Protocol) is the JSON-RPC conversation a desktop client uses to call a local tool. The headless command speaks that conversation on stdio and on 127.0.0.1. A tool read still needs a live grant, the Origin, and the token. This placeholder does not prove Inspector was run. CI does not run Inspector.
+MCP Inspector is the official test client for a local MCP server. MCP (Model Context Protocol) is the JSON-RPC conversation a desktop client uses to call a local tool. The headless command speaks that conversation on stdio and on 127.0.0.1. A tool read still needs a live grant, the Origin, and the token. This placeholder does not prove Inspector was run in CI. CI does not run Inspector. A separate Windows poke on 16 Nov 2026 ran Inspector CLI locally (see `docs/PROJECT_LOG.md`); that does not change this placeholder.
 
 ## Known gaps
 
