@@ -99,3 +99,7 @@ Desk and memory temp-path asserts now compare without the Windows `\\?\` prefix,
 ## 2026-11-16, Windows MCP live poke
 
 On this Windows machine, `umi-window mcp` was poked live: stdio initialize → tools/list → read_pack with a live grant returned the pack, then after revoke the next read_pack was refused. The same grant → read_pack → revoke → refuse path was also run through MCP Inspector CLI (`npx @modelcontextprotocol/inspector --cli`) against `window/target/debug/umi-window.exe mcp`. Helper: `cargo run --example mcp_windows_poke` (Windows only; needs that built exe). Product code is unchanged. The mcp-inspector check stays a placeholder because CI does not run Inspector. The desktop window UI was not clicked in this tip.
+
+## 2026-11-16, Windows DPAPI live poke
+
+On this Windows machine, the sealed memory path was poked live: DPAPI protect/unprotect round-trip, store seal writes a file that starts with `UMIENC1` and wrap id 1, the fixture sentence is absent from the file bytes, and reopen with no typed password returns that sentence. Helper: `cargo run --example dpapi_windows_poke` (Windows only). Product code is unchanged. Linux CI still does not call DPAPI and still does not prove it. The desktop window UI was not clicked in this tip.
