@@ -4,6 +4,7 @@ fn main() {
             "snapshot",
             "add_item",
             "suggest_addition",
+            "propose_with_grant",
             "approve_suggestion",
             "reject_suggestion",
             "edit_item",

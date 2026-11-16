@@ -7,6 +7,7 @@
     "allow-snapshot",
     "allow-add-item",
     "allow-suggest-addition",
+    "allow-propose-with-grant",
     "allow-approve-suggestion",
     "allow-reject-suggestion",
     "allow-edit-item",

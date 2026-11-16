@@ -3,6 +3,8 @@
 //! This is not a second store and not a second pack generator.
 //! The window asks for a change, and these methods call the store or the pack generator.
 //! `suggest` holds a proposal. It does not add a memory item.
+//! `propose_with_token` holds a proposal when a live grant token matches.
+//! It does not approve, reject, or add a memory item.
 //! `approve_suggestion` adds that item. `reject_suggestion` does not.
 
 use std::fs;
@@ -35,6 +37,7 @@ const WINDOW_KEYS: &[&str] = &[
     "could_not_pack",
     "could_not_reject",
     "could_not_save",
+    "could_not_propose",
     "could_not_suggest",
     "could_not_write",
     "delete_all",
@@ -65,6 +68,12 @@ const WINDOW_KEYS: &[&str] = &[
     "grant_never",
     "grant_never_used",
     "grant_paste_manual",
+    "grant_propose",
+    "grant_propose_note",
+    "grant_propose_refused_expired",
+    "grant_propose_refused_revoked",
+    "grant_propose_refused_scope",
+    "grant_propose_token",
     "grant_read_both",
     "grant_read_me",
     "grant_read_only",
@@ -448,6 +457,15 @@ impl Session {
         }
         self.suggest(tag, body)?;
         Ok(())
+    }
+
+    /// Hold a proposal through a live grant, then return the page.
+    ///
+    /// Items do not gain a row. A refused grant adds nothing.
+    /// This does not approve or reject.
+    pub fn propose_json(&mut self, token: &str, tag: &str, body: &str) -> String {
+        let result = self.propose_with_token(token, tag, body);
+        self.after_change(result)
     }
 
     pub fn read_grant_json(&mut self, grant_id: i64, kind: &str) -> String {

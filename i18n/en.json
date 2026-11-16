@@ -56,6 +56,9 @@
   "could_not_pack": {
     "text": "The pack could not be made."
   },
+  "could_not_propose": {
+    "text": "That grant could not hold the suggestion, so nothing was added to memory."
+  },
   "could_not_reject": {
     "text": "The suggestion could not be rejected. Memory was not changed."
   },
@@ -148,6 +151,24 @@
   },
   "grant_paste_manual": {
     "text": "Copy and paste of packs stay manual. A grant does not paste a pack for you."
+  },
+  "grant_propose": {
+    "text": "Hold with this grant"
+  },
+  "grant_propose_note": {
+    "text": "The token from a grant you just turned on is placed here. You can paste a different token. This holds a suggestion only. It does not add a memory item, and it does not approve. Approve and reject stay on the suggestion. A revoked, expired, wrong, or out-of-scope token is refused."
+  },
+  "grant_propose_refused_expired": {
+    "text": "This grant has expired. The suggestion was not held, and nothing was added to memory."
+  },
+  "grant_propose_refused_revoked": {
+    "text": "This grant is revoked. The suggestion was not held, and nothing was added to memory."
+  },
+  "grant_propose_refused_scope": {
+    "text": "This grant does not cover that tag. The suggestion was not held, and nothing was added to memory."
+  },
+  "grant_propose_token": {
+    "text": "Grant token"
   },
   "grant_read_both": {
     "text": "Read Both"
@@ -279,7 +300,7 @@
     "text": "Suggestions"
   },
   "suggest_note": {
-    "text": "An AI suggestion is not a memory item. A proposal from the headless command waits here too. Nothing is added to memory until you approve it in this window. Reject adds nothing to memory. The headless command cannot approve or reject."
+    "text": "An AI suggestion is not a memory item. A proposal from a live grant waits here, whether this window held it or the headless command held it. Nothing is added to memory until you approve it in this window. Reject adds nothing to memory. Approving the same suggestion again does not add it twice. The headless command cannot approve or reject."
   },
   "suggest_pending": {
     "text": "Not in memory yet."

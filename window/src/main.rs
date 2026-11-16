@@ -55,6 +55,7 @@ fn main() {
             snapshot,
             add_item,
             suggest_addition,
+            propose_with_grant,
             approve_suggestion,
             reject_suggestion,
             edit_item,
@@ -196,6 +197,20 @@ fn suggest_addition(state: tauri::State<'_, AppState>, tag: String, body: String
     let mut boot = lock(state.inner());
     match &mut *boot {
         Boot::Ready(session) => session.suggest_json(&tag, &body),
+        Boot::Failed(code) => failed_page(code),
+    }
+}
+
+#[tauri::command]
+fn propose_with_grant(
+    state: tauri::State<'_, AppState>,
+    token: String,
+    tag: String,
+    body: String,
+) -> String {
+    let mut boot = lock(state.inner());
+    match &mut *boot {
+        Boot::Ready(session) => session.propose_json(&token, &tag, &body),
         Boot::Failed(code) => failed_page(code),
     }
 }
