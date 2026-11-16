@@ -3,6 +3,7 @@ name = "umi-window"
 version = "0.0.0"
 edition = "2021"
 publish = false
+license-file = "../LICENSE"
 description = "Desktop window for one person. It calls the UMI library."
 
 [dependencies]
