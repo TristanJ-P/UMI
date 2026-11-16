@@ -91,3 +91,7 @@ A headless or MCP caller can propose an addition into the suggestions table only
 ## 2026-11-16
 
 The window can hold a suggestion with a live grant token, and that call uses the same grant check as a headless proposal. The suggestion stays out of memory until the person approves it in the window. Approve adds the item once, a second approve adds nothing, and reject adds nothing. The headless command still cannot approve, reject, or write an item. The new Japanese is pending a native-speaker check. Revoke, paste-only copy, the encrypted file, Origin, and the token stay as they were. Linux CI does not open the window and does not prove Windows DPAPI.
+
+## 2026-11-16, Windows plain-text backup proof
+
+Desk and memory temp-path asserts now compare without the Windows `\\?\` prefix, and the desk path reader unescapes JSON, so export-all, pack copy/download, and the shown memory path prove on Windows; product code is unchanged. MCP library tests already pass on this machine. The offline network probe still needs the Linux script.

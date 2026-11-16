@@ -602,7 +602,10 @@ impl Drop for TempDb {
 }
 
 fn assert_temp_only(path: &Path) {
-    let temp = std::env::temp_dir();
+    // Windows canonicalize adds a \\?\ prefix; temp_dir() often does not.
+    // Compare stripped forms so store/pack tests can prove on Windows.
+    let path = strip_verbatim(path);
+    let temp = strip_verbatim(&std::env::temp_dir());
     assert!(
         path.starts_with(&temp),
         "{} is outside the temp directory {}",
@@ -610,24 +613,35 @@ fn assert_temp_only(path: &Path) {
         temp.display()
     );
     if let Some(home) = std::env::var_os("HOME") {
-        let home = PathBuf::from(home);
+        let home = strip_verbatim(&PathBuf::from(home));
         assert!(
             !path.starts_with(&home),
             "{} is under the home directory",
             path.display()
         );
     }
+    // On Windows, Temp lives under LocalAppData. Refuse the real UMI data
+    // folder only — not every LocalAppData path.
     if let Some(local) = std::env::var_os("LOCALAPPDATA") {
-        let local = PathBuf::from(local);
+        let umi = strip_verbatim(&PathBuf::from(local).join("UMI"));
         assert!(
-            !path.starts_with(&local),
-            "{} is under LOCALAPPDATA",
+            !path.starts_with(&umi),
+            "{} is under the real UMI data folder",
             path.display()
         );
     }
     let rendered = path.to_string_lossy();
-    assert!(!rendered.to_ascii_uppercase().contains("LOCALAPPDATA"));
+    assert!(!rendered.to_ascii_uppercase().contains(r"LOCALAPPDATA\UMI"));
     assert!(!rendered.contains("USERPROFILE"));
+}
+
+fn strip_verbatim(path: &Path) -> PathBuf {
+    let rendered = path.to_string_lossy();
+    if let Some(rest) = rendered.strip_prefix(r"\\?\") {
+        PathBuf::from(rest)
+    } else {
+        path.to_path_buf()
+    }
 }
 
 fn unique_name() -> String {

@@ -235,8 +235,28 @@ fn page_path(page: &str) -> String {
     let marker = "\"path\":\"";
     let start = page.find(marker).unwrap() + marker.len();
     let rest = &page[start..];
-    let end = rest.find('"').unwrap();
-    rest[..end].to_string()
+    // Unescape JSON so Windows paths with \\?\ match the real PathBuf.
+    let mut out = String::new();
+    let mut chars = rest.chars();
+    while let Some(ch) = chars.next() {
+        match ch {
+            '"' => break,
+            '\\' => match chars.next() {
+                Some('"') => out.push('"'),
+                Some('\\') => out.push('\\'),
+                Some('n') => out.push('\n'),
+                Some('r') => out.push('\r'),
+                Some('t') => out.push('\t'),
+                Some(other) => {
+                    out.push('\\');
+                    out.push(other);
+                }
+                None => out.push('\\'),
+            },
+            other => out.push(other),
+        }
+    }
+    out
 }
 
 fn open(temp: &TempDb, path: &Path) -> Session {
@@ -395,17 +415,42 @@ impl Drop for TempDb {
 static TICKET: AtomicU64 = AtomicU64::new(1);
 
 fn assert_temp_only(path: &Path) {
-    let temp = std::env::temp_dir();
-    assert!(path.starts_with(&temp), "{}", path.display());
+    // Windows canonicalize adds a \\?\ prefix; temp_dir() often does not.
+    // Compare stripped forms so export/copy tests can prove on Windows.
+    let path = strip_verbatim(path);
+    let temp = strip_verbatim(&std::env::temp_dir());
+    assert!(
+        path.starts_with(&temp),
+        "{} is outside the temp directory {}",
+        path.display(),
+        temp.display()
+    );
     if let Some(home) = std::env::var_os("HOME") {
-        assert!(!path.starts_with(PathBuf::from(home)), "{}", path.display());
-    }
-    if let Some(local) = std::env::var_os("LOCALAPPDATA") {
+        let home = strip_verbatim(&PathBuf::from(home));
         assert!(
-            !path.starts_with(PathBuf::from(local)),
-            "{}",
+            !path.starts_with(&home),
+            "{} is under the home directory",
             path.display()
         );
+    }
+    // On Windows, Temp lives under LocalAppData. Refuse the real UMI data
+    // folder only — not every LocalAppData path.
+    if let Some(local) = std::env::var_os("LOCALAPPDATA") {
+        let umi = strip_verbatim(&PathBuf::from(local).join("UMI"));
+        assert!(
+            !path.starts_with(&umi),
+            "{} is under the real UMI data folder",
+            path.display()
+        );
+    }
+}
+
+fn strip_verbatim(path: &Path) -> PathBuf {
+    let rendered = path.to_string_lossy();
+    if let Some(rest) = rendered.strip_prefix(r"\\?\") {
+        PathBuf::from(rest)
+    } else {
+        path.to_path_buf()
     }
 }
 
