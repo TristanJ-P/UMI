@@ -106,6 +106,27 @@ fn network_calls_stay_in_the_network_module() {
     assert!(workflow.contains("scripts/test-offline.sh"));
     assert!(workflow.contains("cargo clippy"));
     assert!(workflow.contains("cargo fmt"));
+    assert!(
+        workflow.contains("windows-latest"),
+        "CI must run on Windows as well as Linux"
+    );
+    assert!(
+        workflow.contains("umi-seal/Cargo.toml"),
+        "CI must build the encryption crate on its own"
+    );
+    assert!(
+        workflow.contains("working-directory: window"),
+        "CI must build the window crate"
+    );
+    let probe = fs::read_to_string(root.join("src/network/mod.rs")).unwrap();
+    assert!(
+        probe.contains("not proven on this OS"),
+        "Windows must say the network-blocked probe is not proven on this OS"
+    );
+    assert!(
+        probe.contains("cfg!(windows)"),
+        "Windows must skip the Linux-only network-blocked probe"
+    );
     let script = fs::read_to_string(root.join("scripts/test-offline.sh")).unwrap();
     assert!(script.contains("unshare"));
     assert!(script.contains("--net"));

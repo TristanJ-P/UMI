@@ -2,6 +2,10 @@
 
 This is the dated log of what changed. Read it before a task. Write in plain words.
 
+## 2026-11-17, CI builds all three parts plus Windows
+
+Charter CI now builds the library, the encryption crate (`umi-seal`), and the window on Linux, and adds a Windows run that does the same builds plus `cargo test`. The network-blocked probe stays Linux-only via `scripts/test-offline.sh`; on Windows that test prints `not proven on this OS` and does not fail. Product UI is unchanged. Stacked on the single-store tip. Cloud models stay parked. Merge waits on Tristan.
+
 ## 2026-11-17, one memory-file owner
 
 Only one process may hold a memory file at a time. Opening takes an exclusive lock beside the file; a second open gets `in_use`. The desktop window runs the MCP read server on that same open Session, so revoke in the window sticks for MCP. The no-window `mcp` command is for when the window is closed. Tests cover second-open refuse and shared-session revoke. Clippy rework: lock open sets `truncate(false)` so contents stay, and the MCP poke example matches the init writeln style. Stacked on the rustfmt tip. Japanese for the new and changed strings is pending a native-speaker check. Cloud models stay parked. Merge waits on Tristan.

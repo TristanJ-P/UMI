@@ -12,7 +12,7 @@ The rules are in `AGENTS.md` and `docs/PRINCIPLES.md`. The work log is `docs/PRO
 
 The library keeps memory in one file on the computer and builds three packs: About Me, About my work, and Both. The working copy is SQLite, a small database, held in memory. The file on disk is encrypted. The desktop window calls that library. `docs/CHECKS.md` says which checks the build really enforces, and which are still placeholders. Linux CI does not prove Windows DPAPI, the Windows function that wraps a key for the signed-in user.
 
-Linux CI does not open the window. It does not use WebView2, the Windows component that draws the window. A run on Windows is still required before anyone says the window works there. Japanese text is pending a native-speaker check.
+CI builds the library, the encryption crate, and the window on Linux and on Windows. It does not open the window or use WebView2, the Windows component that draws the window. A person still has to run the real window before anyone says it works there. Japanese text is pending a native-speaker check.
 
 Run the library tests with the network blocked:
 

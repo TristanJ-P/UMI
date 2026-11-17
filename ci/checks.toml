@@ -17,7 +17,7 @@ summary = "The approved outbound list is empty. An address literal must not snea
 id = "tests-network-blocked"
 status = "real"
 test = "suite_network_is_blocked"
-summary = "scripts/test-offline.sh runs the suite inside a network namespace. The probe must fail to reach a host listener."
+summary = "On Linux, scripts/test-offline.sh runs the suite inside a network namespace and the probe must fail to reach a host listener. On Windows the same test says not proven on this OS and does not fail."
 
 [[check]]
 id = "japanese-strings"
