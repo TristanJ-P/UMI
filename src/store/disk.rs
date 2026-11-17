@@ -39,6 +39,7 @@ pub(super) fn acquire_lock(path: &Path) -> Result<File, Error> {
     let lock_path = sibling(path, "lock");
     let file = OpenOptions::new()
         .create(true)
+        .truncate(false)
         .read(true)
         .write(true)
         .open(&lock_path)
