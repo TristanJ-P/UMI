@@ -233,8 +233,11 @@
   "items_heading": {
     "text": "Items"
   },
+  "file_in_use": {
+    "text": "Another UMI process already has this memory file open. Close that window or the no-window MCP command, then try again. Only one copy of the file can be open at a time."
+  },
   "mcp_config": {
-    "text": "The no-window command speaks MCP. Call the tool read_pack or propose_addition yourself. propose_addition only holds a suggestion. Approve and reject stay in this window. UMI does not edit the other app. origin is the value below. token is the one-time key shown once. pack is me, work, or both. tag is me or work."
+    "text": "This window runs the MCP read server on the same open file. Call read_pack or propose_addition yourself. propose_addition only holds a suggestion. Approve and reject stay in this window. The no-window command is for when this window is closed; it is refused while the window holds the file. UMI does not edit the other app. origin is the value below. token is the one-time key shown once. pack is me, work, or both. tag is me or work."
   },
   "mcp_listen": {
     "text": "The read server listens on 127.0.0.1 only. It does not listen on every network interface."
@@ -276,7 +279,7 @@
     "text": "An older unencrypted copy is still on disk. UMI could not remove it, so it was not deleted."
   },
   "same_file": {
-    "text": "This path is the memory file this window opened. From the window folder, cargo run -- mcp opens this same file when UMI_MEMORY_FILE is the same, or when it is unset for both. On Windows, unset uses the local app data folder. Create a grant, copy the token, call read_pack or propose_addition, then revoke. The next tool call is refused. propose_addition only holds a suggestion. Approve and reject stay in this window."
+    "text": "This path is the memory file this window opened. The window runs MCP against this same open copy, so Turn off sticks. A second process that opens the same path is refused. The no-window command (cargo run -- mcp) can open the file only when this window is closed. Create a grant, copy the token, call read_pack or propose_addition, then revoke. The next tool call is refused. propose_addition only holds a suggestion. Approve and reject stay in this window."
   },
   "save_item": {
     "text": "Save"

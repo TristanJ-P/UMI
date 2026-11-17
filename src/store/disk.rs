@@ -11,7 +11,7 @@
 //! The old file is deleted only after the sealed copy reads back the same rows.
 //! A failure leaves the old file on disk.
 
-use std::fs::{self, File};
+use std::fs::{self, File, OpenOptions, TryLockError};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
@@ -31,7 +31,26 @@ const LEGACY: [u8; 16] = [
     b'S', b'Q', b'L', b'i', b't', b'e', b' ', b'f', b'o', b'r', b'm', b'a', b't', b' ', b'3', 0,
 ];
 
-pub(super) fn create_new(path: &Path) -> Result<Store, Error> {
+/// Hold an exclusive lock beside the memory file for one open Store.
+///
+/// A second process that opens the same path gets `in_use` and does not load a
+/// second in-memory copy. Dropping the File unlocks.
+pub(super) fn acquire_lock(path: &Path) -> Result<File, Error> {
+    let lock_path = sibling(path, "lock");
+    let file = OpenOptions::new()
+        .create(true)
+        .read(true)
+        .write(true)
+        .open(&lock_path)
+        .map_err(io_err)?;
+    match file.try_lock() {
+        Ok(()) => Ok(file),
+        Err(TryLockError::WouldBlock) => Err(Error::new(ErrorKind::Open, "in_use")),
+        Err(TryLockError::Error(err)) => Err(io_err(err)),
+    }
+}
+
+pub(super) fn create_new(path: &Path, lock: File) -> Result<Store, Error> {
     if kept_path(path).exists() {
         return Err(Error::new(ErrorKind::Migrate, "migrate_leftover"));
     }
@@ -47,21 +66,22 @@ pub(super) fn create_new(path: &Path) -> Result<Store, Error> {
         wrap_id: umi_seal::wrap_kind(),
         plaintext_leftover: None,
         poisoned: false,
+        _lock: lock,
     };
     store.write_disk()?;
     Ok(store)
 }
 
-pub(super) fn open_existing(path: &Path) -> Result<Store, Error> {
+pub(super) fn open_existing(path: &Path, lock: File) -> Result<Store, Error> {
     if !path.is_file() {
         return Err(Error::new(ErrorKind::Open, "bad_file"));
     }
     let bytes = read_capped(path)?;
     if bytes.starts_with(&LEGACY) {
-        return migrate(path);
+        return migrate(path, lock);
     }
     if bytes.starts_with(&MAGIC) {
-        let mut store = store_from_bytes(path, &bytes)?;
+        let mut store = store_from_bytes(path, &bytes, lock)?;
         note_leftover(&mut store);
         return Ok(store);
     }
@@ -93,7 +113,7 @@ pub(super) fn pack(
     Ok(header)
 }
 
-fn migrate(path: &Path) -> Result<Store, Error> {
+fn migrate(path: &Path, lock: File) -> Result<Store, Error> {
     let kept = kept_path(path);
     if kept.exists() {
         return Err(Error::new(ErrorKind::Migrate, "migrate_leftover"));
@@ -113,7 +133,7 @@ fn migrate(path: &Path) -> Result<Store, Error> {
         return Err(err);
     }
     let bytes = read_capped(path)?;
-    let store = store_from_bytes(path, &bytes)?;
+    let store = store_from_bytes(path, &bytes, lock)?;
     if snap_of(&store.conn)? != snap {
         return Err(Error::new(ErrorKind::Migrate, "migrate_verify"));
     }
@@ -134,7 +154,8 @@ fn stage(tmp: &Path, snap: &Snap) -> Result<(), Error> {
     plain.zeroize();
     write_new(tmp, &packed)?;
     let check_bytes = read_capped(tmp)?;
-    let check = store_from_bytes(tmp, &check_bytes)?;
+    let check_lock = acquire_lock(tmp)?;
+    let check = store_from_bytes(tmp, &check_bytes, check_lock)?;
     if snap_of(&check.conn)? != *snap {
         return Err(Error::new(ErrorKind::Migrate, "migrate_mismatch"));
     }
@@ -158,7 +179,7 @@ fn note_leftover(store: &mut Store) {
     }
 }
 
-fn store_from_bytes(path: &Path, bytes: &[u8]) -> Result<Store, Error> {
+fn store_from_bytes(path: &Path, bytes: &[u8], lock: File) -> Result<Store, Error> {
     let mut opened = unpack(bytes)?;
     let conn = match umi_seal::image_connection(&opened.plain) {
         Ok(conn) => conn,
@@ -177,6 +198,7 @@ fn store_from_bytes(path: &Path, bytes: &[u8]) -> Result<Store, Error> {
         wrap_id: opened.wrap_id,
         plaintext_leftover: None,
         poisoned: false,
+        _lock: lock,
     };
     if changed {
         store.write_disk()?;

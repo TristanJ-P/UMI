@@ -370,6 +370,14 @@ fn suggestion_is_not_memory_until_approve() {
     assert!(!run_mcp.contains("reject"));
     assert!(!run_mcp.contains(".add("));
     assert!(!run_mcp.contains("insert_item"));
+    let window_mcp = region(&shell, "fn start_window_mcp(");
+    assert!(window_mcp.contains("propose_with_token"));
+    assert!(window_mcp.contains("read_with_token"));
+    assert!(!window_mcp.contains("suggest"));
+    assert!(!window_mcp.contains("approve"));
+    assert!(!window_mcp.contains("reject"));
+    assert!(!window_mcp.contains(".add("));
+    assert!(!window_mcp.contains("insert_item"));
     let build = fs::read_to_string(root.join("window/build.rs")).unwrap();
     let caps = fs::read_to_string(root.join("window/capabilities/default.json")).unwrap();
     for name in [
@@ -775,6 +783,12 @@ fn live_grant_propose_then_window_approve() {
     assert!(!run_mcp.contains("propose_with_grant"));
     assert!(!run_mcp.contains("approve"));
     assert!(!run_mcp.contains("reject"));
+    let window_mcp = region(&shell, "fn start_window_mcp(");
+    assert!(window_mcp.contains("propose_with_token"));
+    assert!(!window_mcp.contains("propose_json"));
+    assert!(!window_mcp.contains("propose_with_grant"));
+    assert!(!window_mcp.contains("approve"));
+    assert!(!window_mcp.contains("reject"));
     let mcp = fs::read_to_string(root.join("src/network/mcp.rs")).unwrap();
     assert!(!mcp.contains("propose_with_grant"));
     assert!(!mcp.contains("approve"));

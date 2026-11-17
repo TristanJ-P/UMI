@@ -2,6 +2,10 @@
 
 This is the dated log of what changed. Read it before a task. Write in plain words.
 
+## 2026-11-17, one memory-file owner
+
+Only one process may hold a memory file at a time. Opening takes an exclusive lock beside the file; a second open gets `in_use`. The desktop window runs the MCP read server on that same open Session, so revoke in the window sticks for MCP. The no-window `mcp` command is for when the window is closed. Tests cover second-open refuse and shared-session revoke. Stacked on the rustfmt tip. Japanese for the new and changed strings is pending a native-speaker check. Cloud models stay parked. Merge waits on Tristan.
+
 ## 2026-11-17, CI formatting on example pokes
 
 `cargo fmt --check` was failing on long lines in `examples/dpapi_windows_poke.rs` and `examples/mcp_windows_poke.rs`, so Charter CI stopped at formatting and never ran lint or tests on main. Product code is unchanged. This tip only wraps those lines so formatting passes.

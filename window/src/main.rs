@@ -10,7 +10,7 @@
 
 use std::io::BufRead;
 use std::path::PathBuf;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 use tauri::Manager;
 use umi::{absolute_memory_path, catalog_text, memory_file, Session};
@@ -20,7 +20,8 @@ const JA: &str = include_str!("../../i18n/ja.json");
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 struct AppState {
-    inner: Mutex<Boot>,
+    /// Shared with the window MCP thread so both use one Session.
+    inner: Arc<Mutex<Boot>>,
 }
 
 enum Boot {
@@ -39,9 +40,16 @@ fn main() {
         Ok(session) => Boot::Ready(Box::new(session)),
         Err(code) => Boot::Failed(code),
     };
+    let shared = Arc::new(Mutex::new(boot));
+    if matches!(
+        &*shared.lock().unwrap_or_else(|p| p.into_inner()),
+        Boot::Ready(_)
+    ) {
+        let _ = start_window_mcp(Arc::clone(&shared));
+    }
     let app = tauri::Builder::default()
         .manage(AppState {
-            inner: Mutex::new(boot),
+            inner: Arc::clone(&shared),
         })
         .setup(|app| {
             if let Some(window) = app.get_webview_window("main") {
@@ -75,41 +83,22 @@ fn main() {
     }
 }
 
+/// Headless MCP only. Refused while the window already holds the memory file.
 fn run_mcp() -> Result<(), String> {
     let session = open_session()?;
-    let origin = catalog_text(EN, "mcp_origin").map_err(|err| err.code().to_string())?;
-    let listen = catalog_text(EN, "mcp_listen").map_err(|err| err.code().to_string())?;
-    let description = catalog_text(EN, "mcp_tool").map_err(|err| err.code().to_string())?;
-    let propose = catalog_text(EN, "mcp_propose").map_err(|err| err.code().to_string())?;
+    let shared = Arc::new(Mutex::new(session));
+    let (origin, listen, description, propose) = mcp_phrases()?;
     let bound = umi::network::Loopback::bind().map_err(|_| "bind".to_string())?;
     let port = bound.port().map_err(|_| "bind".to_string())?;
     eprintln!("{listen}");
     eprintln!("{port}");
-    let shared = std::sync::Arc::new(Mutex::new(session));
-    let origin_thread = origin.clone();
-    let description_thread = description.clone();
-    let propose_thread = propose.clone();
-    let shared_thread = std::sync::Arc::clone(&shared);
-    std::thread::spawn(move || loop {
-        let info = umi::network::ReadInfo {
-            origin: &origin_thread,
-            description: &description_thread,
-            propose: &propose_thread,
-            version: VERSION,
-        };
-        let shared = std::sync::Arc::clone(&shared_thread);
-        let _ = bound.serve_one(&info, |call| {
-            let mut session = shared.lock().unwrap_or_else(|poison| poison.into_inner());
-            match call {
-                umi::network::McpCall::Read { token, pack } => session
-                    .read_with_token(&token, &pack)
-                    .map(umi::network::McpDone::Pack),
-                umi::network::McpCall::Propose { token, tag, body } => session
-                    .propose_with_token(&token, &tag, &body)
-                    .map(|()| umi::network::McpDone::Held),
-            }
-        });
-    });
+    spawn_http_loop(
+        bound,
+        Arc::clone(&shared),
+        origin.clone(),
+        description.clone(),
+        propose.clone(),
+    );
     let stdin = std::io::stdin();
     for line in stdin.lock().lines() {
         let line = line.map_err(|_| "read".to_string())?;
@@ -138,9 +127,91 @@ fn run_mcp() -> Result<(), String> {
     std::process::exit(0);
 }
 
+/// Same Session as the window buttons — revoke in the window sticks for MCP.
+fn start_window_mcp(boot: Arc<Mutex<Boot>>) -> Result<(), String> {
+    let (origin, listen, description, propose) = mcp_phrases()?;
+    let bound = umi::network::Loopback::bind().map_err(|_| "bind".to_string())?;
+    let port = bound.port().map_err(|_| "bind".to_string())?;
+    eprintln!("{listen}");
+    eprintln!("{port}");
+    let origin_thread = origin;
+    let description_thread = description;
+    let propose_thread = propose;
+    std::thread::spawn(move || loop {
+        let info = umi::network::ReadInfo {
+            origin: &origin_thread,
+            description: &description_thread,
+            propose: &propose_thread,
+            version: VERSION,
+        };
+        let boot = Arc::clone(&boot);
+        let _ = bound.serve_one(&info, |call| {
+            let mut boot = boot.lock().unwrap_or_else(|poison| poison.into_inner());
+            match &mut *boot {
+                Boot::Ready(session) => match call {
+                    umi::network::McpCall::Read { token, pack } => session
+                        .read_with_token(&token, &pack)
+                        .map(umi::network::McpDone::Pack),
+                    umi::network::McpCall::Propose { token, tag, body } => session
+                        .propose_with_token(&token, &tag, &body)
+                        .map(|()| umi::network::McpDone::Held),
+                },
+                Boot::Failed(_) => Err(umi::Error::new(umi::ErrorKind::Open, "in_use")),
+            }
+        });
+    });
+    Ok(())
+}
+
+fn spawn_http_loop(
+    bound: umi::network::Loopback,
+    shared: Arc<Mutex<Session>>,
+    origin: String,
+    description: String,
+    propose: String,
+) {
+    std::thread::spawn(move || loop {
+        let info = umi::network::ReadInfo {
+            origin: &origin,
+            description: &description,
+            propose: &propose,
+            version: VERSION,
+        };
+        let shared = Arc::clone(&shared);
+        let _ = bound.serve_one(&info, |call| {
+            let mut session = shared.lock().unwrap_or_else(|poison| poison.into_inner());
+            match call {
+                umi::network::McpCall::Read { token, pack } => session
+                    .read_with_token(&token, &pack)
+                    .map(umi::network::McpDone::Pack),
+                umi::network::McpCall::Propose { token, tag, body } => session
+                    .propose_with_token(&token, &tag, &body)
+                    .map(|()| umi::network::McpDone::Held),
+            }
+        });
+    });
+}
+
+fn mcp_phrases() -> Result<(String, String, String, String), String> {
+    Ok((
+        catalog_text(EN, "mcp_origin").map_err(|err| err.code().to_string())?,
+        catalog_text(EN, "mcp_listen").map_err(|err| err.code().to_string())?,
+        catalog_text(EN, "mcp_tool").map_err(|err| err.code().to_string())?,
+        catalog_text(EN, "mcp_propose").map_err(|err| err.code().to_string())?,
+    ))
+}
+
 fn open_session() -> Result<Session, String> {
     let path = memory_path()?;
-    Session::open(&path, EN, JA, VERSION).map_err(|err| err.code().to_string())
+    Session::open(&path, EN, JA, VERSION).map_err(|err| open_code(&err))
+}
+
+fn open_code(err: &umi::Error) -> String {
+    if err.detail() == "in_use" {
+        "in_use".to_string()
+    } else {
+        err.code().to_string()
+    }
 }
 
 fn memory_path() -> Result<PathBuf, String> {

@@ -56,6 +56,7 @@ const WINDOW_KEYS: &[&str] = &[
     "could_not_unlock",
     "file_encrypted_dpapi",
     "file_encrypted_session",
+    "file_in_use",
     "grant_day",
     "grant_expired",
     "grant_expiry_label",
@@ -578,7 +579,7 @@ impl Session {
 fn machine_code(err: &Error) -> &str {
     match err.detail() {
         "revoked" | "expired" | "scope" | "missing_grant" | "bad_scope" | "bad_expiry"
-        | "blank_name" | "token" | "origin" | "missing_suggestion" => err.detail(),
+        | "blank_name" | "token" | "origin" | "missing_suggestion" | "in_use" => err.detail(),
         _ => err.code(),
     }
 }

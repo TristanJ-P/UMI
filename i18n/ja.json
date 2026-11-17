@@ -311,8 +311,12 @@
     "text": "項目一覧",
     "native_speaker_check": "pending"
   },
+  "file_in_use": {
+    "text": "別のUMIプロセスが、すでにこのメモリファイルを開いています。そのウィンドウか、画面なしのMCPコマンドを閉じてから、もう一度試してください。ファイルのコピーを開けるのは、一度に一つだけです。",
+    "native_speaker_check": "pending"
+  },
   "mcp_config": {
-    "text": "画面なしのコマンドはMCPで話します。ツール read_pack または propose_addition は、自分で呼び出してください。propose_addition は提案を保留するだけです。承認と拒否は、このウィンドウで行います。UMIは、ほかのアプリを書き換えません。origin は下の値です。token は、一度だけ表示された一度きりの鍵です。pack は me、work、both のいずれかです。tag は me または work です。",
+    "text": "このウィンドウは、開いている同じファイルに対してMCPの読み取りサーバーを動かします。ツール read_pack または propose_addition は、自分で呼び出してください。propose_addition は提案を保留するだけです。承認と拒否は、このウィンドウで行います。画面なしのコマンドは、このウィンドウが閉じているとき用です。ウィンドウがファイルを持っているあいだは拒否されます。UMIは、ほかのアプリを書き換えません。origin は下の値です。token は、一度だけ表示された一度きりの鍵です。pack は me、work、both のいずれかです。tag は me または work です。",
     "native_speaker_check": "pending"
   },
   "mcp_listen": {
@@ -368,7 +372,7 @@
     "native_speaker_check": "pending"
   },
   "same_file": {
-    "text": "このパスは、このウィンドウが開いたメモリファイルです。window フォルダで cargo run -- mcp を実行すると、UMI_MEMORY_FILE が同じとき、または両方とも未設定のとき、同じファイルを開きます。Windowsで未設定の場合は、ローカルアプリデータのフォルダを使います。許可を作り、トークンをコピーし、read_pack または propose_addition を呼び出し、そのあと取り消してください。次のツール呼び出しは拒否されます。propose_addition は提案を保留するだけです。承認と拒否は、このウィンドウで行います。",
+    "text": "このパスは、このウィンドウが開いたメモリファイルです。ウィンドウは、この開いている同じコピーに対してMCPを動かすので、オフが効きます。同じパスを開く第二のプロセスは拒否されます。画面なしのコマンド（cargo run -- mcp）は、このウィンドウが閉じているときだけファイルを開けます。許可を作り、トークンをコピーし、read_pack または propose_addition を呼び出し、そのあと取り消してください。次のツール呼び出しは拒否されます。propose_addition は提案を保留するだけです。承認と拒否は、このウィンドウで行います。",
     "native_speaker_check": "pending"
   },
   "save_item": {
