@@ -23,6 +23,10 @@
     "text": "これらの行はクリップボードに入りました。自分で貼り付けてください。",
     "native_speaker_check": "pending"
   },
+  "copied_on_save": {
+    "text": "保存しました。対応するパックはクリップボードに入りました。",
+    "native_speaker_check": "pending"
+  },
   "copied_pack": {
     "text": "パックの文章はクリップボードに入りました。自分で貼り付けてください。",
     "native_speaker_check": "pending"
@@ -116,15 +120,15 @@
     "native_speaker_check": "pending"
   },
   "download_both": {
-    "text": "両方をダウンロードする",
+    "text": "両方をファイルに保存…",
     "native_speaker_check": "pending"
   },
   "download_me": {
-    "text": "「私について」をダウンロード",
+    "text": "「私について」をファイルに保存…",
     "native_speaker_check": "pending"
   },
   "download_work": {
-    "text": "「自分の仕事について」をダウンロード",
+    "text": "「自分の仕事について」をファイルに保存…",
     "native_speaker_check": "pending"
   },
   "edit_item": {
@@ -164,7 +168,7 @@
     "native_speaker_check": "pending"
   },
   "grant_heading": {
-    "text": "許可",
+    "text": "AIにパックを読ませる",
     "native_speaker_check": "pending"
   },
   "grant_hour": {
@@ -200,7 +204,7 @@
     "native_speaker_check": "pending"
   },
   "grant_paste_manual": {
-    "text": "パックのコピーと貼り付けは、自分で行います。許可がパックを貼り付けることはありません。",
+    "text": "MCPを通して、短時間だけAIにパックを一つ読ませます。オンにすると一度きりの鍵が出て、いつでもオフにできます。UMIは代わりに貼り付けず、パックをクラウドにも置きません。",
     "native_speaker_check": "pending"
   },
   "grant_propose": {
@@ -216,7 +220,7 @@
     "native_speaker_check": "pending"
   },
   "grant_propose_refused_revoked": {
-    "text": "この許可は取り消されています。提案は置かれず、記憶には何も追加されていません。",
+    "text": "この許可はオフになっています。提案は置かれず、記憶には何も追加されていません。",
     "native_speaker_check": "pending"
   },
   "grant_propose_refused_scope": {
@@ -248,7 +252,7 @@
     "native_speaker_check": "pending"
   },
   "grant_refused_revoked": {
-    "text": "この許可は取り消されています。次の読み取りは拒否されます。",
+    "text": "この許可はオフになっています。次の読み取りは拒否されます。",
     "native_speaker_check": "pending"
   },
   "grant_refused_scope": {
@@ -256,19 +260,19 @@
     "native_speaker_check": "pending"
   },
   "grant_revoke": {
-    "text": "取り消す",
+    "text": "オフにする",
     "native_speaker_check": "pending"
   },
   "grant_revoke_all": {
-    "text": "すべて取り消す",
+    "text": "すべてオフにする",
     "native_speaker_check": "pending"
   },
   "grant_revoke_note": {
-    "text": "取り消すと、これ以降の読み取りは止まります。すでに読んだ内容を、AIに忘れさせることはできません。",
+    "text": "許可をオフにすると、これ以降の読み取りは止まります。すでに読んだ内容を、AIに忘れさせることはできません。",
     "native_speaker_check": "pending"
   },
   "grant_revoked": {
-    "text": "取り消されています",
+    "text": "オフになっています",
     "native_speaker_check": "pending"
   },
   "grant_scope_label": {
@@ -276,11 +280,11 @@
     "native_speaker_check": "pending"
   },
   "grant_token_once": {
-    "text": "このトークンは、このときだけ表示されます。ほかのアプリに貼り付けると、そこではそのままの文字で残ります。取り消しても、次の読み取りは拒否されます。",
+    "text": "この一度きりの鍵は、このときだけ表示されます。ほかのアプリに貼り付けると、そこではそのままの文字で残ります。許可をオフにしても、次の読み取りは拒否されます。",
     "native_speaker_check": "pending"
   },
   "grant_turn_on": {
-    "text": "許可を有効にする",
+    "text": "オンにする",
     "native_speaker_check": "pending"
   },
   "grant_week": {
@@ -308,7 +312,7 @@
     "native_speaker_check": "pending"
   },
   "mcp_config": {
-    "text": "画面なしのコマンドはMCPで話します。ツール read_pack または propose_addition は、自分で呼び出してください。propose_addition は提案を保留するだけです。承認と拒否は、このウィンドウで行います。UMIは、ほかのアプリを書き換えません。origin は下の値です。token は、一度だけ表示されたトークンです。pack は me、work、both のいずれかです。tag は me または work です。",
+    "text": "画面なしのコマンドはMCPで話します。ツール read_pack または propose_addition は、自分で呼び出してください。propose_addition は提案を保留するだけです。承認と拒否は、このウィンドウで行います。UMIは、ほかのアプリを書き換えません。origin は下の値です。token は、一度だけ表示された一度きりの鍵です。pack は me、work、both のいずれかです。tag は me または work です。",
     "native_speaker_check": "pending"
   },
   "mcp_listen": {
@@ -349,6 +353,10 @@
   },
   "pack_name_work": {
     "text": "自分の仕事について",
+    "native_speaker_check": "pending"
+  },
+  "pack_path_note": {
+    "text": "パックを持っていく普通の方法はコピーです。項目を保存すると、その「私」または「仕事」のパックもコピーされます。ファイルに保存は、ディスクにファイルが欲しいときだけです。全部を書き出すは、自分で残すバックアップ用です。",
     "native_speaker_check": "pending"
   },
   "paste_only": {

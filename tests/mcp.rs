@@ -172,8 +172,8 @@ fn revoked_token_is_refused_on_the_next_stdio_read() {
     let ja = fs::read_to_string(root().join("i18n/ja.json")).unwrap();
     assert!(!en.contains("until a grant is on"));
     assert!(!ja.contains("オンになるまで"));
-    assert!(en.contains("A grant does not paste a pack for you."));
-    assert!(ja.contains("許可がパックを貼り付けることはありません。"));
+    assert!(en.contains("UMI does not paste for you and does not put packs in the cloud."));
+    assert!(ja.contains("UMIは代わりに貼り付けず、パックをクラウドにも置きません。"));
 }
 
 #[test]
