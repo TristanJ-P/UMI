@@ -144,6 +144,8 @@ function paintFileNote(page) {
     pair("file-note", "could_not_migrate");
   } else if (!page.ok && page.error === "seal") {
     pair("file-note", "could_not_unlock");
+  } else if (!page.ok && page.error === "in_use") {
+    pair("file-note", "file_in_use");
   } else if (!page.ok || !page.encrypted) {
     pair("file-note", "could_not_open");
   } else if (page.wrap === "dpapi") {

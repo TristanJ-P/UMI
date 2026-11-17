@@ -15,7 +15,7 @@
 
 mod disk;
 
-use std::fs;
+use std::fs::{self, File};
 use std::path::{Path, PathBuf};
 
 use rusqlite::{params, Connection, OptionalExtension};
@@ -87,6 +87,8 @@ pub struct Suggestion {
 ///
 /// Use it from one thread. The window will own it.
 /// Opening takes a path only. It does not take a password.
+/// Only one process may hold a given memory file at a time.
+/// The exclusive lock file next to it is held for this Store's life.
 pub struct Store {
     conn: Connection,
     path: PathBuf,
@@ -95,6 +97,8 @@ pub struct Store {
     wrap_id: u8,
     plaintext_leftover: Option<PathBuf>,
     poisoned: bool,
+    /// Sidecar lock. Dropping the Store releases it.
+    _lock: File,
 }
 
 impl std::fmt::Debug for Store {
@@ -145,6 +149,7 @@ impl Store {
     /// The path is whatever the caller passes.
     /// An older unencrypted database is sealed in place.
     /// If that move fails, the older file is not deleted.
+    /// A second open of the same path while this Store is alive fails with `in_use`.
     pub fn open(path: &Path) -> Result<Self, Error> {
         if let Some(parent) = path.parent() {
             if !parent.as_os_str().is_empty() {
@@ -152,13 +157,14 @@ impl Store {
                     .map_err(|err| Error::new(ErrorKind::Io, err.to_string()))?;
             }
         }
+        let lock = disk::acquire_lock(path)?;
         if !path.exists() {
             if disk::sibling(path, "before-encrypt").exists() {
                 return Err(Error::new(ErrorKind::Migrate, "migrate_leftover"));
             }
-            return disk::create_new(path);
+            return disk::create_new(path, lock);
         }
-        disk::open_existing(path)
+        disk::open_existing(path, lock)
     }
 
     pub(crate) fn wrap_name(&self) -> &'static str {
@@ -869,6 +875,19 @@ mod tests {
         assert_eq!(err.kind, ErrorKind::Open);
         assert_eq!(err.detail(), "bad_file");
         assert_eq!(fs::read(&path).unwrap(), b"not a database");
+        cleanup(&path);
+    }
+
+    #[test]
+    fn second_open_of_same_path_is_refused_while_first_lives() {
+        let path = scratch("memory.sqlite");
+        let first = Store::open(&path).unwrap();
+        let err = must_fail(&path);
+        assert_eq!(err.kind, ErrorKind::Open);
+        assert_eq!(err.detail(), "in_use");
+        drop(first);
+        let again = Store::open(&path).unwrap();
+        assert!(again.list().unwrap().is_empty());
         cleanup(&path);
     }
 }

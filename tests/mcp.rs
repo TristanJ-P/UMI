@@ -8,10 +8,11 @@
 use std::fs;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use umi::network::{Loopback, McpCall, McpDone};
-use umi::Session;
+use umi::{ErrorKind, Session};
 
 const SECRET: &str = "ZZSECRETZZ";
 
@@ -31,6 +32,63 @@ fn loopback_bind_is_ipv4_loopback() {
     let mcp = shell.find("\"mcp\"").unwrap();
     let window = shell.find("tauri::Builder").unwrap();
     assert!(mcp < window);
+}
+
+#[test]
+fn second_process_open_is_refused_while_first_holds_file() {
+    let temp = TempDb::new();
+    let first = open(&temp);
+    let err = match Session::open(
+        &temp.db(),
+        &fs::read_to_string(root().join("i18n/en.json")).unwrap(),
+        &fs::read_to_string(root().join("i18n/ja.json")).unwrap(),
+        env!("CARGO_PKG_VERSION"),
+    ) {
+        Ok(_) => panic!("second open must fail"),
+        Err(err) => err,
+    };
+    assert_eq!(err.kind, ErrorKind::Open);
+    assert_eq!(err.detail(), "in_use");
+    drop(first);
+    let _again = open(&temp);
+}
+
+#[test]
+fn shared_session_revoke_blocks_mcp_while_both_run() {
+    let temp = TempDb::new();
+    let mut session = open(&temp);
+    session.add("me", SECRET).unwrap();
+    let (grant, token) = session.create_grant("Desk", "me", "never", 10).unwrap();
+    let grant_id = grant.id;
+    let shared = Arc::new(Mutex::new(session));
+    let origin = catalog_origin();
+    let token_live = token.clone();
+    let shared_read = Arc::clone(&shared);
+    let first = exchange(
+        &request(&origin, &token_live, "me", &origin),
+        &origin,
+        |tok, pack| {
+            let mut session = shared_read.lock().unwrap_or_else(|p| p.into_inner());
+            session.read_with_token_at(tok, pack, 10)
+        },
+    );
+    assert!(first.contains(SECRET), "{first}");
+    {
+        let mut session = shared.lock().unwrap_or_else(|p| p.into_inner());
+        session.revoke_grant(grant_id, 20).unwrap();
+    }
+    let shared_again = Arc::clone(&shared);
+    let second = exchange(
+        &request(&origin, &token, "me", &origin),
+        &origin,
+        |tok, pack| {
+            let mut session = shared_again.lock().unwrap_or_else(|p| p.into_inner());
+            session.read_with_token_at(tok, pack, 20)
+        },
+    );
+    assert!(second.contains("revoked"), "{second}");
+    assert!(second.contains("\"isError\":true"), "{second}");
+    assert!(!second.contains(SECRET), "{second}");
 }
 
 #[test]
