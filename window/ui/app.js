@@ -92,11 +92,14 @@ function apply(page) {
 function paintChrome(page) {
   const title = text("window_title");
   document.title = title.en;
+  const brand = document.getElementById("brand-mark");
+  brand.textContent = title.en;
   paintFileNote(page);
   pair("same-file", "same_file");
   pair("delete-note", "delete_note");
   pair("warning-en", "warning", "en");
   pair("warning-ja", "warning", "ja");
+  pair("memory-heading", "memory_heading");
   pair("suggest-heading", "suggest_heading");
   pair("suggest-note", "suggest_note");
   pair("suggest-tag-label", "tag_label");
@@ -111,6 +114,7 @@ function paintChrome(page) {
   paintSave();
   pair("export-all", "export_all");
   pair("delete-all", "delete_all");
+  pair("packs-heading", "packs_heading");
   pair("pack-path-note", "pack_path_note");
   pair("grant-heading", "grant_heading");
   pair("grant-paste", "grant_paste_manual");

@@ -2,6 +2,10 @@
 
 This is the dated log of what changed. Read it before a task. Write in plain words.
 
+## 2026-11-17, look C desk paint
+
+Desktop window look C: foam Memory editor canvas plus a dark umi pack/grant/copy strip. Landing tokens (umi, foam, vermilion, sumi) and Manrope body type; Shippori Mincho only on the UMI wordmark. Fonts ship as local woff2 under `window/ui/fonts` so the desk stays offline and CI-safe. No wave or marketing physics. Product paths unchanged. New EN/JA strings `memory_heading` and `packs_heading` (JA pending native-speaker). Cloud stayed parked; this tip was painted locally. Merge waits on Tristan.
+
 ## 2026-11-17, CI builds all three parts plus Windows
 
 Charter CI now builds the library, the encryption crate (`umi-seal`), and the window on Linux, and adds a Windows run that does the same builds plus `cargo test`. The network-blocked probe stays Linux-only via `scripts/test-offline.sh`; on Windows that test prints `not proven on this OS` and does not fail. Product UI is unchanged. Stacked on the single-store tip. Cloud models stay parked. Merge waits on Tristan.

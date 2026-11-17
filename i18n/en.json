@@ -233,6 +233,9 @@
   "items_heading": {
     "text": "Items"
   },
+  "memory_heading": {
+    "text": "Memory"
+  },
   "file_in_use": {
     "text": "Another UMI process already has this memory file open. Close that window or the no-window MCP command, then try again. Only one copy of the file can be open at a time."
   },
@@ -268,6 +271,9 @@
   },
   "pack_name_work": {
     "text": "About my work"
+  },
+  "packs_heading": {
+    "text": "Packs"
   },
   "pack_path_note": {
     "text": "Copy is the normal way to take a pack. Saving an item also copies its Me or Work pack. Save as a file is only when you want a file on disk. Export all is for a full backup you choose to keep."
