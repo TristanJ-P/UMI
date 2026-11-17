@@ -6,96 +6,126 @@
     <link rel="stylesheet" href="app.css" />
   </head>
   <body>
-    <p id="file-note"></p>
-    <p id="leftover"></p>
-    <p id="delete-note"></p>
-    <p id="path"></p>
-    <p id="same-file"></p>
-    <p id="warning-en"></p>
-    <p id="warning-ja"></p>
-    <p id="error"></p>
     <div id="copy-popup" hidden></div>
-    <h1 id="suggest-heading"></h1>
-    <p id="suggest-note"></p>
-    <p id="suggest-empty"></p>
-    <div id="suggestions"></div>
-    <form id="suggest-form">
-      <label id="suggest-tag-label" for="suggest-tag"></label>
-      <select id="suggest-tag"></select>
-      <label id="suggest-text-label" for="suggest-body"></label>
-      <textarea id="suggest-body"></textarea>
-      <button type="submit" id="suggest-add"></button>
-    </form>
-    <h1 id="items-heading"></h1>
-    <p id="empty"></p>
-    <div id="items"></div>
-    <p>
-      <button type="button" id="export-all"></button>
-      <button type="button" id="delete-all"></button>
-    </p>
-    <form id="editor">
-      <label id="tag-label" for="tag"></label>
-      <select id="tag"></select>
-      <label id="text-label" for="body"></label>
-      <textarea id="body"></textarea>
-      <button type="submit" id="save"></button>
-      <button type="button" id="cancel"></button>
-    </form>
-    <p id="pack-path-note"></p>
-    <p>
-      <button type="button" id="copy-me"></button>
-      <button type="button" id="download-me"></button>
-    </p>
-    <p>
-      <button type="button" id="copy-work"></button>
-      <button type="button" id="download-work"></button>
-    </p>
-    <p>
-      <button type="button" id="copy-both"></button>
-      <button type="button" id="download-both"></button>
-    </p>
-    <p id="saved"></p>
-    <pre id="pack"></pre>
-    <h1 id="grant-heading"></h1>
-    <p id="grant-paste"></p>
-    <p id="grant-listen"></p>
-    <p id="grant-origin"></p>
-    <p id="grant-config"></p>
-    <p id="paste-only"></p>
-    <pre id="paste-lines"></pre>
-    <p>
-      <button type="button" id="copy-lines"></button>
-    </p>
-    <p id="paste-note"></p>
-    <p id="grant-token"></p>
-    <p id="grant-propose-note"></p>
-    <form id="grant-propose-form">
-      <label id="grant-propose-token-label" for="grant-propose-token"></label>
-      <input id="grant-propose-token" type="text" />
-      <label id="grant-propose-tag-label" for="grant-propose-tag"></label>
-      <select id="grant-propose-tag"></select>
-      <label id="grant-propose-text-label" for="grant-propose-body"></label>
-      <textarea id="grant-propose-body"></textarea>
-      <button type="submit" id="grant-propose"></button>
-    </form>
-    <p id="grant-revoke-note"></p>
-    <p id="grant-read-only"></p>
-    <form id="grant-form">
-      <label id="grant-name-label" for="grant-name"></label>
-      <input id="grant-name" type="text" />
-      <label id="grant-scope-label" for="grant-scope"></label>
-      <select id="grant-scope"></select>
-      <label id="grant-expiry-label" for="grant-expiry"></label>
-      <select id="grant-expiry"></select>
-      <button type="submit" id="grant-turn-on"></button>
-    </form>
-    <div id="grants"></div>
-    <p>
-      <button type="button" id="grant-revoke-all"></button>
-    </p>
-    <h1 id="grant-log-heading"></h1>
-    <p id="grant-log-empty"></p>
-    <div id="grant-log"></div>
+    <header class="topbar">
+      <h1 id="brand-mark" class="wordmark"></h1>
+      <div class="status">
+        <p id="file-note"></p>
+        <p id="leftover"></p>
+        <p id="delete-note"></p>
+        <p id="path"></p>
+        <p id="same-file"></p>
+        <p id="warning-en" class="warning"></p>
+        <p id="warning-ja" class="warning"></p>
+        <p id="error" class="error"></p>
+      </div>
+    </header>
+
+    <main class="foam-zone" aria-labelledby="memory-heading">
+      <h2 id="memory-heading" class="zone-title"></h2>
+
+      <section class="panel" aria-labelledby="suggest-heading">
+        <h3 id="suggest-heading"></h3>
+        <p id="suggest-note" class="note"></p>
+        <p id="suggest-empty" class="empty"></p>
+        <div id="suggestions"></div>
+        <form id="suggest-form" class="stack">
+          <label id="suggest-tag-label" for="suggest-tag"></label>
+          <select id="suggest-tag"></select>
+          <label id="suggest-text-label" for="suggest-body"></label>
+          <textarea id="suggest-body"></textarea>
+          <button type="submit" id="suggest-add" class="btn btn-primary"></button>
+        </form>
+      </section>
+
+      <section class="panel" aria-labelledby="items-heading">
+        <h3 id="items-heading"></h3>
+        <p id="empty" class="empty"></p>
+        <div id="items"></div>
+        <p class="row">
+          <button type="button" id="export-all" class="btn"></button>
+          <button type="button" id="delete-all" class="btn btn-quiet"></button>
+        </p>
+        <form id="editor" class="stack editor">
+          <label id="tag-label" for="tag"></label>
+          <select id="tag"></select>
+          <label id="text-label" for="body"></label>
+          <textarea id="body"></textarea>
+          <p class="row">
+            <button type="submit" id="save" class="btn btn-primary"></button>
+            <button type="button" id="cancel" class="btn btn-quiet"></button>
+          </p>
+        </form>
+      </section>
+    </main>
+
+    <aside class="umi-strip" aria-labelledby="packs-heading">
+      <section class="strip-panel" aria-labelledby="packs-heading">
+        <h2 id="packs-heading" class="zone-title"></h2>
+        <p id="pack-path-note" class="note"></p>
+        <p class="row pack-row">
+          <button type="button" id="copy-me" class="btn btn-primary"></button>
+          <button type="button" id="download-me" class="btn btn-quiet btn-download"></button>
+        </p>
+        <p class="row pack-row">
+          <button type="button" id="copy-work" class="btn btn-primary"></button>
+          <button type="button" id="download-work" class="btn btn-quiet btn-download"></button>
+        </p>
+        <p class="row pack-row">
+          <button type="button" id="copy-both" class="btn btn-primary"></button>
+          <button type="button" id="download-both" class="btn btn-quiet btn-download"></button>
+        </p>
+        <p id="saved" class="note"></p>
+        <pre id="pack"></pre>
+      </section>
+
+      <section class="strip-panel" aria-labelledby="grant-heading">
+        <h2 id="grant-heading" class="zone-title"></h2>
+        <p id="grant-paste" class="note"></p>
+        <p id="grant-listen" class="note"></p>
+        <p id="grant-origin" class="note"></p>
+        <p id="grant-config" class="note"></p>
+        <p id="paste-only" class="note"></p>
+        <pre id="paste-lines"></pre>
+        <p class="row">
+          <button type="button" id="copy-lines" class="btn btn-primary"></button>
+        </p>
+        <p id="paste-note" class="note"></p>
+        <p id="grant-token" class="token"></p>
+        <p id="grant-propose-note" class="note"></p>
+        <form id="grant-propose-form" class="stack">
+          <label id="grant-propose-token-label" for="grant-propose-token"></label>
+          <input id="grant-propose-token" type="text" />
+          <label id="grant-propose-tag-label" for="grant-propose-tag"></label>
+          <select id="grant-propose-tag"></select>
+          <label id="grant-propose-text-label" for="grant-propose-body"></label>
+          <textarea id="grant-propose-body"></textarea>
+          <button type="submit" id="grant-propose" class="btn btn-primary"></button>
+        </form>
+        <p id="grant-revoke-note" class="note"></p>
+        <p id="grant-read-only" class="note"></p>
+        <form id="grant-form" class="stack">
+          <label id="grant-name-label" for="grant-name"></label>
+          <input id="grant-name" type="text" />
+          <label id="grant-scope-label" for="grant-scope"></label>
+          <select id="grant-scope"></select>
+          <label id="grant-expiry-label" for="grant-expiry"></label>
+          <select id="grant-expiry"></select>
+          <button type="submit" id="grant-turn-on" class="btn btn-primary"></button>
+        </form>
+        <div id="grants"></div>
+        <p class="row">
+          <button type="button" id="grant-revoke-all" class="btn btn-quiet"></button>
+        </p>
+      </section>
+
+      <section class="strip-panel" aria-labelledby="grant-log-heading">
+        <h2 id="grant-log-heading" class="zone-title"></h2>
+        <p id="grant-log-empty" class="empty"></p>
+        <div id="grant-log"></div>
+      </section>
+    </aside>
+
     <script src="app.js"></script>
   </body>
 </html>

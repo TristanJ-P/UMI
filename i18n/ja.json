@@ -311,6 +311,10 @@
     "text": "項目一覧",
     "native_speaker_check": "pending"
   },
+  "memory_heading": {
+    "text": "メモリ",
+    "native_speaker_check": "pending"
+  },
   "file_in_use": {
     "text": "別のUMIプロセスが、すでにこのメモリファイルを開いています。そのウィンドウか、画面なしのMCPコマンドを閉じてから、もう一度試してください。ファイルのコピーを開けるのは、一度に一つだけです。",
     "native_speaker_check": "pending"
@@ -357,6 +361,10 @@
   },
   "pack_name_work": {
     "text": "自分の仕事について",
+    "native_speaker_check": "pending"
+  },
+  "packs_heading": {
+    "text": "パック",
     "native_speaker_check": "pending"
   },
   "pack_path_note": {
