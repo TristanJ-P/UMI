@@ -27,9 +27,17 @@ fn main() {
     let mut dek = [0u8; 32];
     getrandom::getrandom(&mut dek).expect("random dek");
     let wrapped = umi_seal::protect_key(&dek).expect("CryptProtectData");
-    assert_ne!(wrapped.as_slice(), dek.as_slice(), "DPAPI must change the bytes");
+    assert_ne!(
+        wrapped.as_slice(),
+        dek.as_slice(),
+        "DPAPI must change the bytes"
+    );
     let opened = umi_seal::unprotect_key(&wrapped).expect("CryptUnprotectData");
-    assert_eq!(opened.as_slice(), dek.as_slice(), "same signed-in user unwraps");
+    assert_eq!(
+        opened.as_slice(),
+        dek.as_slice(),
+        "same signed-in user unwraps"
+    );
 
     let temp = std::env::temp_dir().join(format!(
         "umi-dpapi-poke-{}",

@@ -1,4 +1,4 @@
-﻿//! Live Windows poke of `umi-window mcp` on stdio.
+//! Live Windows poke of `umi-window mcp` on stdio.
 //!
 //! Seeds a temp memory file, starts the window binary in mcp mode, calls
 //! initialize / tools/list / read_pack, revokes the grant, and proves the next
@@ -37,7 +37,11 @@ fn main() {
     drop(session);
 
     let exe = PathBuf::from("window/target/debug/umi-window.exe");
-    assert!(exe.is_file(), "missing {} — build with: cd window && cargo build", exe.display());
+    assert!(
+        exe.is_file(),
+        "missing {} — build with: cd window && cargo build",
+        exe.display()
+    );
 
     let mut child = Command::new(&exe)
         .arg("mcp")

@@ -2,6 +2,10 @@
 
 This is the dated log of what changed. Read it before a task. Write in plain words.
 
+## 2026-11-17, CI formatting on example pokes
+
+`cargo fmt --check` was failing on long lines in `examples/dpapi_windows_poke.rs` and `examples/mcp_windows_poke.rs`, so Charter CI stopped at formatting and never ran lint or tests on main. Product code is unchanged. This tip only wraps those lines so formatting passes.
+
 ## 2026-11-17, clipboard + grants pack path
 
 Copy is the normal pack path. Everyday Download is demoted to Save as a file. Export all stays for intentional backup. Grants are reworded in plain language (MCP allowed). Add or Save auto-copies the matching Me or Work pack and shows a copied popup; clipboard failure stays honest. `docs/specs/M1.md` matches. Japanese for the new and changed strings is pending a native-speaker check. Cloud models stay parked. Merge waits on Tristan.
