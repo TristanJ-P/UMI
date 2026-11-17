@@ -17,6 +17,9 @@
   "copied_lines": {
     "text": "These lines are on the clipboard. Paste them yourself."
   },
+  "copied_on_save": {
+    "text": "Saved. The matching pack is on the clipboard."
+  },
   "copied_pack": {
     "text": "The pack text is on the clipboard. Paste it yourself."
   },
@@ -87,13 +90,13 @@
     "text": "Delete removes the row. It does not wipe the old bytes on disk."
   },
   "download_both": {
-    "text": "Download Both"
+    "text": "Save Both as a file…"
   },
   "download_me": {
-    "text": "Download About Me"
+    "text": "Save About Me as a file…"
   },
   "download_work": {
-    "text": "Download About my work"
+    "text": "Save About my work as a file…"
   },
   "edit_item": {
     "text": "Edit"
@@ -123,7 +126,7 @@
     "text": "Expiry"
   },
   "grant_heading": {
-    "text": "Grants"
+    "text": "Let an AI read a pack"
   },
   "grant_hour": {
     "text": "1 hour"
@@ -150,7 +153,7 @@
     "text": "Not used yet"
   },
   "grant_paste_manual": {
-    "text": "Copy and paste of packs stay manual. A grant does not paste a pack for you."
+    "text": "Let an AI read one of your packs through MCP for a short time. You turn it on, get a one-time key, and can turn it off anytime. UMI does not paste for you and does not put packs in the cloud."
   },
   "grant_propose": {
     "text": "Hold with this grant"
@@ -162,7 +165,7 @@
     "text": "This grant has expired. The suggestion was not held, and nothing was added to memory."
   },
   "grant_propose_refused_revoked": {
-    "text": "This grant is revoked. The suggestion was not held, and nothing was added to memory."
+    "text": "This grant is turned off. The suggestion was not held, and nothing was added to memory."
   },
   "grant_propose_refused_scope": {
     "text": "This grant does not cover that tag. The suggestion was not held, and nothing was added to memory."
@@ -186,31 +189,31 @@
     "text": "This grant has expired. The next read is refused."
   },
   "grant_refused_revoked": {
-    "text": "This grant is revoked. The next read is refused."
+    "text": "This grant is turned off. The next read is refused."
   },
   "grant_refused_scope": {
     "text": "This grant cannot read that pack."
   },
   "grant_revoke": {
-    "text": "Revoke"
+    "text": "Turn off"
   },
   "grant_revoke_all": {
-    "text": "Revoke all"
+    "text": "Turn off all"
   },
   "grant_revoke_note": {
-    "text": "Revoking stops future reads. It cannot make an AI forget what it already read."
+    "text": "Turning a grant off stops future reads. It cannot make an AI forget what it already read."
   },
   "grant_revoked": {
-    "text": "Revoked"
+    "text": "Turned off"
   },
   "grant_scope_label": {
     "text": "Scope"
   },
   "grant_token_once": {
-    "text": "This token is shown once. If you paste it into another app, it stays in plain text there. Revoke still refuses the next read."
+    "text": "This one-time key is shown once. If you paste it into another app, it stays in plain text there. Turning the grant off still refuses the next read."
   },
   "grant_turn_on": {
-    "text": "Turn on grant"
+    "text": "Turn on"
   },
   "grant_week": {
     "text": "7 days"
@@ -231,7 +234,7 @@
     "text": "Items"
   },
   "mcp_config": {
-    "text": "The headless command speaks MCP. Call the tool read_pack or propose_addition yourself. propose_addition only holds a suggestion. Approve and reject stay in this window. UMI does not edit the other app. origin is the value below. token is the token shown once. pack is me, work, or both. tag is me or work."
+    "text": "The no-window command speaks MCP. Call the tool read_pack or propose_addition yourself. propose_addition only holds a suggestion. Approve and reject stay in this window. UMI does not edit the other app. origin is the value below. token is the one-time key shown once. pack is me, work, or both. tag is me or work."
   },
   "mcp_listen": {
     "text": "The read server listens on 127.0.0.1 only. It does not listen on every network interface."
@@ -262,6 +265,9 @@
   },
   "pack_name_work": {
     "text": "About my work"
+  },
+  "pack_path_note": {
+    "text": "Copy is the normal way to take a pack. Saving an item also copies its Me or Work pack. Save as a file is only when you want a file on disk. Export all is for a full backup you choose to keep."
   },
   "paste_only": {
     "text": "Copy puts the text on the clipboard. You paste it into the other app yourself. UMI does not edit that app and does not paste for you."

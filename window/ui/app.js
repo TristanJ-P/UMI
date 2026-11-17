@@ -28,6 +28,7 @@ document.getElementById("editor").addEventListener("submit", async (event) => {
   editing = null;
   document.getElementById("body").value = "";
   apply(page);
+  await copyPackAfterSave(tag);
 });
 
 document.getElementById("cancel").addEventListener("click", () => {
@@ -110,6 +111,7 @@ function paintChrome(page) {
   paintSave();
   pair("export-all", "export_all");
   pair("delete-all", "delete_all");
+  pair("pack-path-note", "pack_path_note");
   pair("grant-heading", "grant_heading");
   pair("grant-paste", "grant_paste_manual");
   pair("grant-listen", "mcp_listen");
@@ -569,6 +571,45 @@ async function copyPack(kind) {
     document.getElementById("paste-note").textContent = "";
     showError("clipboard_failed", "copy");
   }
+}
+
+async function copyPackAfterSave(kind) {
+  const page = await call("make_pack", { kind });
+  if (!page.ok) {
+    showError(page.error, "pack");
+    return;
+  }
+  document.getElementById("pack").textContent = page.pack;
+  try {
+    await navigator.clipboard.writeText(page.pack);
+    showCopiedPopup("copied_on_save");
+    clearError();
+  } catch (_err) {
+    hideCopiedPopup();
+    showError("clipboard_failed", "copy");
+  }
+}
+
+function showCopiedPopup(key) {
+  const popup = document.getElementById("copy-popup");
+  popup.replaceChildren();
+  const langs = ["en", "ja"];
+  langs.forEach((lang, index) => {
+    if (index > 0) {
+      popup.append(document.createElement("br"));
+    }
+    const lineNode = document.createElement("span");
+    lineNode.className = "pair";
+    lineNode.textContent = text(key)[lang] || "";
+    popup.append(lineNode);
+  });
+  popup.hidden = false;
+}
+
+function hideCopiedPopup() {
+  const popup = document.getElementById("copy-popup");
+  popup.hidden = true;
+  popup.replaceChildren();
 }
 
 async function savePack(kind) {

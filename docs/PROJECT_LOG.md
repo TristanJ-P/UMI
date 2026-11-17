@@ -2,6 +2,10 @@
 
 This is the dated log of what changed. Read it before a task. Write in plain words.
 
+## 2026-11-17, clipboard + grants pack path
+
+Copy is the normal pack path. Everyday Download is demoted to Save as a file. Export all stays for intentional backup. Grants are reworded in plain language (MCP allowed). Add or Save auto-copies the matching Me or Work pack and shows a copied popup; clipboard failure stays honest. `docs/specs/M1.md` matches. Japanese for the new and changed strings is pending a native-speaker check. Cloud models stay parked. Merge waits on Tristan.
+
 ## 2026-11-16
 
 Added the PolyForm Noncommercial License 1.0.0 and a commercial side-door: noncommercial use under that license; commercial use needs a separate deal with Tristan Jenner-Parson via tjparson1000@gmail.com. `LICENSE` at the repo root; `license-file` on the three crates; README side-door line. No product code changed.

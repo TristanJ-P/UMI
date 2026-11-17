@@ -275,15 +275,24 @@ fn paste_only_shows_text_and_does_not_write_another_app() {
     assert!(html.contains("id=\"paste-lines\""));
     assert!(html.contains("id=\"copy-lines\""));
     assert!(html.contains("id=\"pack\""));
+    assert!(html.contains("id=\"copy-popup\""));
+    assert!(html.contains("id=\"pack-path-note\""));
     let lines = function_body(&js, "async function copyLines");
     let pack = function_body(&js, "async function copyPack");
+    let after_save = function_body(&js, "async function copyPackAfterSave");
     assert!(lines.find("writeText").unwrap() < lines.find("copied_lines").unwrap());
     assert!(lines.find("copied_lines").unwrap() < lines.find("catch").unwrap());
     assert!(pack.find("textContent").unwrap() < pack.find("writeText").unwrap());
     assert!(pack.find("writeText").unwrap() < pack.find("copied_pack").unwrap());
     assert!(pack.find("copied_pack").unwrap() < pack.find("catch").unwrap());
+    assert!(after_save.find("writeText").unwrap() < after_save.find("copied_on_save").unwrap());
+    assert!(after_save.find("copied_on_save").unwrap() < after_save.find("catch").unwrap());
+    assert!(after_save.contains("clipboard_failed"));
     assert!(pack.contains("clipboard_failed"));
     assert!(lines.contains("clipboard_failed"));
+    assert!(js.contains("copyPackAfterSave(tag)"));
+    assert!(js.contains("pack_path_note"));
+    assert!(js.contains("grant_paste_manual"));
     for banned in [".cursor", "claude", "mcp.json", "writeFile", "fs.write"] {
         assert!(!js.contains(banned), "{banned}");
         assert!(!html.contains(banned), "{banned}");
@@ -291,7 +300,14 @@ fn paste_only_shows_text_and_does_not_write_another_app() {
     let en = fs::read_to_string(root.join("i18n/en.json")).unwrap();
     let ja = fs::read_to_string(root.join("i18n/ja.json")).unwrap();
     assert!(en.contains("You paste it into the other app yourself."));
+    assert!(en.contains("Copy is the normal way to take a pack."));
+    assert!(en.contains("Let an AI read one of your packs through MCP"));
+    assert!(en.contains("does not put packs in the cloud"));
+    assert!(en.contains("Saved. The matching pack is on the clipboard."));
+    assert!(en.contains("Save About Me as a file"));
     assert!(ja.contains("\"paste_only\""));
+    assert!(ja.contains("\"copied_on_save\""));
+    assert!(ja.contains("\"pack_path_note\""));
     assert!(ja.contains("native_speaker_check\": \"pending\""));
     assert!(!ja.contains("\"checked\""));
 }
