@@ -33,9 +33,9 @@ Status: real
 
 Status: real
 
-`scripts/test-offline.sh` opens a listener on 127.0.0.1, proves this computer can reach it, then runs `cargo test` inside a Linux network namespace. The probe in `src/network` must fail with "network unreachable". If the namespace did not work, the probe connects and the build fails. A mere "connection refused" does not pass: that only means nothing was listening. If `unshare` cannot open a namespace, the script stops and does not run the tests on the open network. Setting the probe variables by hand is not the suite. CI runs the script.
+`scripts/test-offline.sh` opens a listener on 127.0.0.1, proves this computer can reach it, then runs `cargo test` inside a Linux network namespace. The probe in `src/network` must fail with "network unreachable". If the namespace did not work, the probe connects and the build fails. A mere "connection refused" does not pass: that only means nothing was listening. If `unshare` cannot open a namespace, the script stops and does not run the tests on the open network. Setting the probe variables by hand is not the suite. Linux CI runs the script.
 
-This is a Linux network namespace. It is not a Windows firewall test.
+This is a Linux network namespace. It is not a Windows firewall test. On Windows the same test prints `not proven on this OS` and passes without claiming the block. That keeps `cargo test` honest on Windows CI.
 
 ## japanese-strings
 
@@ -75,7 +75,7 @@ A Work grant cannot read Me or Both. A Work grant can read Work. The log of that
 
 Status: real
 
-The read server binds 127.0.0.1 only. The test reads the bound address. It does not bind every interface, and it does not add an outbound allowlist entry. The offline suite blocks every connect, including a connect to that listener, so the Origin and token fixtures call the same decision function the listener writes back. Linux CI does not start the desktop window, because this CI does not compile the window.
+The read server binds 127.0.0.1 only. The test reads the bound address. It does not bind every interface, and it does not add an outbound allowlist entry. The offline suite blocks every connect, including a connect to that listener, so the Origin and token fixtures call the same decision function the listener writes back. CI compiles the window but does not start it or open WebView2.
 
 ## origin-check
 
@@ -130,6 +130,6 @@ These are real limits of the checks above. They are not extra guarantees.
 - The secret scan looks for a short list of patterns only.
 - The native-speaker field does not prove a person checked the Japanese.
 - Placeholders do not prove a pack size cap, or that MCP Inspector was run. Library tests check grant expiry, revoke, scope, the read log, the loopback bind, Origin, the token, the token hash, and that a suggestion is not memory until the user approves it. An MCP propose lands only in suggestions, and MCP cannot approve, reject, or write an item. The window can hold a suggestion with a live grant token. Approve adds that item once. Reject adds nothing. A second approve adds nothing. They also speak the MCP tool messages. A size limit is not set. CI does not run Inspector. Linux CI does not start the window process.
-- The offline suite uses a Linux network namespace. Windows has not been run.
-- Linux CI does not open the desktop window and does not use WebView2. It proves the store and pack calls the window makes, on a temporary file. It does not prove the window draws on Windows.
-- Linux CI seals the memory file with AES-GCM, a standard cipher. It checks that the file does not start with the SQLite header, that a fixture sentence and the raw key are absent, that reopen takes no password, and that a failed migration leaves the old file. It does not call Windows DPAPI. DPAPI is the Windows function that wraps a key for the signed-in user. Only a Windows run proves that call. A separate Windows poke on 16 Nov 2026 ran that path locally (see `docs/PROJECT_LOG.md` and `cargo run --example dpapi_windows_poke`); that does not change Linux CI. The Linux key lives in the kernel until restart. This CI does not prove the key is still there after a restart.
+- The offline suite uses a Linux network namespace. Windows CI runs the other library tests and builds the three parts; the network-blocked probe says not proven on this OS there.
+- Linux and Windows CI both compile the library, the encryption crate, and the window. Neither opens the desktop window or uses WebView2 to draw. Library tests prove the store and pack calls the window makes, on a temporary file. They do not prove the window draws on Windows.
+- Linux CI seals the memory file with AES-GCM, a standard cipher. It checks that the file does not start with the SQLite header, that a fixture sentence and the raw key are absent, that reopen takes no password, and that a failed migration leaves the old file. Windows CI builds the encryption crate and runs the library tests, so the Windows DPAPI wrap path compiles and the store reopen path runs there. A separate Windows poke on 16 Nov 2026 also ran that path locally (see `docs/PROJECT_LOG.md` and `cargo run --example dpapi_windows_poke`). The Linux key lives in the kernel until restart. This CI does not prove the key is still there after a restart.
