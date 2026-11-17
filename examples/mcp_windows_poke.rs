@@ -62,19 +62,11 @@ fn main() {
     let init_out = lines.next().unwrap().unwrap();
     assert!(init_out.contains("2024-11-05"), "{init_out}");
 
-    writeln!(
-        stdin,
-        "{}",
-        r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#
-    )
-    .unwrap();
+    let notified = r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#;
+    writeln!(stdin, "{notified}").unwrap();
 
-    writeln!(
-        stdin,
-        "{}",
-        r#"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#
-    )
-    .unwrap();
+    let listed_req = r#"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#;
+    writeln!(stdin, "{listed_req}").unwrap();
     let listed = lines.next().unwrap().unwrap();
     assert!(listed.contains("read_pack"), "{listed}");
     assert!(listed.contains("propose_addition"), "{listed}");
