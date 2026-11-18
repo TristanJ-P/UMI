@@ -2,6 +2,10 @@
 
 This is the dated log of what changed. Read it before a task. Write in plain words.
 
+## 2026-11-18, desk quiet locale 9/10 pass
+
+Desktop chrome now shows one locale at a time with a compact EN/JP toggle that persists as `umi-lang` (saved preference, else browser `ja*` → Japanese, else English). Help walls, path/file notes, pack notes, and MCP explainers sit behind collapsed “How this works” / section details. Grants and the grant log start collapsed; Packs stay primary with Copy first and Download quiet. Look C foam Memory + dark umi strip kept; local Manrope/Shippori woff2 only; no wave physics; no https fonts. New EN/JA strings: `how_this_works`, `mcp_help`, `packs_help`, `suggest_help`, `suggest_compose`, `status_ready_dpapi`, `status_ready_session` (JA pending native-speaker). PRINCIPLES.md / M1.md / CHECKS.md untouched. Cloud stayed parked; painted locally. Merge waits on Tristan.
+
 ## 2026-11-17, look C desk paint
 
 Desktop window look C: foam Memory editor canvas plus a dark umi pack/grant/copy strip. Landing tokens (umi, foam, vermilion, sumi) and Manrope body type; Shippori Mincho only on the UMI wordmark. Fonts ship as local woff2 under `window/ui/fonts` so the desk stays offline and CI-safe. No wave or marketing physics. Product paths unchanged. New EN/JA strings `memory_heading` and `packs_heading` (JA pending native-speaker). Cloud stayed parked; this tip was painted locally. Merge waits on Tristan.

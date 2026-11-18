@@ -1,7 +1,11 @@
 const invoke = window.__TAURI__.core.invoke;
 
+const LANG_KEY = "umi-lang";
+
 let strings = null;
 let editing = null;
+let lastPage = null;
+let lang = readLang();
 
 const buttons = [
   ["copy-me", "copy_me", "me", "copy"],
@@ -12,6 +16,8 @@ const buttons = [
   ["download-both", "download_both", "both", "download"],
 ];
 
+document.getElementById("lang-en").addEventListener("click", () => setLang("en"));
+document.getElementById("lang-ja").addEventListener("click", () => setLang("ja"));
 document.getElementById("suggest-form").addEventListener("submit", holdSuggestion);
 document.getElementById("grant-propose-form").addEventListener("submit", proposeWithGrant);
 document.getElementById("editor").addEventListener("submit", async (event) => {
@@ -56,6 +62,7 @@ for (const [id, key, kind, action] of buttons) {
 boot();
 
 async function boot() {
+  paintLangToggle();
   apply(await call("snapshot", {}));
 }
 
@@ -68,6 +75,7 @@ async function call(name, args) {
 }
 
 function apply(page) {
+  lastPage = page;
   if (page.strings) {
     strings = page.strings;
     paintChrome(page);
@@ -90,17 +98,19 @@ function apply(page) {
 }
 
 function paintChrome(page) {
-  const title = text("window_title");
-  document.title = title.en;
-  const brand = document.getElementById("brand-mark");
-  brand.textContent = title.en;
+  const title = line("window_title");
+  document.title = title;
+  document.getElementById("brand-mark").textContent = title;
+  paintLangToggle();
   paintFileNote(page);
+  pair("how-this-works", "how_this_works");
   pair("same-file", "same_file");
   pair("delete-note", "delete_note");
-  pair("warning-en", "warning", "en");
-  pair("warning-ja", "warning", "ja");
+  pair("warning", "warning");
   pair("memory-heading", "memory_heading");
   pair("suggest-heading", "suggest_heading");
+  pair("suggest-help-label", "suggest_help");
+  pair("suggest-compose-label", "suggest_compose");
   pair("suggest-note", "suggest_note");
   pair("suggest-tag-label", "tag_label");
   pair("suggest-text-label", "text_label");
@@ -115,8 +125,10 @@ function paintChrome(page) {
   pair("export-all", "export_all");
   pair("delete-all", "delete_all");
   pair("packs-heading", "packs_heading");
+  pair("packs-help-label", "packs_help");
   pair("pack-path-note", "pack_path_note");
   pair("grant-heading", "grant_heading");
+  pair("mcp-help-label", "mcp_help");
   pair("grant-paste", "grant_paste_manual");
   pair("grant-listen", "mcp_listen");
   pair("grant-origin", "mcp_origin");
@@ -144,6 +156,8 @@ function paintChrome(page) {
 }
 
 function paintFileNote(page) {
+  const detail = document.getElementById("file-detail");
+  detail.textContent = "";
   if (!page.ok && page.error === "migrate") {
     pair("file-note", "could_not_migrate");
   } else if (!page.ok && page.error === "seal") {
@@ -153,14 +167,16 @@ function paintFileNote(page) {
   } else if (!page.ok || !page.encrypted) {
     pair("file-note", "could_not_open");
   } else if (page.wrap === "dpapi") {
-    pair("file-note", "file_encrypted_dpapi");
+    pair("file-note", "status_ready_dpapi");
+    pair("file-detail", "file_encrypted_dpapi");
   } else {
-    pair("file-note", "file_encrypted_session");
+    pair("file-note", "status_ready_session");
+    pair("file-detail", "file_encrypted_session");
   }
   const leftover = document.getElementById("leftover");
   leftover.replaceChildren();
   if (page.plaintext_leftover) {
-    pair("leftover", "plaintext_leftover");
+    leftover.append(document.createTextNode(line("plaintext_leftover")));
     leftover.append(document.createElement("br"));
     const path = document.createElement("span");
     path.textContent = page.plaintext_leftover;
@@ -217,6 +233,7 @@ function paintItems(items) {
     const body = document.createElement("div");
     body.textContent = item.body;
     const when = document.createElement("div");
+    when.className = "meta";
     when.textContent = line("updated_label") + " " + new Date(item.updated_unix_ms).toISOString();
     const edit = document.createElement("button");
     edit.type = "button";
@@ -234,10 +251,14 @@ function paintItems(items) {
 function paintSuggestions(suggestions) {
   const list = document.getElementById("suggestions");
   const empty = document.getElementById("suggest-empty");
+  const compose = document.getElementById("suggest-compose");
   list.replaceChildren();
   if (suggestions.length === 0) {
-    pair("suggest-empty", "suggest_empty");
-    empty.hidden = false;
+    empty.hidden = true;
+    empty.textContent = "";
+    if (compose && !document.getElementById("suggest-body").value) {
+      compose.open = false;
+    }
     return;
   }
   empty.hidden = true;
@@ -250,6 +271,7 @@ function paintSuggestions(suggestions) {
     const body = document.createElement("div");
     body.textContent = suggestion.body;
     const pending = document.createElement("div");
+    pending.className = "meta";
     pending.textContent = line("suggest_pending");
     const approve = document.createElement("button");
     approve.type = "button";
@@ -385,12 +407,15 @@ function paintGrants(grants) {
     const scope = document.createElement("div");
     scope.textContent = line(scopeKey(grant.scope));
     const access = document.createElement("div");
+    access.className = "meta";
     access.textContent = line("grant_read_only");
     const expiry = document.createElement("div");
+    expiry.className = "meta";
     expiry.textContent = grant.expires_unix_ms === null
       ? line("grant_never")
       : line("grant_expiry_label") + "\n" + new Date(grant.expires_unix_ms).toISOString();
     const used = document.createElement("div");
+    used.className = "meta";
     used.textContent = grant.last_used_unix_ms === null
       ? line("grant_never_used")
       : line("grant_last_used") + "\n" + new Date(grant.last_used_unix_ms).toISOString();
@@ -441,6 +466,7 @@ function paintReads(reads) {
     const pack = document.createElement("div");
     pack.textContent = line(readKey(entry.pack));
     const when = document.createElement("div");
+    when.className = "meta";
     when.textContent = new Date(entry.read_unix_ms).toISOString();
     block.append(who, pack, when);
     list.append(block);
@@ -478,6 +504,7 @@ async function createGrant(event) {
   document.getElementById("grant-name").value = "";
   apply(page);
   if (page.token) {
+    document.getElementById("grants-panel").open = true;
     document.getElementById("grant-token").textContent =
       line("grant_token_once") + "\n" + page.token;
     document.getElementById("paste-lines").textContent = pasteLines(page.token);
@@ -486,7 +513,7 @@ async function createGrant(event) {
 }
 
 function pasteLines(token) {
-  const origin = text("mcp_origin").en;
+  const origin = line("mcp_origin");
   return "origin: " + origin + "\ntoken: " + token + "\npack: me\n";
 }
 
@@ -598,24 +625,14 @@ async function copyPackAfterSave(kind) {
 
 function showCopiedPopup(key) {
   const popup = document.getElementById("copy-popup");
-  popup.replaceChildren();
-  const langs = ["en", "ja"];
-  langs.forEach((lang, index) => {
-    if (index > 0) {
-      popup.append(document.createElement("br"));
-    }
-    const lineNode = document.createElement("span");
-    lineNode.className = "pair";
-    lineNode.textContent = text(key)[lang] || "";
-    popup.append(lineNode);
-  });
+  popup.textContent = line(key);
   popup.hidden = false;
 }
 
 function hideCopiedPopup() {
   const popup = document.getElementById("copy-popup");
   popup.hidden = true;
-  popup.replaceChildren();
+  popup.textContent = "";
 }
 
 async function savePack(kind) {
@@ -694,28 +711,58 @@ function messageKey(code, context) {
   return "could_not_save";
 }
 
-function pair(id, key, only) {
+function pair(id, key) {
   const node = document.getElementById(id);
-  node.replaceChildren();
-  const langs = only ? [only] : ["en", "ja"];
-  langs.forEach((lang, index) => {
-    if (index > 0) {
-      node.append(document.createElement("br"));
-    }
-    const lineNode = document.createElement("span");
-    lineNode.className = "pair";
-    lineNode.textContent = text(key)[lang] || "";
-    node.append(lineNode);
-  });
+  if (!node) {
+    return;
+  }
+  node.textContent = line(key);
 }
 
 function line(key) {
   const value = text(key);
-  return value.en + "\n" + value.ja;
+  return value[lang] || value.en || "";
 }
 
 function text(key) {
   const en = strings && strings.en ? strings.en[key] : "";
   const ja = strings && strings.ja ? strings.ja[key] : "";
   return { en: en || "", ja: ja || "" };
+}
+
+function readLang() {
+  try {
+    const saved = localStorage.getItem(LANG_KEY);
+    if (saved === "en" || saved === "ja") {
+      return saved;
+    }
+  } catch (_err) {
+    // Preference storage can be blocked; fall through to navigator.
+  }
+  const nav = (navigator.language || "").toLowerCase();
+  return nav.startsWith("ja") ? "ja" : "en";
+}
+
+function setLang(next) {
+  if (next !== "en" && next !== "ja") {
+    return;
+  }
+  lang = next;
+  try {
+    localStorage.setItem(LANG_KEY, lang);
+  } catch (_err) {
+    // Preference storage can be blocked; chrome still switches for this session.
+  }
+  paintLangToggle();
+  if (lastPage) {
+    apply(lastPage);
+  } else if (strings) {
+    paintChrome(lastPage || {});
+  }
+}
+
+function paintLangToggle() {
+  document.getElementById("lang-en").classList.toggle("is-active", lang === "en");
+  document.getElementById("lang-ja").classList.toggle("is-active", lang === "ja");
+  document.documentElement.lang = lang === "ja" ? "ja" : "en";
 }
