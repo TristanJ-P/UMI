@@ -307,6 +307,10 @@
     "text": "UMIバージョン",
     "native_speaker_check": "pending"
   },
+  "how_this_works": {
+    "text": "使い方",
+    "native_speaker_check": "pending"
+  },
   "items_heading": {
     "text": "項目一覧",
     "native_speaker_check": "pending"
@@ -321,6 +325,10 @@
   },
   "mcp_config": {
     "text": "このウィンドウは、開いている同じファイルに対してMCPの読み取りサーバーを動かします。ツール read_pack または propose_addition は、自分で呼び出してください。propose_addition は提案を保留するだけです。承認と拒否は、このウィンドウで行います。画面なしのコマンドは、このウィンドウが閉じているとき用です。ウィンドウがファイルを持っているあいだは拒否されます。UMIは、ほかのアプリを書き換えません。origin は下の値です。token は、一度だけ表示された一度きりの鍵です。pack は me、work、both のいずれかです。tag は me または work です。",
+    "native_speaker_check": "pending"
+  },
+  "mcp_help": {
+    "text": "MCPの説明",
     "native_speaker_check": "pending"
   },
   "mcp_listen": {
@@ -367,6 +375,10 @@
     "text": "パック",
     "native_speaker_check": "pending"
   },
+  "packs_help": {
+    "text": "パックについて",
+    "native_speaker_check": "pending"
+  },
   "pack_path_note": {
     "text": "パックを持っていく普通の方法はコピーです。項目を保存すると、その「私」または「仕事」のパックもコピーされます。ファイルに保存は、ディスクにファイルが欲しいときだけです。全部を書き出すは、自分で残すバックアップ用です。",
     "native_speaker_check": "pending"
@@ -403,6 +415,14 @@
     "text": "この見出しの下にある本文のバイト数",
     "native_speaker_check": "pending"
   },
+  "status_ready_dpapi": {
+    "text": "準備完了 · このPCで暗号化",
+    "native_speaker_check": "pending"
+  },
+  "status_ready_session": {
+    "text": "準備完了 · このセッションで暗号化",
+    "native_speaker_check": "pending"
+  },
   "suggest_add": {
     "text": "提案として置く",
     "native_speaker_check": "pending"
@@ -411,12 +431,20 @@
     "text": "承認する",
     "native_speaker_check": "pending"
   },
+  "suggest_compose": {
+    "text": "提案を保留する",
+    "native_speaker_check": "pending"
+  },
   "suggest_empty": {
     "text": "待っている提案はありません。",
     "native_speaker_check": "pending"
   },
   "suggest_heading": {
     "text": "提案",
+    "native_speaker_check": "pending"
+  },
+  "suggest_help": {
+    "text": "提案について",
     "native_speaker_check": "pending"
   },
   "suggest_note": {
