@@ -55,7 +55,7 @@ fn window_calls_change_a_temp_file_and_build_the_three_packs() {
     assert!(!me.contains("Makes paper boats."));
     assert!(work.contains("Makes paper boats."));
     assert!(!work.contains("Likes short answers."));
-    assert!(both.find("## About Me").unwrap() < both.find("## About my work").unwrap());
+    assert!(both.find("## About me").unwrap() < both.find("## About my work").unwrap());
     assert_eq!(both.matches("Likes short answers.").count(), 1);
     assert!(both.contains(&format!("UMI version: {}\n", env!("CARGO_PKG_VERSION"))));
 
@@ -122,7 +122,7 @@ fn export_all_writes_every_row_and_delete_all_empties_the_list() {
     assert!(!me.contains("Likes short answers."));
     assert!(!work.contains("Makes paper boats."));
     assert!(both.contains("There is nothing in this pack yet."));
-    assert!(both.find("## About Me").unwrap() < both.find("## About my work").unwrap());
+    assert!(both.find("## About me").unwrap() < both.find("## About my work").unwrap());
 
     let empty = fs::read_to_string(session.export_all().unwrap()).unwrap();
     assert!(empty.contains("There are no items yet."));
@@ -310,9 +310,17 @@ fn paste_only_shows_text_and_does_not_write_another_app() {
     assert!(en.contains("Let an AI read one of your packs through MCP"));
     assert!(en.contains("does not put packs in the cloud"));
     assert!(en.contains("Saved. The matching pack is on the clipboard."));
-    assert!(en.contains("Save About Me as a file"));
+    assert!(en.contains("Save as file"));
     assert!(en.contains("\"text\": \"About me\""));
     assert!(en.contains("\"text\": \"About my work\""));
+    assert!(en.contains("Copied. Windows clipboard history may keep it."));
+    assert!(js.contains("showCopiedPopup(\"copied_pack\")"));
+    assert!(js.contains("pasteLines(page.token, scope)"));
+    assert!(html.contains("id=\"empty-intro\""));
+    assert!(html.contains("id=\"grant-advanced\""));
+    assert!(fs::read_to_string(root.join("window/ui/app.css"))
+        .unwrap()
+        .contains(":focus-visible"));
     assert!(ja.contains("\"paste_only\""));
     assert!(ja.contains("\"copied_on_save\""));
     assert!(ja.contains("\"pack_path_note\""));

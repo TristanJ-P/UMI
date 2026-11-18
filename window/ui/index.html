@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title></title>
+    <title>UMI</title>
     <link rel="stylesheet" href="app.css" />
   </head>
   <body>
@@ -11,11 +11,14 @@
       <div class="topbar-row">
         <div class="brand">
           <canvas id="brand-logo" class="brand-logo" width="40" height="40" aria-hidden="true"></canvas>
-          <h1 id="brand-mark" class="wordmark"></h1>
+          <div class="brand-text">
+            <h1 id="brand-mark" class="wordmark"></h1>
+            <p id="brand-tagline" class="tagline"></p>
+          </div>
         </div>
         <div class="lang-toggle" role="group" aria-label="Language">
           <button type="button" id="lang-en" class="lang-btn" data-lang="en">EN</button>
-          <button type="button" id="lang-ja" class="lang-btn" data-lang="ja">JP</button>
+          <button type="button" id="lang-ja" class="lang-btn" data-lang="ja">日本語</button>
         </div>
       </div>
       <div class="status">
@@ -35,65 +38,25 @@
       </div>
     </header>
 
-    <main class="foam-zone" aria-labelledby="memory-heading">
-      <h2 id="memory-heading" class="zone-title"></h2>
-
-      <section class="panel" aria-labelledby="suggest-heading">
-        <h3 id="suggest-heading"></h3>
-        <p id="suggest-empty" class="empty"></p>
-        <div id="suggestions"></div>
-        <details class="quiet-details" id="suggest-help">
-          <summary id="suggest-help-label"></summary>
-          <p id="suggest-note" class="note"></p>
-        </details>
-        <details class="quiet-details" id="suggest-compose">
-          <summary id="suggest-compose-label"></summary>
-          <form id="suggest-form" class="stack">
-            <label id="suggest-tag-label" for="suggest-tag"></label>
-            <select id="suggest-tag"></select>
-            <label id="suggest-text-label" for="suggest-body"></label>
-            <textarea id="suggest-body"></textarea>
-            <button type="submit" id="suggest-add" class="btn btn-primary"></button>
-          </form>
-        </details>
-      </section>
-
-      <section class="panel" aria-labelledby="items-heading">
-        <h3 id="items-heading"></h3>
-        <p id="empty" class="empty"></p>
-        <div id="items"></div>
-        <p class="row">
-          <button type="button" id="export-all" class="btn"></button>
-          <button type="button" id="delete-all" class="btn btn-quiet"></button>
-        </p>
-        <form id="editor" class="stack editor">
-          <label id="tag-label" for="tag"></label>
-          <select id="tag"></select>
-          <label id="text-label" for="body"></label>
-          <textarea id="body"></textarea>
-          <p class="row">
-            <button type="submit" id="save" class="btn btn-primary"></button>
-            <button type="button" id="cancel" class="btn btn-quiet"></button>
-          </p>
-        </form>
-      </section>
-    </main>
-
     <aside class="umi-strip" aria-labelledby="packs-heading">
-      <section class="strip-panel" aria-labelledby="packs-heading">
+      <section class="strip-panel packs-sticky" aria-labelledby="packs-heading">
         <h2 id="packs-heading" class="zone-title"></h2>
         <p class="row pack-row">
           <button type="button" id="copy-me" class="btn btn-primary"></button>
           <button type="button" id="download-me" class="btn btn-quiet btn-download"></button>
         </p>
+        <p id="pack-count-me" class="pack-count"></p>
         <p class="row pack-row">
           <button type="button" id="copy-work" class="btn btn-primary"></button>
           <button type="button" id="download-work" class="btn btn-quiet btn-download"></button>
         </p>
+        <p id="pack-count-work" class="pack-count"></p>
         <p class="row pack-row">
           <button type="button" id="copy-both" class="btn btn-primary"></button>
           <button type="button" id="download-both" class="btn btn-quiet btn-download"></button>
         </p>
+        <p id="pack-count-both" class="pack-count"></p>
+        <p id="pack-warning" class="note pack-warning"></p>
         <p id="saved" class="note"></p>
         <pre id="pack"></pre>
         <details class="quiet-details strip-help">
@@ -107,32 +70,6 @@
           <span id="grant-heading" class="zone-title"></span>
         </summary>
         <section class="strip-panel strip-fold-body" aria-labelledby="grant-heading">
-          <details class="quiet-details strip-help">
-            <summary id="mcp-help-label"></summary>
-            <p id="grant-paste" class="note"></p>
-            <p id="grant-listen" class="note"></p>
-            <p id="grant-origin" class="note"></p>
-            <p id="grant-config" class="note"></p>
-            <p id="paste-only" class="note"></p>
-            <p id="grant-propose-note" class="note"></p>
-            <p id="grant-revoke-note" class="note"></p>
-            <p id="grant-read-only" class="note"></p>
-          </details>
-          <pre id="paste-lines"></pre>
-          <p class="row">
-            <button type="button" id="copy-lines" class="btn btn-primary"></button>
-          </p>
-          <p id="paste-note" class="note"></p>
-          <p id="grant-token" class="token"></p>
-          <form id="grant-propose-form" class="stack">
-            <label id="grant-propose-token-label" for="grant-propose-token"></label>
-            <input id="grant-propose-token" type="text" />
-            <label id="grant-propose-tag-label" for="grant-propose-tag"></label>
-            <select id="grant-propose-tag"></select>
-            <label id="grant-propose-text-label" for="grant-propose-body"></label>
-            <textarea id="grant-propose-body"></textarea>
-            <button type="submit" id="grant-propose" class="btn btn-primary"></button>
-          </form>
           <form id="grant-form" class="stack">
             <label id="grant-name-label" for="grant-name"></label>
             <input id="grant-name" type="text" />
@@ -142,10 +79,38 @@
             <select id="grant-expiry"></select>
             <button type="submit" id="grant-turn-on" class="btn btn-primary"></button>
           </form>
+          <div id="grant-key-box" class="grant-key-box" hidden>
+            <p id="grant-token" class="token"></p>
+            <pre id="paste-lines"></pre>
+            <p class="row">
+              <button type="button" id="copy-lines" class="btn btn-primary"></button>
+            </p>
+            <p id="paste-note" class="note"></p>
+          </div>
           <div id="grants"></div>
           <p class="row">
             <button type="button" id="grant-revoke-all" class="btn btn-quiet"></button>
           </p>
+          <details class="quiet-details strip-help" id="grant-advanced">
+            <summary id="grant-advanced-label"></summary>
+            <p id="grant-paste" class="note"></p>
+            <p id="grant-listen" class="note"></p>
+            <p id="grant-origin" class="note"></p>
+            <p id="grant-config" class="note"></p>
+            <p id="paste-only" class="note"></p>
+            <p id="grant-propose-note" class="note"></p>
+            <p id="grant-revoke-note" class="note"></p>
+            <p id="grant-read-only" class="note"></p>
+            <form id="grant-propose-form" class="stack">
+              <label id="grant-propose-token-label" for="grant-propose-token"></label>
+              <input id="grant-propose-token" type="text" />
+              <label id="grant-propose-tag-label" for="grant-propose-tag"></label>
+              <select id="grant-propose-tag"></select>
+              <label id="grant-propose-text-label" for="grant-propose-body"></label>
+              <textarea id="grant-propose-body"></textarea>
+              <button type="submit" id="grant-propose" class="btn btn-quiet"></button>
+            </form>
+          </details>
         </section>
       </details>
 
@@ -159,6 +124,58 @@
         </section>
       </details>
     </aside>
+
+    <main class="foam-zone" aria-labelledby="memory-heading">
+      <h2 id="memory-heading" class="zone-title"></h2>
+
+      <details class="panel suggest-fold" id="suggest-panel">
+        <summary class="suggest-summary">
+          <span id="suggest-heading"></span>
+          <span id="suggest-badge" class="suggest-badge" hidden></span>
+        </summary>
+        <div class="suggest-body">
+          <p id="suggest-empty" class="empty"></p>
+          <div id="suggestions"></div>
+          <details class="quiet-details" id="suggest-help">
+            <summary id="suggest-help-label"></summary>
+            <p id="suggest-note" class="note"></p>
+          </details>
+          <details class="quiet-details" id="suggest-compose">
+            <summary id="suggest-compose-label"></summary>
+            <form id="suggest-form" class="stack">
+              <label id="suggest-tag-label" for="suggest-tag"></label>
+              <select id="suggest-tag"></select>
+              <label id="suggest-text-label" for="suggest-body"></label>
+              <textarea id="suggest-body"></textarea>
+              <button type="submit" id="suggest-add" class="btn btn-quiet"></button>
+            </form>
+          </details>
+        </div>
+      </details>
+
+      <section class="panel" aria-labelledby="items-heading">
+        <h3 id="items-heading"></h3>
+        <form id="editor" class="stack editor">
+          <p id="empty-intro" class="intro" hidden></p>
+          <label id="tag-label" for="tag"></label>
+          <select id="tag"></select>
+          <label id="text-label" for="body"></label>
+          <textarea id="body"></textarea>
+          <p class="row">
+            <button type="submit" id="save" class="btn btn-primary"></button>
+            <button type="button" id="cancel" class="btn btn-quiet" hidden></button>
+          </p>
+        </form>
+        <p id="empty" class="empty"></p>
+        <div id="items"></div>
+        <p class="row danger-row">
+          <button type="button" id="export-all" class="btn"></button>
+        </p>
+        <p class="row danger-zone">
+          <button type="button" id="delete-all" class="btn btn-danger-outline"></button>
+        </p>
+      </section>
+    </main>
 
     <script src="logo.js"></script>
     <script src="app.js"></script>
