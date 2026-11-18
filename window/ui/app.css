@@ -164,11 +164,38 @@ input:disabled {
   margin: 0;
 }
 
+.topbar-actions {
+  align-items: center;
+  display: flex;
+  flex: 0 0 auto;
+  gap: 0.55rem;
+}
+
+.strip-toggle {
+  background: rgba(255, 255, 255, 0.55);
+  border: 1px solid var(--foam-200);
+  border-radius: 999px;
+  color: var(--sumi-700);
+  cursor: pointer;
+  flex: 0 0 auto;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  padding: 0.4rem 0.75rem;
+  white-space: nowrap;
+}
+
+.strip-toggle:hover {
+  color: var(--umi-900);
+}
+
 .lang-toggle {
   background: rgba(255, 255, 255, 0.55);
   border: 1px solid var(--foam-200);
   border-radius: 999px;
   display: inline-flex;
+  flex: 0 0 auto;
   gap: 0.15rem;
   padding: 0.15rem;
 }
@@ -718,9 +745,14 @@ pre:empty {
 @media (min-width: 960px) {
   body {
     display: grid;
-    grid-template-columns: minmax(0, 1.15fr) minmax(20rem, 0.85fr);
+    /* Right strip width stays locked so pack text does not reflow on resize. */
+    grid-template-columns: minmax(0, 1fr) 22rem;
     grid-template-rows: auto 1fr;
     min-height: 100vh;
+  }
+
+  body.strip-aside {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .topbar {
@@ -735,12 +767,18 @@ pre:empty {
     order: unset;
   }
 
+  body.strip-aside .foam-zone {
+    grid-column: 1 / -1;
+  }
+
   .umi-strip {
     border-left: 1px solid var(--umi-800);
     grid-column: 2;
     grid-row: 2;
     min-height: 100%;
     order: unset;
+    overflow-x: hidden;
+    width: 22rem;
   }
 
   .packs-sticky {
@@ -748,4 +786,12 @@ pre:empty {
     top: 1rem;
     z-index: 2;
   }
+
+  .pack-row {
+    flex-wrap: nowrap;
+  }
+}
+
+body.strip-aside .umi-strip {
+  display: none;
 }

@@ -1,6 +1,7 @@
 const invoke = window.__TAURI__.core.invoke;
 
 const LANG_KEY = "umi-lang";
+const STRIP_KEY = "umi-strip";
 
 let strings = null;
 let editing = null;
@@ -8,6 +9,7 @@ let lastPage = null;
 let lastPackRaw = "";
 let copyPopupTimer = null;
 let lang = readLang();
+let stripAside = readStripAside();
 
 const buttons = [
   ["copy-me", "copy_me", "me", "copy"],
@@ -20,6 +22,7 @@ const buttons = [
 
 document.getElementById("lang-en").addEventListener("click", () => setLang("en"));
 document.getElementById("lang-ja").addEventListener("click", () => setLang("ja"));
+document.getElementById("strip-toggle").addEventListener("click", toggleStripAside);
 document.getElementById("suggest-form").addEventListener("submit", holdSuggestion);
 document.getElementById("grant-propose-form").addEventListener("submit", proposeWithGrant);
 document.getElementById("editor").addEventListener("submit", async (event) => {
@@ -67,6 +70,7 @@ boot();
 
 async function boot() {
   paintLangToggle();
+  paintStripAside();
   apply(await call("snapshot", {}));
 }
 
@@ -111,6 +115,7 @@ function paintChrome(page) {
   document.getElementById("brand-mark").textContent = title;
   pair("brand-tagline", "brand_tagline");
   paintLangToggle();
+  paintStripAside();
   paintFileNote(page);
   pair("how-this-works", "how_this_works");
   pair("same-file", "same_file");
@@ -965,4 +970,31 @@ function paintLangToggle() {
   document.getElementById("lang-en").classList.toggle("is-active", lang === "en");
   document.getElementById("lang-ja").classList.toggle("is-active", lang === "ja");
   document.documentElement.lang = lang === "ja" ? "ja" : "en";
+}
+
+function readStripAside() {
+  try {
+    return localStorage.getItem(STRIP_KEY) === "aside";
+  } catch (_err) {
+    return false;
+  }
+}
+
+function toggleStripAside() {
+  stripAside = !stripAside;
+  try {
+    localStorage.setItem(STRIP_KEY, stripAside ? "aside" : "shown");
+  } catch (_err) {
+    // Preference storage can be blocked; chrome still switches for this session.
+  }
+  paintStripAside();
+}
+
+function paintStripAside() {
+  document.body.classList.toggle("strip-aside", stripAside);
+  const button = document.getElementById("strip-toggle");
+  const key = stripAside ? "strip_show" : "strip_hide";
+  const fallback = stripAside ? "Show packs" : "Text viewer";
+  button.textContent = line(key) || fallback;
+  button.setAttribute("aria-pressed", stripAside ? "true" : "false");
 }
