@@ -2,6 +2,10 @@
 
 This is the dated log of what changed. Read it before a task. Write in plain words.
 
+## 2026-11-18, desk five-polish poke
+
+Tristan’s live poke after quiet desk: (1) pack preview follows `umi-lang` so EN hides the Japanese paste-warning line on the desk (clipboard/file packs stay bilingual per charter); (2) Edit opens that item’s own fields in place, not the Add form below; (3) Copied popup hides after 10 seconds; (4) tags read About me / About my work (JA 私について / 自分の仕事について, pending native-speaker); (5) topbar uses the landing WaveKanjiLogo ink mark (`window/ui/logo.js`) beside the UMI wordmark — local Shippori only, no wave texture, no https. PRINCIPLES.md / M1.md / CHECKS.md untouched. Cloud stayed parked; painted locally.
+
 ## 2026-11-18, desk quiet locale 9/10 pass
 
 Desktop chrome now shows one locale at a time with a compact EN/JP toggle that persists as `umi-lang` (saved preference, else browser `ja*` → Japanese, else English). Help walls, path/file notes, pack notes, and MCP explainers sit behind collapsed “How this works” / section details. Grants and the grant log start collapsed; Packs stay primary with Copy first and Download quiet. Look C foam Memory + dark umi strip kept; local Manrope/Shippori woff2 only; no wave physics; no https fonts. New EN/JA strings: `how_this_works`, `mcp_help`, `packs_help`, `suggest_help`, `suggest_compose`, `status_ready_dpapi`, `status_ready_session` (JA pending native-speaker). PRINCIPLES.md / M1.md / CHECKS.md untouched. Cloud stayed parked; painted locally. Merge waits on Tristan.

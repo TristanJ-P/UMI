@@ -282,9 +282,10 @@ fn paste_only_shows_text_and_does_not_write_another_app() {
     let after_save = function_body(&js, "async function copyPackAfterSave");
     assert!(lines.find("writeText").unwrap() < lines.find("copied_lines").unwrap());
     assert!(lines.find("copied_lines").unwrap() < lines.find("catch").unwrap());
-    assert!(pack.find("textContent").unwrap() < pack.find("writeText").unwrap());
+    assert!(pack.find("setPackPreview").unwrap() < pack.find("writeText").unwrap());
     assert!(pack.find("writeText").unwrap() < pack.find("copied_pack").unwrap());
     assert!(pack.find("copied_pack").unwrap() < pack.find("catch").unwrap());
+    assert!(after_save.find("setPackPreview").unwrap() < after_save.find("writeText").unwrap());
     assert!(after_save.find("writeText").unwrap() < after_save.find("copied_on_save").unwrap());
     assert!(after_save.find("copied_on_save").unwrap() < after_save.find("catch").unwrap());
     assert!(after_save.contains("clipboard_failed"));
@@ -293,6 +294,11 @@ fn paste_only_shows_text_and_does_not_write_another_app() {
     assert!(js.contains("copyPackAfterSave(tag)"));
     assert!(js.contains("pack_path_note"));
     assert!(js.contains("grant_paste_manual"));
+    assert!(js.contains("setTimeout(hideCopiedPopup, 10000)"));
+    assert!(js.contains("packForActiveLang"));
+    assert!(js.contains("saveInlineEdit"));
+    assert!(html.contains("id=\"brand-logo\""));
+    assert!(html.contains("logo.js"));
     for banned in [".cursor", "claude", "mcp.json", "writeFile", "fs.write"] {
         assert!(!js.contains(banned), "{banned}");
         assert!(!html.contains(banned), "{banned}");
@@ -305,6 +311,8 @@ fn paste_only_shows_text_and_does_not_write_another_app() {
     assert!(en.contains("does not put packs in the cloud"));
     assert!(en.contains("Saved. The matching pack is on the clipboard."));
     assert!(en.contains("Save About Me as a file"));
+    assert!(en.contains("\"text\": \"About me\""));
+    assert!(en.contains("\"text\": \"About my work\""));
     assert!(ja.contains("\"paste_only\""));
     assert!(ja.contains("\"copied_on_save\""));
     assert!(ja.contains("\"pack_path_note\""));
@@ -363,6 +371,7 @@ fn shell_does_not_rebuild_store_or_pack_text() {
         "window/ui/index.html",
         "window/ui/app.js",
         "window/ui/app.css",
+        "window/ui/logo.js",
         "window/tauri.conf.json",
         "window/capabilities/default.json",
     ] {

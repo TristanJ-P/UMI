@@ -98,6 +98,20 @@ body {
   margin-bottom: 0.55rem;
 }
 
+.brand {
+  align-items: center;
+  display: flex;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.brand-logo {
+  display: block;
+  flex: 0 0 auto;
+  height: 40px;
+  width: 40px;
+}
+
 .wordmark {
   color: var(--umi-900);
   font-family: var(--font-display);
