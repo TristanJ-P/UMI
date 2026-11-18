@@ -2,6 +2,10 @@
 
 This is the dated log of what changed. Read it before a task. Write in plain words.
 
+## 2026-11-18, desk look-plan P1
+
+OG look/UX plan on main `27437fd`: Add form moved above the list with a first-run intro; Packs sit first below 960px and sticky on the right at desktop; Copy confirmation uses the copied popup; grant panel order is create → one-time key → list, with Advanced fold for MCP jargon and propose; pack paste lines follow grant scope; focus-visible, item overflow-wrap, and unlock failures disable edit/pack/delete with one error banner. Chopper extras: suggestion badge fold, pack item counts, quiet Edit/Delete, honest clipboard-history copy text. PRINCIPLES.md / M1.md / CHECKS.md untouched. New EN/JA strings pending native-speaker. Cloud stayed parked; painted locally.
+
 ## 2026-11-18, desk five-polish poke
 
 Tristan’s live poke after quiet desk: (1) pack preview follows `umi-lang` so EN hides the Japanese paste-warning line on the desk (clipboard/file packs stay bilingual per charter); (2) Edit opens that item’s own fields in place, not the Add form below; (3) Copied popup hides after 10 seconds; (4) tags read About me / About my work (JA 私について / 自分の仕事について, pending native-speaker); (5) topbar uses the landing WaveKanjiLogo ink mark (`window/ui/logo.js`) beside the UMI wordmark — local Shippori only, no wave texture, no https. PRINCIPLES.md / M1.md / CHECKS.md untouched. Cloud stayed parked; painted locally.

@@ -2,6 +2,9 @@
   "add_item": {
     "text": "Add"
   },
+  "brand_tagline": {
+    "text": "Your memory for any AI, kept on this PC"
+  },
   "cancel_edit": {
     "text": "Cancel"
   },
@@ -21,7 +24,7 @@
     "text": "Saved. The matching pack is on the clipboard."
   },
   "copied_pack": {
-    "text": "The pack text is on the clipboard. Paste it yourself."
+    "text": "Copied. Windows clipboard history may keep it."
   },
   "copy_both": {
     "text": "Copy Both"
@@ -30,7 +33,7 @@
     "text": "Copy these lines"
   },
   "copy_me": {
-    "text": "Copy About Me"
+    "text": "Copy About me"
   },
   "copy_work": {
     "text": "Copy About my work"
@@ -90,13 +93,19 @@
     "text": "Delete removes the row. It does not wipe the old bytes on disk."
   },
   "download_both": {
-    "text": "Save Both as a file…"
+    "text": "Save as file…"
   },
   "download_me": {
-    "text": "Save About Me as a file…"
+    "text": "Save as file…"
   },
   "download_work": {
-    "text": "Save About my work as a file…"
+    "text": "Save as file…"
+  },
+  "empty_intro": {
+    "text": "UMI keeps what AIs should know about you, on this PC only. Add your first memory, then copy a pack into any AI chat."
+  },
+  "grant_advanced": {
+    "text": "Advanced"
   },
   "edit_item": {
     "text": "Edit"
@@ -177,7 +186,7 @@
     "text": "Read Both"
   },
   "grant_read_me": {
-    "text": "Read About Me"
+    "text": "Read About me"
   },
   "grant_read_only": {
     "text": "Read only"
@@ -269,11 +278,14 @@
   "no_items": {
     "text": "There are no items yet."
   },
+  "pack_item_count": {
+    "text": "items"
+  },
   "pack_name_both": {
     "text": "Both"
   },
   "pack_name_me": {
-    "text": "About Me"
+    "text": "About me"
   },
   "pack_name_work": {
     "text": "About my work"
@@ -303,7 +315,7 @@
     "text": "Saved to"
   },
   "section_me": {
-    "text": "About Me"
+    "text": "About me"
   },
   "section_work": {
     "text": "About my work"
@@ -322,6 +334,9 @@
   },
   "suggest_approve": {
     "text": "Approve"
+  },
+  "suggest_badge": {
+    "text": "{n} suggestion"
   },
   "suggest_compose": {
     "text": "Hold a suggestion"
