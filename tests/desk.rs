@@ -318,12 +318,22 @@ fn paste_only_shows_text_and_does_not_write_another_app() {
     assert!(js.contains("pasteLines(page.token, scope)"));
     assert!(html.contains("id=\"empty-intro\""));
     assert!(html.contains("id=\"grant-advanced\""));
-    assert!(fs::read_to_string(root.join("window/ui/app.css"))
-        .unwrap()
-        .contains(":focus-visible"));
+    assert!(html.contains("id=\"strip-toggle\""));
+    assert!(js.contains("toggleStripAside"));
+    assert!(js.contains("umi-strip"));
+    let css = fs::read_to_string(root.join("window/ui/app.css")).unwrap();
+    assert!(css.contains(":focus-visible"));
+    assert!(css.contains("grid-template-columns: minmax(0, 1fr) 22rem"));
+    assert!(css.contains("body.strip-aside"));
+    assert!(en.contains("\"strip_hide\""));
+    assert!(en.contains("Text viewer"));
+    assert!(en.contains("\"strip_show\""));
+    assert!(en.contains("Show packs"));
     assert!(ja.contains("\"paste_only\""));
     assert!(ja.contains("\"copied_on_save\""));
     assert!(ja.contains("\"pack_path_note\""));
+    assert!(ja.contains("\"strip_hide\""));
+    assert!(ja.contains("\"strip_show\""));
     assert!(ja.contains("native_speaker_check\": \"pending\""));
     assert!(!ja.contains("\"checked\""));
 }
