@@ -41,8 +41,11 @@ document.getElementById("editor").addEventListener("submit", async (event) => {
 
 document.getElementById("cancel").addEventListener("click", () => {
   document.getElementById("body").value = "";
+  paintCancelVisibility();
   paintSave();
 });
+
+document.getElementById("body").addEventListener("input", paintCancelVisibility);
 
 document.getElementById("export-all").addEventListener("click", exportAll);
 document.getElementById("delete-all").addEventListener("click", removeAll);
@@ -82,12 +85,15 @@ function apply(page) {
     paintChrome(page);
   }
   document.getElementById("path").textContent = page.path || "";
+  setUnlocked(!!page.ok);
   if (!page.ok) {
     showError(page.error, "open");
     document.getElementById("items").replaceChildren();
     document.getElementById("empty").textContent = "";
+    document.getElementById("empty-intro").hidden = true;
     document.getElementById("suggestions").replaceChildren();
     document.getElementById("suggest-empty").textContent = "";
+    paintPackCounts([]);
     return;
   }
   clearError();
@@ -96,12 +102,14 @@ function apply(page) {
   paintSuggestions(page.suggestions || []);
   paintGrants(page.grants || []);
   paintReads(page.reads || []);
+  paintPackCounts(page.items || []);
 }
 
 function paintChrome(page) {
   const title = line("window_title");
-  document.title = title;
+  document.title = title || "UMI";
   document.getElementById("brand-mark").textContent = title;
+  pair("brand-tagline", "brand_tagline");
   paintLangToggle();
   paintFileNote(page);
   pair("how-this-works", "how_this_works");
@@ -118,18 +126,21 @@ function paintChrome(page) {
   pair("suggest-add", "suggest_add");
   fillSuggestSelect();
   pair("items-heading", "items_heading");
+  pair("empty-intro", "empty_intro");
   pair("tag-label", "tag_label");
   pair("text-label", "text_label");
   pair("cancel", "cancel_edit");
   fillSelect();
   paintSave();
+  paintCancelVisibility();
   pair("export-all", "export_all");
   pair("delete-all", "delete_all");
   pair("packs-heading", "packs_heading");
   pair("packs-help-label", "packs_help");
   pair("pack-path-note", "pack_path_note");
+  pair("pack-warning", "warning");
   pair("grant-heading", "grant_heading");
-  pair("mcp-help-label", "mcp_help");
+  pair("grant-advanced-label", "grant_advanced");
   pair("grant-paste", "grant_paste_manual");
   pair("grant-listen", "mcp_listen");
   pair("grant-origin", "mcp_origin");
@@ -159,13 +170,10 @@ function paintChrome(page) {
 function paintFileNote(page) {
   const detail = document.getElementById("file-detail");
   detail.textContent = "";
-  if (!page.ok && page.error === "migrate") {
-    pair("file-note", "could_not_migrate");
-  } else if (!page.ok && page.error === "seal") {
-    pair("file-note", "could_not_unlock");
-  } else if (!page.ok && page.error === "in_use") {
-    pair("file-note", "file_in_use");
-  } else if (!page.ok || !page.encrypted) {
+  if (!page.ok) {
+    // Unlock/open failures go only to #error so the banner is not doubled.
+    document.getElementById("file-note").textContent = "";
+  } else if (!page.encrypted) {
     pair("file-note", "could_not_open");
   } else if (page.wrap === "dpapi") {
     pair("file-note", "status_ready_dpapi");
@@ -188,6 +196,80 @@ function paintFileNote(page) {
 function paintSave() {
   pair("save", "add_item");
   document.getElementById("editor").hidden = editing !== null;
+}
+
+function paintCancelVisibility() {
+  const cancel = document.getElementById("cancel");
+  const body = document.getElementById("body");
+  cancel.hidden = !body.value.trim();
+}
+
+function setUnlocked(ok) {
+  const ids = [
+    "tag",
+    "body",
+    "save",
+    "cancel",
+    "export-all",
+    "delete-all",
+    "copy-me",
+    "copy-work",
+    "copy-both",
+    "download-me",
+    "download-work",
+    "download-both",
+    "grant-name",
+    "grant-scope",
+    "grant-expiry",
+    "grant-turn-on",
+    "grant-revoke-all",
+    "copy-lines",
+    "grant-propose-token",
+    "grant-propose-tag",
+    "grant-propose-body",
+    "grant-propose",
+    "suggest-tag",
+    "suggest-body",
+    "suggest-add",
+  ];
+  for (const id of ids) {
+    const node = document.getElementById(id);
+    if (node) {
+      node.disabled = !ok;
+    }
+  }
+}
+
+function formatWhen(ms) {
+  try {
+    return new Date(ms).toLocaleString(lang === "ja" ? "ja-JP" : "en-GB", {
+      dateStyle: "medium",
+      timeStyle: "short",
+    });
+  } catch (_err) {
+    return new Date(ms).toISOString();
+  }
+}
+
+function paintPackCounts(items) {
+  const me = items.filter((item) => item.tag !== "work").length;
+  const work = items.filter((item) => item.tag === "work").length;
+  const both = items.length;
+  setPackCount("pack-count-me", "pack_name_me", me);
+  setPackCount("pack-count-work", "pack_name_work", work);
+  setPackCount("pack-count-both", "pack_name_both", both);
+}
+
+function setPackCount(id, nameKey, count) {
+  const node = document.getElementById(id);
+  if (!node) {
+    return;
+  }
+  if (!strings) {
+    node.textContent = "";
+    return;
+  }
+  node.textContent = line(nameKey) + " · " + String(count) + " " + line("pack_item_count");
 }
 
 function fillSuggestSelect() {
@@ -219,15 +301,20 @@ function fillSelect() {
 function paintItems(items) {
   const list = document.getElementById("items");
   const empty = document.getElementById("empty");
+  const intro = document.getElementById("empty-intro");
   list.replaceChildren();
   if (items.length === 0) {
-    pair("empty", "no_items");
-    empty.hidden = false;
+    empty.hidden = true;
+    empty.textContent = "";
+    intro.hidden = false;
+    pair("empty-intro", "empty_intro");
     paintSave();
+    paintCancelVisibility();
     return;
   }
   empty.hidden = true;
   empty.textContent = "";
+  intro.hidden = true;
   for (const item of items) {
     const block = document.createElement("div");
     block.className = "item";
@@ -262,18 +349,21 @@ function paintItems(items) {
       block.append(tagLabel, tag, textLabel, body, row);
     } else {
       const tag = document.createElement("div");
+      tag.className = "tag-chip " + (item.tag === "work" ? "tag-chip-work" : "tag-chip-me");
       tag.textContent = line(item.tag === "work" ? "tag_work" : "tag_me");
       const body = document.createElement("div");
       body.textContent = item.body;
       const when = document.createElement("div");
       when.className = "meta";
-      when.textContent = line("updated_label") + " " + new Date(item.updated_unix_ms).toISOString();
+      when.textContent = line("updated_label") + " " + formatWhen(item.updated_unix_ms);
       const edit = document.createElement("button");
       edit.type = "button";
+      edit.className = "item-edit";
       edit.textContent = line("edit_item");
       edit.addEventListener("click", () => startEdit(item));
       const remove = document.createElement("button");
       remove.type = "button";
+      remove.className = "item-delete";
       remove.textContent = line("delete_item");
       remove.addEventListener("click", () => removeItem(item.id));
       block.append(tag, body, when, edit, remove);
@@ -281,27 +371,41 @@ function paintItems(items) {
     list.append(block);
   }
   paintSave();
+  paintCancelVisibility();
 }
 
 function paintSuggestions(suggestions) {
   const list = document.getElementById("suggestions");
   const empty = document.getElementById("suggest-empty");
   const compose = document.getElementById("suggest-compose");
+  const badge = document.getElementById("suggest-badge");
+  const panel = document.getElementById("suggest-panel");
   list.replaceChildren();
   if (suggestions.length === 0) {
     empty.hidden = true;
     empty.textContent = "";
+    badge.hidden = true;
+    badge.textContent = "";
     if (compose && !document.getElementById("suggest-body").value) {
       compose.open = false;
+    }
+    if (panel && !document.getElementById("suggest-body").value) {
+      panel.open = false;
     }
     return;
   }
   empty.hidden = true;
   empty.textContent = "";
+  badge.hidden = false;
+  badge.textContent = line("suggest_badge").replace("{n}", String(suggestions.length));
+  if (panel) {
+    panel.open = true;
+  }
   for (const suggestion of suggestions) {
     const block = document.createElement("div");
     block.className = "suggestion";
     const tag = document.createElement("div");
+    tag.className = "tag-chip " + (suggestion.tag === "work" ? "tag-chip-work" : "tag-chip-me");
     tag.textContent = line(suggestion.tag === "work" ? "tag_work" : "tag_me");
     const body = document.createElement("div");
     body.textContent = suggestion.body;
@@ -310,10 +414,12 @@ function paintSuggestions(suggestions) {
     pending.textContent = line("suggest_pending");
     const approve = document.createElement("button");
     approve.type = "button";
+    approve.className = "btn btn-quiet";
     approve.textContent = line("suggest_approve");
     approve.addEventListener("click", () => approveSuggestion(suggestion.id));
     const reject = document.createElement("button");
     reject.type = "button";
+    reject.className = "suggestion-reject";
     reject.textContent = line("suggest_reject");
     reject.addEventListener("click", () => rejectSuggestion(suggestion.id));
     block.append(tag, body, pending, approve, reject);
@@ -470,12 +576,12 @@ function paintGrants(grants) {
     expiry.className = "meta";
     expiry.textContent = grant.expires_unix_ms === null
       ? line("grant_never")
-      : line("grant_expiry_label") + "\n" + new Date(grant.expires_unix_ms).toISOString();
+      : line("grant_expiry_label") + "\n" + formatWhen(grant.expires_unix_ms);
     const used = document.createElement("div");
     used.className = "meta";
     used.textContent = grant.last_used_unix_ms === null
       ? line("grant_never_used")
-      : line("grant_last_used") + "\n" + new Date(grant.last_used_unix_ms).toISOString();
+      : line("grant_last_used") + "\n" + formatWhen(grant.last_used_unix_ms);
     block.append(name, scope, access, expiry, used);
     if (grant.revoked) {
       const state = document.createElement("div");
@@ -524,7 +630,7 @@ function paintReads(reads) {
     pack.textContent = line(readKey(entry.pack));
     const when = document.createElement("div");
     when.className = "meta";
-    when.textContent = new Date(entry.read_unix_ms).toISOString();
+    when.textContent = formatWhen(entry.read_unix_ms);
     block.append(who, pack, when);
     list.append(block);
   }
@@ -562,16 +668,19 @@ async function createGrant(event) {
   apply(page);
   if (page.token) {
     document.getElementById("grants-panel").open = true;
+    const keyBox = document.getElementById("grant-key-box");
+    keyBox.hidden = false;
     document.getElementById("grant-token").textContent =
       line("grant_token_once") + "\n" + page.token;
-    document.getElementById("paste-lines").textContent = pasteLines(page.token);
+    document.getElementById("paste-lines").textContent = pasteLines(page.token, scope);
     document.getElementById("grant-propose-token").value = page.token;
   }
 }
 
-function pasteLines(token) {
+function pasteLines(token, scope) {
   const origin = line("mcp_origin");
-  return "origin: " + origin + "\ntoken: " + token + "\npack: me\n";
+  const pack = scope === "work" || scope === "both" ? scope : "me";
+  return "origin: " + origin + "\ntoken: " + token + "\npack: " + pack + "\n";
 }
 
 async function copyLines() {
@@ -582,6 +691,7 @@ async function copyLines() {
   try {
     await navigator.clipboard.writeText(body);
     document.getElementById("paste-note").textContent = line("copied_lines");
+    showCopiedPopup("copied_lines");
     clearError();
   } catch (_err) {
     document.getElementById("paste-note").textContent = "";
@@ -655,10 +765,10 @@ async function copyPack(kind) {
   setPackPreview(page.pack);
   try {
     await navigator.clipboard.writeText(page.pack);
-    document.getElementById("paste-note").textContent = line("copied_pack");
+    showCopiedPopup("copied_pack");
     clearError();
   } catch (_err) {
-    document.getElementById("paste-note").textContent = "";
+    hideCopiedPopup();
     showError("clipboard_failed", "copy");
   }
 }
