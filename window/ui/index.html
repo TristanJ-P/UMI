@@ -9,7 +9,10 @@
     <div id="copy-popup" hidden></div>
     <header class="topbar">
       <div class="topbar-row">
-        <h1 id="brand-mark" class="wordmark"></h1>
+        <div class="brand">
+          <canvas id="brand-logo" class="brand-logo" width="40" height="40" aria-hidden="true"></canvas>
+          <h1 id="brand-mark" class="wordmark"></h1>
+        </div>
         <div class="lang-toggle" role="group" aria-label="Language">
           <button type="button" id="lang-en" class="lang-btn" data-lang="en">EN</button>
           <button type="button" id="lang-ja" class="lang-btn" data-lang="ja">JP</button>
@@ -157,6 +160,7 @@
       </details>
     </aside>
 
+    <script src="logo.js"></script>
     <script src="app.js"></script>
   </body>
 </html>
