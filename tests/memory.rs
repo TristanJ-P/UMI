@@ -175,18 +175,18 @@ fn three_packs_match_the_spec_on_a_fixed_clock() {
     let work = render_pack(PackKind::Work, &items, &tokyo(), version, &phrases).unwrap();
     let both = render_pack(PackKind::Both, &items, &tokyo(), version, &phrases).unwrap();
 
-    let me_body = "\n## About Me\n\nLikes short answers.\n";
+    let me_body = "\n## About me\n\nLikes short answers.\n";
     let work_body = "\n## About my work\n\nMakes paper boats.\n";
     let both_body =
-        "\n## About Me\n\nLikes short answers.\n\n## About my work\n\nMakes paper boats.\n";
-    assert_eq!(me, expect_pack("About Me", me_body));
+        "\n## About me\n\nLikes short answers.\n\n## About my work\n\nMakes paper boats.\n";
+    assert_eq!(me, expect_pack("About me", me_body));
     assert_eq!(work, expect_pack("About my work", work_body));
     assert_eq!(both, expect_pack("Both", both_body));
     assert!(!me.contains("Makes paper boats."));
     assert!(!work.contains("Likes short answers."));
     assert_eq!(both.matches("Likes short answers.").count(), 1);
     assert_eq!(both.matches("Makes paper boats.").count(), 1);
-    assert!(both.find("## About Me").unwrap() < both.find("## About my work").unwrap());
+    assert!(both.find("## About me").unwrap() < both.find("## About my work").unwrap());
 
     for pack in [&me, &work, &both] {
         assert_pack_rules(pack);
@@ -198,8 +198,8 @@ fn three_packs_match_the_spec_on_a_fixed_clock() {
     assert_eq!(
         empty,
         expect_pack(
-            "About Me",
-            "\n## About Me\n\nThere is nothing in this pack yet.\n"
+            "About me",
+            "\n## About me\n\nThere is nothing in this pack yet.\n"
         )
     );
     let empty_work = render_pack(PackKind::Work, &[], &tokyo(), version, &phrases).unwrap();
@@ -215,7 +215,7 @@ fn three_packs_match_the_spec_on_a_fixed_clock() {
         empty_both,
         expect_pack(
             "Both",
-            "\n## About Me\n\nThere is nothing in this pack yet.\n\n## About my work\n\nThere is nothing in this pack yet.\n"
+            "\n## About me\n\nThere is nothing in this pack yet.\n\n## About my work\n\nThere is nothing in this pack yet.\n"
         )
     );
     let half = render_pack(
@@ -235,7 +235,7 @@ fn three_packs_match_the_spec_on_a_fixed_clock() {
         half,
         expect_pack(
             "Both",
-            "\n## About Me\n\n## About my work\n\nMakes paper boats.\n"
+            "\n## About me\n\n## About my work\n\nMakes paper boats.\n"
         )
     );
     assert!(!half.contains("There is nothing in this pack yet."));

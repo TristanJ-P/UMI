@@ -3,6 +3,10 @@
     "text": "追加する",
     "native_speaker_check": "pending"
   },
+  "brand_tagline": {
+    "text": "どのAIにも使える記憶を、このPCに",
+    "native_speaker_check": "pending"
+  },
   "cancel_edit": {
     "text": "やめる",
     "native_speaker_check": "pending"
@@ -28,7 +32,7 @@
     "native_speaker_check": "pending"
   },
   "copied_pack": {
-    "text": "パックの文章はクリップボードに入りました。自分で貼り付けてください。",
+    "text": "コピーしました。Windowsのクリップボード履歴に残ることがあります。",
     "native_speaker_check": "pending"
   },
   "copy_both": {
@@ -120,15 +124,23 @@
     "native_speaker_check": "pending"
   },
   "download_both": {
-    "text": "両方をファイルに保存…",
+    "text": "ファイルに保存",
     "native_speaker_check": "pending"
   },
   "download_me": {
-    "text": "「私について」をファイルに保存…",
+    "text": "ファイルに保存",
     "native_speaker_check": "pending"
   },
   "download_work": {
-    "text": "「自分の仕事について」をファイルに保存…",
+    "text": "ファイルに保存",
+    "native_speaker_check": "pending"
+  },
+  "empty_intro": {
+    "text": "UMIは、AIに知ってほしいあなたの情報をこのPCだけに保存します。まず記憶を1つ追加し、パックをAIのチャットに貼り付けてください。",
+    "native_speaker_check": "pending"
+  },
+  "grant_advanced": {
+    "text": "詳細設定",
     "native_speaker_check": "pending"
   },
   "edit_item": {
@@ -359,6 +371,10 @@
     "text": "項目はまだ一つもありません。",
     "native_speaker_check": "pending"
   },
+  "pack_item_count": {
+    "text": "件",
+    "native_speaker_check": "pending"
+  },
   "pack_name_both": {
     "text": "両方とも",
     "native_speaker_check": "pending"
@@ -429,6 +445,10 @@
   },
   "suggest_approve": {
     "text": "承認する",
+    "native_speaker_check": "pending"
+  },
+  "suggest_badge": {
+    "text": "提案 {n} 件",
     "native_speaker_check": "pending"
   },
   "suggest_compose": {
