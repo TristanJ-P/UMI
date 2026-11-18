@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <title></title>
@@ -8,16 +8,27 @@
   <body>
     <div id="copy-popup" hidden></div>
     <header class="topbar">
-      <h1 id="brand-mark" class="wordmark"></h1>
+      <div class="topbar-row">
+        <h1 id="brand-mark" class="wordmark"></h1>
+        <div class="lang-toggle" role="group" aria-label="Language">
+          <button type="button" id="lang-en" class="lang-btn" data-lang="en">EN</button>
+          <button type="button" id="lang-ja" class="lang-btn" data-lang="ja">JP</button>
+        </div>
+      </div>
       <div class="status">
-        <p id="file-note"></p>
-        <p id="leftover"></p>
-        <p id="delete-note"></p>
-        <p id="path"></p>
-        <p id="same-file"></p>
-        <p id="warning-en" class="warning"></p>
-        <p id="warning-ja" class="warning"></p>
+        <p id="file-note" class="status-line"></p>
         <p id="error" class="error"></p>
+        <details class="help-block">
+          <summary id="how-this-works"></summary>
+          <div class="help-body">
+            <p id="file-detail"></p>
+            <p id="leftover"></p>
+            <p id="delete-note"></p>
+            <p id="path" class="path-line"></p>
+            <p id="same-file"></p>
+            <p id="warning" class="warning"></p>
+          </div>
+        </details>
       </div>
     </header>
 
@@ -26,16 +37,22 @@
 
       <section class="panel" aria-labelledby="suggest-heading">
         <h3 id="suggest-heading"></h3>
-        <p id="suggest-note" class="note"></p>
         <p id="suggest-empty" class="empty"></p>
         <div id="suggestions"></div>
-        <form id="suggest-form" class="stack">
-          <label id="suggest-tag-label" for="suggest-tag"></label>
-          <select id="suggest-tag"></select>
-          <label id="suggest-text-label" for="suggest-body"></label>
-          <textarea id="suggest-body"></textarea>
-          <button type="submit" id="suggest-add" class="btn btn-primary"></button>
-        </form>
+        <details class="quiet-details" id="suggest-help">
+          <summary id="suggest-help-label"></summary>
+          <p id="suggest-note" class="note"></p>
+        </details>
+        <details class="quiet-details" id="suggest-compose">
+          <summary id="suggest-compose-label"></summary>
+          <form id="suggest-form" class="stack">
+            <label id="suggest-tag-label" for="suggest-tag"></label>
+            <select id="suggest-tag"></select>
+            <label id="suggest-text-label" for="suggest-body"></label>
+            <textarea id="suggest-body"></textarea>
+            <button type="submit" id="suggest-add" class="btn btn-primary"></button>
+          </form>
+        </details>
       </section>
 
       <section class="panel" aria-labelledby="items-heading">
@@ -62,7 +79,6 @@
     <aside class="umi-strip" aria-labelledby="packs-heading">
       <section class="strip-panel" aria-labelledby="packs-heading">
         <h2 id="packs-heading" class="zone-title"></h2>
-        <p id="pack-path-note" class="note"></p>
         <p class="row pack-row">
           <button type="button" id="copy-me" class="btn btn-primary"></button>
           <button type="button" id="download-me" class="btn btn-quiet btn-download"></button>
@@ -77,53 +93,68 @@
         </p>
         <p id="saved" class="note"></p>
         <pre id="pack"></pre>
+        <details class="quiet-details strip-help">
+          <summary id="packs-help-label"></summary>
+          <p id="pack-path-note" class="note"></p>
+        </details>
       </section>
 
-      <section class="strip-panel" aria-labelledby="grant-heading">
-        <h2 id="grant-heading" class="zone-title"></h2>
-        <p id="grant-paste" class="note"></p>
-        <p id="grant-listen" class="note"></p>
-        <p id="grant-origin" class="note"></p>
-        <p id="grant-config" class="note"></p>
-        <p id="paste-only" class="note"></p>
-        <pre id="paste-lines"></pre>
-        <p class="row">
-          <button type="button" id="copy-lines" class="btn btn-primary"></button>
-        </p>
-        <p id="paste-note" class="note"></p>
-        <p id="grant-token" class="token"></p>
-        <p id="grant-propose-note" class="note"></p>
-        <form id="grant-propose-form" class="stack">
-          <label id="grant-propose-token-label" for="grant-propose-token"></label>
-          <input id="grant-propose-token" type="text" />
-          <label id="grant-propose-tag-label" for="grant-propose-tag"></label>
-          <select id="grant-propose-tag"></select>
-          <label id="grant-propose-text-label" for="grant-propose-body"></label>
-          <textarea id="grant-propose-body"></textarea>
-          <button type="submit" id="grant-propose" class="btn btn-primary"></button>
-        </form>
-        <p id="grant-revoke-note" class="note"></p>
-        <p id="grant-read-only" class="note"></p>
-        <form id="grant-form" class="stack">
-          <label id="grant-name-label" for="grant-name"></label>
-          <input id="grant-name" type="text" />
-          <label id="grant-scope-label" for="grant-scope"></label>
-          <select id="grant-scope"></select>
-          <label id="grant-expiry-label" for="grant-expiry"></label>
-          <select id="grant-expiry"></select>
-          <button type="submit" id="grant-turn-on" class="btn btn-primary"></button>
-        </form>
-        <div id="grants"></div>
-        <p class="row">
-          <button type="button" id="grant-revoke-all" class="btn btn-quiet"></button>
-        </p>
-      </section>
+      <details class="strip-fold" id="grants-panel">
+        <summary class="strip-fold-summary">
+          <span id="grant-heading" class="zone-title"></span>
+        </summary>
+        <section class="strip-panel strip-fold-body" aria-labelledby="grant-heading">
+          <details class="quiet-details strip-help">
+            <summary id="mcp-help-label"></summary>
+            <p id="grant-paste" class="note"></p>
+            <p id="grant-listen" class="note"></p>
+            <p id="grant-origin" class="note"></p>
+            <p id="grant-config" class="note"></p>
+            <p id="paste-only" class="note"></p>
+            <p id="grant-propose-note" class="note"></p>
+            <p id="grant-revoke-note" class="note"></p>
+            <p id="grant-read-only" class="note"></p>
+          </details>
+          <pre id="paste-lines"></pre>
+          <p class="row">
+            <button type="button" id="copy-lines" class="btn btn-primary"></button>
+          </p>
+          <p id="paste-note" class="note"></p>
+          <p id="grant-token" class="token"></p>
+          <form id="grant-propose-form" class="stack">
+            <label id="grant-propose-token-label" for="grant-propose-token"></label>
+            <input id="grant-propose-token" type="text" />
+            <label id="grant-propose-tag-label" for="grant-propose-tag"></label>
+            <select id="grant-propose-tag"></select>
+            <label id="grant-propose-text-label" for="grant-propose-body"></label>
+            <textarea id="grant-propose-body"></textarea>
+            <button type="submit" id="grant-propose" class="btn btn-primary"></button>
+          </form>
+          <form id="grant-form" class="stack">
+            <label id="grant-name-label" for="grant-name"></label>
+            <input id="grant-name" type="text" />
+            <label id="grant-scope-label" for="grant-scope"></label>
+            <select id="grant-scope"></select>
+            <label id="grant-expiry-label" for="grant-expiry"></label>
+            <select id="grant-expiry"></select>
+            <button type="submit" id="grant-turn-on" class="btn btn-primary"></button>
+          </form>
+          <div id="grants"></div>
+          <p class="row">
+            <button type="button" id="grant-revoke-all" class="btn btn-quiet"></button>
+          </p>
+        </section>
+      </details>
 
-      <section class="strip-panel" aria-labelledby="grant-log-heading">
-        <h2 id="grant-log-heading" class="zone-title"></h2>
-        <p id="grant-log-empty" class="empty"></p>
-        <div id="grant-log"></div>
-      </section>
+      <details class="strip-fold" id="grant-log-panel">
+        <summary class="strip-fold-summary">
+          <span id="grant-log-heading" class="zone-title"></span>
+        </summary>
+        <section class="strip-panel strip-fold-body" aria-labelledby="grant-log-heading">
+          <p id="grant-log-empty" class="empty"></p>
+          <div id="grant-log"></div>
+        </section>
+      </details>
     </aside>
 
     <script src="app.js"></script>
