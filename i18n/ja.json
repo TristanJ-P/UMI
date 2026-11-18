@@ -464,11 +464,11 @@
     "native_speaker_check": "pending"
   },
   "tag_me": {
-    "text": "私",
+    "text": "私について",
     "native_speaker_check": "pending"
   },
   "tag_work": {
-    "text": "仕事関係",
+    "text": "自分の仕事について",
     "native_speaker_check": "pending"
   },
   "text_label": {

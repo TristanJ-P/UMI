@@ -5,6 +5,8 @@ const LANG_KEY = "umi-lang";
 let strings = null;
 let editing = null;
 let lastPage = null;
+let lastPackRaw = "";
+let copyPopupTimer = null;
 let lang = readLang();
 
 const buttons = [
@@ -22,23 +24,22 @@ document.getElementById("suggest-form").addEventListener("submit", holdSuggestio
 document.getElementById("grant-propose-form").addEventListener("submit", proposeWithGrant);
 document.getElementById("editor").addEventListener("submit", async (event) => {
   event.preventDefault();
+  if (editing !== null) {
+    return;
+  }
   const tag = document.getElementById("tag").value;
   const body = document.getElementById("body").value;
-  const page = editing === null
-    ? await call("add_item", { tag, body })
-    : await call("edit_item", { id: editing, tag, body });
+  const page = await call("add_item", { tag, body });
   if (!page.ok) {
     showError(page.error, "save");
     return;
   }
-  editing = null;
   document.getElementById("body").value = "";
   apply(page);
   await copyPackAfterSave(tag);
 });
 
 document.getElementById("cancel").addEventListener("click", () => {
-  editing = null;
   document.getElementById("body").value = "";
   paintSave();
 });
@@ -185,7 +186,8 @@ function paintFileNote(page) {
 }
 
 function paintSave() {
-  pair("save", editing === null ? "add_item" : "save_item");
+  pair("save", "add_item");
+  document.getElementById("editor").hidden = editing !== null;
 }
 
 function fillSuggestSelect() {
@@ -221,6 +223,7 @@ function paintItems(items) {
   if (items.length === 0) {
     pair("empty", "no_items");
     empty.hidden = false;
+    paintSave();
     return;
   }
   empty.hidden = true;
@@ -228,24 +231,56 @@ function paintItems(items) {
   for (const item of items) {
     const block = document.createElement("div");
     block.className = "item";
-    const tag = document.createElement("div");
-    tag.textContent = line(item.tag === "work" ? "tag_work" : "tag_me");
-    const body = document.createElement("div");
-    body.textContent = item.body;
-    const when = document.createElement("div");
-    when.className = "meta";
-    when.textContent = line("updated_label") + " " + new Date(item.updated_unix_ms).toISOString();
-    const edit = document.createElement("button");
-    edit.type = "button";
-    edit.textContent = line("edit_item");
-    edit.addEventListener("click", () => startEdit(item));
-    const remove = document.createElement("button");
-    remove.type = "button";
-    remove.textContent = line("delete_item");
-    remove.addEventListener("click", () => removeItem(item.id));
-    block.append(tag, body, when, edit, remove);
+    if (editing === item.id) {
+      const tagLabel = document.createElement("label");
+      tagLabel.textContent = line("tag_label");
+      const tag = document.createElement("select");
+      for (const [value, key] of [["me", "tag_me"], ["work", "tag_work"]]) {
+        const option = document.createElement("option");
+        option.value = value;
+        option.textContent = line(key);
+        tag.append(option);
+      }
+      tag.value = item.tag;
+      const textLabel = document.createElement("label");
+      textLabel.textContent = line("text_label");
+      const body = document.createElement("textarea");
+      body.value = item.body;
+      const row = document.createElement("p");
+      row.className = "row";
+      const save = document.createElement("button");
+      save.type = "button";
+      save.className = "btn btn-primary";
+      save.textContent = line("save_item");
+      save.addEventListener("click", () => saveInlineEdit(item.id, tag.value, body.value));
+      const cancel = document.createElement("button");
+      cancel.type = "button";
+      cancel.className = "btn btn-quiet";
+      cancel.textContent = line("cancel_edit");
+      cancel.addEventListener("click", cancelInlineEdit);
+      row.append(save, cancel);
+      block.append(tagLabel, tag, textLabel, body, row);
+    } else {
+      const tag = document.createElement("div");
+      tag.textContent = line(item.tag === "work" ? "tag_work" : "tag_me");
+      const body = document.createElement("div");
+      body.textContent = item.body;
+      const when = document.createElement("div");
+      when.className = "meta";
+      when.textContent = line("updated_label") + " " + new Date(item.updated_unix_ms).toISOString();
+      const edit = document.createElement("button");
+      edit.type = "button";
+      edit.textContent = line("edit_item");
+      edit.addEventListener("click", () => startEdit(item));
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.textContent = line("delete_item");
+      remove.addEventListener("click", () => removeItem(item.id));
+      block.append(tag, body, when, edit, remove);
+    }
     list.append(block);
   }
+  paintSave();
 }
 
 function paintSuggestions(suggestions) {
@@ -346,9 +381,32 @@ function fillGrantProposeSelect() {
 
 function startEdit(item) {
   editing = item.id;
-  document.getElementById("tag").value = item.tag;
-  document.getElementById("body").value = item.body;
-  paintSave();
+  document.getElementById("body").value = "";
+  if (lastPage) {
+    paintItems(lastPage.items || []);
+  } else {
+    paintSave();
+  }
+}
+
+function cancelInlineEdit() {
+  editing = null;
+  if (lastPage) {
+    paintItems(lastPage.items || []);
+  } else {
+    paintSave();
+  }
+}
+
+async function saveInlineEdit(id, tag, body) {
+  const page = await call("edit_item", { id, tag, body });
+  if (!page.ok) {
+    showError(page.error, "save");
+    return;
+  }
+  editing = null;
+  apply(page);
+  await copyPackAfterSave(tag);
 }
 
 async function removeItem(id) {
@@ -363,7 +421,6 @@ async function removeItem(id) {
   }
   if (editing === id) {
     editing = null;
-    document.getElementById("body").value = "";
   }
   apply(page);
 }
@@ -560,7 +617,7 @@ async function readGrant(id, kind) {
     showError(page.error, "read");
     return;
   }
-  document.getElementById("pack").textContent = page.pack;
+  setPackPreview(page.pack);
   apply(await call("snapshot", {}));
 }
 
@@ -585,7 +642,7 @@ async function removeAll() {
   }
   editing = null;
   document.getElementById("body").value = "";
-  document.getElementById("pack").textContent = "";
+  setPackPreview("");
   apply(page);
 }
 
@@ -595,7 +652,7 @@ async function copyPack(kind) {
     showError(page.error, "pack");
     return;
   }
-  document.getElementById("pack").textContent = page.pack;
+  setPackPreview(page.pack);
   try {
     await navigator.clipboard.writeText(page.pack);
     document.getElementById("paste-note").textContent = line("copied_pack");
@@ -612,7 +669,7 @@ async function copyPackAfterSave(kind) {
     showError(page.error, "pack");
     return;
   }
-  document.getElementById("pack").textContent = page.pack;
+  setPackPreview(page.pack);
   try {
     await navigator.clipboard.writeText(page.pack);
     showCopiedPopup("copied_on_save");
@@ -627,12 +684,42 @@ function showCopiedPopup(key) {
   const popup = document.getElementById("copy-popup");
   popup.textContent = line(key);
   popup.hidden = false;
+  if (copyPopupTimer !== null) {
+    window.clearTimeout(copyPopupTimer);
+  }
+  copyPopupTimer = window.setTimeout(hideCopiedPopup, 10000);
 }
 
 function hideCopiedPopup() {
+  if (copyPopupTimer !== null) {
+    window.clearTimeout(copyPopupTimer);
+    copyPopupTimer = null;
+  }
   const popup = document.getElementById("copy-popup");
   popup.hidden = true;
   popup.textContent = "";
+}
+
+function setPackPreview(raw) {
+  lastPackRaw = raw || "";
+  document.getElementById("pack").textContent = packForActiveLang(lastPackRaw);
+}
+
+function packForActiveLang(raw) {
+  if (!raw || !strings) {
+    return raw || "";
+  }
+  const enWarn = text("warning").en;
+  const jaWarn = text("warning").ja;
+  const drop = lang === "en" ? jaWarn : enWarn;
+  if (!drop) {
+    return raw;
+  }
+  return raw
+    .split("\n")
+    .filter((row) => row !== drop)
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n");
 }
 
 async function savePack(kind) {
@@ -645,7 +732,7 @@ async function savePack(kind) {
   saved.textContent = line("saved_to") + "\n" + page.path;
   const made = await call("make_pack", { kind });
   if (made.ok) {
-    document.getElementById("pack").textContent = made.pack;
+    setPackPreview(made.pack);
   }
 }
 
@@ -758,6 +845,9 @@ function setLang(next) {
     apply(lastPage);
   } else if (strings) {
     paintChrome(lastPage || {});
+  }
+  if (lastPackRaw) {
+    setPackPreview(lastPackRaw);
   }
 }
 
