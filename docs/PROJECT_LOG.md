@@ -2,6 +2,10 @@
 
 This is the dated log of what changed. Read it before a task. Write in plain words.
 
+## 2026-11-18, desk strip lock + text viewer
+
+Tristan live poke after look-plan: desktop Packs strip width locked at 22rem so pack text no longer reflows on resize the way the top-right controls stay put; topbar Text viewer / Show packs button shifts the strip aside for a memory-only text view (preference umi-strip). PRINCIPLES.md / M1.md / CHECKS.md untouched. New EN/JA strings pending native-speaker. Cloud stayed parked; painted locally.
+
 ## 2026-11-18, desk look-plan P1
 
 OG look/UX plan on main `27437fd`: Add form moved above the list with a first-run intro; Packs sit first below 960px and sticky on the right at desktop; Copy confirmation uses the copied popup; grant panel order is create → one-time key → list, with Advanced fold for MCP jargon and propose; pack paste lines follow grant scope; focus-visible, item overflow-wrap, and unlock failures disable edit/pack/delete with one error banner. Chopper extras: suggestion badge fold, pack item counts, quiet Edit/Delete, honest clipboard-history copy text. PRINCIPLES.md / M1.md / CHECKS.md untouched. New EN/JA strings pending native-speaker. Cloud stayed parked; painted locally.

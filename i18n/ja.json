@@ -439,6 +439,14 @@
     "text": "準備完了 · このセッションで暗号化",
     "native_speaker_check": "pending"
   },
+  "strip_hide": {
+    "text": "文章だけ",
+    "native_speaker_check": "pending"
+  },
+  "strip_show": {
+    "text": "パックを表示",
+    "native_speaker_check": "pending"
+  },
   "suggest_add": {
     "text": "提案として置く",
     "native_speaker_check": "pending"

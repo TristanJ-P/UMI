@@ -329,6 +329,12 @@
   "status_ready_session": {
     "text": "Ready · encrypted for this session"
   },
+  "strip_hide": {
+    "text": "Text viewer"
+  },
+  "strip_show": {
+    "text": "Show packs"
+  },
   "suggest_add": {
     "text": "Hold as a suggestion"
   },
