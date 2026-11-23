@@ -1,7 +1,7 @@
 ﻿# UMI
 
 <p align="center">
-  <img src="docs/og-image.png" alt="UMI - personal memory on your computer" width="800">
+  <img src="docs/umi-brand-reference.jpg" alt="UMI brand artwork with a wave and the line One memory, every model" width="800">
 </p>
 
 Your personal memory. On your computer. Nowhere else unless you choose to share it.
