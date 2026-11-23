@@ -1,0 +1,17 @@
+# Draft winget manifest only. Do not submit this to microsoft/winget-pkgs
+# until a public installer URL exists and Tristan asks for it.
+# See https://github.com/microsoft/winget-pkgs
+# The PackageIdentifier, Publisher, and License must be confirmed before a real submission.
+PackageIdentifier: TristanJ-P.UMI
+PackageVersion: 0.1.0
+PackageName: UMI
+Publisher: Tristan Jenner-Parson
+License: PolyForm Noncommercial 1.0.0
+ShortDescription: Local memory for one person, on their own device.
+InstallerType: exe
+Installers:
+  - Architecture: x64
+    InstallerUrl: https://REPLACE-WITH-PUBLIC-RELEASE-URL/umi-window-0.1.0.exe
+    InstallerSha256: 66ED61EFC131B3AFBFC8C931A5FFBAC524A51881C870F2FD69A2859E55118ED6
+ManifestType: singleton
+ManifestVersion: 1.6.0

@@ -1,0 +1,186 @@
+name: Release
+
+# Builds the Windows app, signs it when certificate settings are present,
+# and attaches the file to a GitHub Release. Releases on this private repo
+# stay private. A second, public releases repo is optional and is not created
+# by this workflow.
+#
+# Start a release by pushing a tag such as v0.1.1, or by running this
+# workflow from the Actions tab and typing that tag.
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release version with a leading v, for example v0.1.1'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  id-token: write
+
+jobs:
+  windows-release:
+    name: Build, optionally sign, and publish
+    runs-on: windows-latest
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v4
+
+      - name: Set the version
+        id: ver
+        shell: bash
+        run: |
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            TAG="${GITHUB_REF_NAME}"
+          else
+            TAG="${{ inputs.tag }}"
+          fi
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "The tag must look like v0.1.1" >&2
+            exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Install the Rust toolchain
+        uses: dtolnay/rust-toolchain@1.90.0
+
+      - name: Fetch locked crates
+        run: cargo fetch --locked
+
+      - name: Build the window
+        working-directory: window
+        run: cargo build --release --locked
+
+      - name: Stage the exe
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path release | Out-Null
+          $name = "umi-window-$env:VERSION.exe"
+          Copy-Item "window\target\release\umi-window.exe" "release\$name"
+          echo "asset=$name" >> $env:GITHUB_OUTPUT
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
+        id: stage
+
+      - name: Choose a signing method
+        id: sign
+        shell: bash
+        run: |
+          if [ -n "${{ secrets.AZURE_CLIENT_ID }}" ] && \
+             [ -n "${{ secrets.AZURE_TENANT_ID }}" ] && \
+             [ -n "${{ secrets.AZURE_SUBSCRIPTION_ID }}" ] && \
+             [ -n "${{ vars.ARTIFACT_SIGNING_ACCOUNT }}" ] && \
+             [ -n "${{ vars.ARTIFACT_SIGNING_PROFILE }}" ] && \
+             [ -n "${{ vars.ARTIFACT_SIGNING_ENDPOINT }}" ]; then
+            echo "method=artifact-signing" >> "$GITHUB_OUTPUT"
+          else
+            echo "method=none" >> "$GITHUB_OUTPUT"
+            echo "No signing settings found. The release will be unsigned."
+          fi
+
+      - name: Sign in to Azure
+        if: steps.sign.outputs.method == 'artifact-signing'
+        uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Sign the exe with Artifact Signing
+        if: steps.sign.outputs.method == 'artifact-signing'
+        uses: azure/artifact-signing-action@v2
+        with:
+          endpoint: ${{ vars.ARTIFACT_SIGNING_ENDPOINT }}
+          signing-account-name: ${{ vars.ARTIFACT_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.ARTIFACT_SIGNING_PROFILE }}
+          files: ${{ github.workspace }}\release\${{ steps.stage.outputs.asset }}
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+          exclude-environment-credential: true
+          exclude-workload-identity-credential: true
+          exclude-managed-identity-credential: true
+          exclude-shared-token-cache-credential: true
+          exclude-visual-studio-credential: true
+          exclude-visual-studio-code-credential: true
+          exclude-azure-cli-credential: false
+          exclude-azure-powershell-credential: true
+          exclude-azure-developer-cli-credential: true
+          exclude-interactive-browser-credential: true
+
+      - name: Write the checksum and release notes
+        shell: pwsh
+        env:
+          ASSET: ${{ steps.stage.outputs.asset }}
+          TAG: ${{ steps.ver.outputs.tag }}
+          METHOD: ${{ steps.sign.outputs.method }}
+        run: |
+          $path = "release\$env:ASSET"
+          $hash = (Get-FileHash -Algorithm SHA256 -Path $path).Hash.ToLower()
+          Set-Content -Path "release\$env:ASSET.sha256" -Value "$hash  $($env:ASSET)`n" -NoNewline
+          echo "sha256=$hash" >> $env:GITHUB_OUTPUT
+          $signed = $env:METHOD -eq "artifact-signing"
+          $status = if ($signed) { "This build is Authenticode-signed." } else { "This build is not code-signed yet." }
+          $warning = if ($signed) {
+            "Chrome or Windows may still warn until this publisher has enough download history."
+          } else {
+            "Chrome may say the file is uncommon or suspicious. Windows may show `"Windows protected your PC`". That is normal for a new unsigned app. If you expected this file, keep it, then choose More info and Run anyway."
+          }
+          @"
+          UMI Windows desktop app $($env:TAG)
+
+          $status
+          $warning
+
+          SHA-256: $hash
+
+          Check in PowerShell:
+
+          Get-FileHash .\$($env:ASSET) -Algorithm SHA256
+          "@ | Set-Content -Path release\notes.md
+        id: sum
+
+      - name: Publish a GitHub Release on this repo
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.ver.outputs.tag }}
+          ASSET: ${{ steps.stage.outputs.asset }}
+        shell: bash
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "release/$ASSET" "release/$ASSET.sha256" --clobber
+          else
+            gh release create "$TAG" "release/$ASSET" "release/$ASSET.sha256" \
+              --title "UMI $TAG" \
+              --notes-file release/notes.md \
+              --target "$GITHUB_SHA"
+          fi
+
+      - name: Publish to a public releases repo
+        if: ${{ vars.RELEASES_REPO != '' }}
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+          TAG: ${{ steps.ver.outputs.tag }}
+          ASSET: ${{ steps.stage.outputs.asset }}
+          RELEASES_REPO: ${{ vars.RELEASES_REPO }}
+        shell: bash
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "RELEASES_REPO is set, but RELEASES_TOKEN is missing. Skipping the public repo upload."
+            exit 0
+          fi
+          if gh release view "$TAG" --repo "$RELEASES_REPO" >/dev/null 2>&1; then
+            gh release upload "$TAG" "release/$ASSET" "release/$ASSET.sha256" --repo "$RELEASES_REPO" --clobber
+          else
+            # A releases-only repo does not contain this SHA, so do not pass --target.
+            gh release create "$TAG" "release/$ASSET" "release/$ASSET.sha256" \
+              --repo "$RELEASES_REPO" \
+              --title "UMI $TAG" \
+              --notes-file release/notes.md
+          fi

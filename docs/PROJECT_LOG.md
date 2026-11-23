@@ -2,6 +2,10 @@
 
 This is the dated log of what changed. Read it before a task. Write in plain words.
 
+## 2026-11-23, release workflow ready for signing and GitHub
+
+Added a draft Release workflow (in `docs/workflows/release.yml` until it can be copied to `.github/workflows`) that builds the Windows window, signs it only when Artifact Signing settings are present, writes a SHA-256, and attaches the files to a GitHub Release. Releases on this private repo stay private. A public GitHub install needs a decision from Tristan (a separate public releases repo, or making this repo public). A winget manifest template is included but not submitted. PRINCIPLES.md / M1.md / CHECKS.md untouched. No secrets in git. No repo visibility change.
+
 ## 2026-11-18, desk strip lock + text viewer
 
 Tristan live poke after look-plan: desktop Packs strip width locked at 22rem so pack text no longer reflows on resize the way the top-right controls stay put; topbar Text viewer / Show packs button shifts the strip aside for a memory-only text view (preference umi-strip). PRINCIPLES.md / M1.md / CHECKS.md untouched. New EN/JA strings pending native-speaker. Cloud stayed parked; painted locally.
