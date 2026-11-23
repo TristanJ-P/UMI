@@ -1,6 +1,57 @@
-﻿# UMI app
+﻿# UMI
 
-Local memory for one person. This is the app, not the landing site.
+<p align="center">
+  <img src="docs/og-image.png" alt="UMI - personal memory on your computer" width="800">
+</p>
+
+Your personal memory. On your computer. Nowhere else unless you choose to share it.
+
+Most tools that claim to give AI “memory” either:
+- forget you the moment the chat ends, or
+- quietly store everything on their servers.
+
+UMI takes a different path.
+
+You write short notes about yourself and your work. They live in one encrypted file on your machine. When you want an AI to know you, you decide what to share and for how long:
+
+- Copy a pack and paste it yourself
+- Give an AI a temporary, revocable key through MCP
+
+An AI never gets write access to your memory. It can only suggest an addition. You approve or reject it.
+
+No accounts. No telemetry. No background sync. Your Windows sign-in unlocks the file locally. Copying or exporting a pack can still put that text somewhere else, so you stay in control of the next step.
+
+This is the app, not the landing page.
+
+## What it looks like
+
+<p align="center">
+  <img src="docs/shots/desk-quiet-locale-en.png" alt="UMI desktop app with memory and packs">
+</p>
+
+## Try it (Windows)
+
+1. Install Rust 1.90.0 and the Microsoft C++ build tools.
+2. Clone the repo.
+3. From the `window` folder, run:
+
+   ```bash
+   cargo fetch --locked
+   cargo run
+   ```
+
+This is an early Windows-first build. Linux and Windows CI compile the app, but CI does not open the desktop window or prove how it looks on Windows.
+
+## The rules this project actually follows
+
+- Memory is stored only on your device.
+- Every way an AI can read memory is temporary and revocable by you.
+- Revoking stops future reads. It cannot make an AI forget what it already read.
+- You approve every write.
+- You can see the local log of which grant read which pack and when.
+- The copy says only what the code and checks really do.
+
+Full principles are in [docs/PRINCIPLES.md](docs/PRINCIPLES.md). The real and placeholder checks are listed in [docs/CHECKS.md](docs/CHECKS.md).
 
 ## License
 
