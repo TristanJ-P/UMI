@@ -16,19 +16,18 @@ It will:
 4. Write a SHA-256 sidecar file and short release notes.
 5. Attach both files to a GitHub Release on this repo.
 
-This repo is private, so that Release is also private. Only people who can see the repo can download it. That is not a public install path yet.
+This repo is public. Releases on it are public. The current Windows download is:
 
-## A public GitHub install
+https://github.com/TristanJ-P/UMI-app/releases/latest
 
-Do not change visibility, and do not create a new repo, until Tristan says so. The three options are:
-
-1. **Create a public releases-only repo**, for example `TristanJ-P/UMI-releases`, and leave this source repo private. This is the usual approach. After that repo exists, add a repository variable `RELEASES_REPO` with the value `TristanJ-P/UMI-releases`, and a secret `RELEASES_TOKEN`. The token should be a fine-grained personal access token (or a GitHub App token) that can create releases only on the public repo. Store it in this repo’s Actions secrets, never in chat or in git. The workflow will then copy the same files to the public repo. The public install URL looks like `https://github.com/TristanJ-P/UMI-releases/releases/latest`.
-2. **Make this repo public.** GitHub Releases on this repo would then be public, and the source would be public too. The licence is PolyForm Noncommercial, which is not an OSI-approved open-source licence, so free SignPath or Certum Open Source signing would still not apply.
-3. **Add winget later.** The Windows Package Manager needs a public HTTPS URL to the installer, then a manifest pull request to `microsoft/winget-pkgs`. A template is in `docs/winget/TristanJ-P.UMI.yaml`. Do not send that pull request until a public URL exists and you want winget listed.
+Version 0.1.0 (`umi-window-0.1.0.exe`, built 18 November 2026) is already attached there, with a SHA-256 sidecar. The licence is PolyForm Noncommercial, which is not an OSI-approved open-source licence, so free SignPath or Certum Open Source signing still does not apply.
 
 A GitHub.com Releases URL often looks more trustworthy than a raw storage link, but Chrome can still warn about a new unsigned `.exe`.
 
-Once a public Releases URL exists, set `VITE_GITHUB_RELEASE_URL` on the landing site (Bolt) and, after redeploying the email function, `DOWNLOAD_GITHUB_URL` in Supabase, so the site and the signup email can show “Download from GitHub”.
+The landing site draft (UMI PR #26) already links to `/releases/latest`. No Bolt setting is required. A later release can still optionally copy files to another repo if `RELEASES_REPO` and `RELEASES_TOKEN` are set, but that is not needed now.
+
+**winget** can be added later. The Windows Package Manager needs this public HTTPS URL, then a manifest pull request to `microsoft/winget-pkgs`. A template is in `docs/winget/TristanJ-P.UMI.yaml`. Do not send that pull request until Tristan asks for it.
+
 
 ## Starting a release
 
@@ -56,8 +55,8 @@ EV certificates no longer give instant SmartScreen reputation (Microsoft changed
 
 ## What this workflow does not do
 
-- It does not make this repo public.
-- It does not create `UMI-releases` or any other repo.
+- It does not change this repo's visibility.
+- It does not create a separate `UMI-releases` repo.
 - It does not change Bolt, Vercel, or Supabase settings.
 - It does not submit the file to Google or Microsoft review forms.
 - It does not enable the Microsoft Store / MSIX path. That is a separate piece of work (`bundle` is currently off in `window/tauri.conf.json`).

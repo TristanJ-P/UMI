@@ -2,6 +2,10 @@
 
 This is the dated log of what changed. Read it before a task. Write in plain words.
 
+## 2026-11-23, public GitHub install on this repo
+
+This repo is now public, at Tristan's request. Release v0.1.0 holds `umi-window-0.1.0.exe` and its SHA-256. The public install page is https://github.com/TristanJ-P/UMI-app/releases/latest. Docs no longer tell you to create a separate UMI-releases repo. PRINCIPLES.md / M1.md / CHECKS.md untouched. No secrets in git.
+
 ## 2026-11-23, release workflow ready for signing and GitHub
 
 Added a draft Release workflow (in `docs/workflows/release.yml` until it can be copied to `.github/workflows`) that builds the Windows window, signs it only when Artifact Signing settings are present, writes a SHA-256, and attaches the files to a GitHub Release. Releases on this private repo stay private. A public GitHub install needs a decision from Tristan (a separate public releases repo, or making this repo public). A winget manifest template is included but not submitted. PRINCIPLES.md / M1.md / CHECKS.md untouched. No secrets in git. No repo visibility change.

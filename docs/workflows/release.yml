@@ -1,9 +1,8 @@
 name: Release
 
 # Builds the Windows app, signs it when certificate settings are present,
-# and attaches the file to a GitHub Release. Releases on this private repo
-# stay private. A second, public releases repo is optional and is not created
-# by this workflow.
+# and attaches the file to a GitHub Release on this public repo.
+# A second releases repo is optional and is not created by this workflow.
 #
 # Start a release by pushing a tag such as v0.1.1, or by running this
 # workflow from the Actions tab and typing that tag.
