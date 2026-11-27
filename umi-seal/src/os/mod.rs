@@ -19,11 +19,17 @@ pub(crate) fn wrap_kind() -> u8 {
 }
 
 #[cfg(not(any(windows, target_os = "linux")))]
-pub(crate) fn protect_key(_dek: &[u8], _memory: &std::path::Path) -> Result<Vec<u8>, crate::SealError> {
+pub(crate) fn protect_key(
+    _dek: &[u8],
+    _memory: &std::path::Path,
+) -> Result<Vec<u8>, crate::SealError> {
     Err(crate::SealError::new("session_key"))
 }
 
 #[cfg(not(any(windows, target_os = "linux")))]
-pub(crate) fn unprotect_key(_blob: &[u8], _memory: &std::path::Path) -> Result<Vec<u8>, crate::SealError> {
+pub(crate) fn unprotect_key(
+    _blob: &[u8],
+    _memory: &std::path::Path,
+) -> Result<Vec<u8>, crate::SealError> {
     Err(crate::SealError::new("session_key"))
 }

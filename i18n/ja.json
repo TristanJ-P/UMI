@@ -530,5 +530,29 @@
   "window_title": {
     "text": "UMI",
     "native_speaker_check": "pending"
+  },
+  "backup_button": {
+    "text": "メモリをバックアップ",
+    "native_speaker_check": "pending"
+  },
+  "backup_note": {
+    "text": "2つのファイルを一緒に保管してください。鍵ファイルがないと、メモは開けません。",
+    "native_speaker_check": "pending"
+  },
+  "backup_done": {
+    "text": "バックアップの保存先: {path}",
+    "native_speaker_check": "pending"
+  },
+  "backup_keep": {
+    "text": "2つのファイルを一緒に保管してください。メモリファイルだけでは開けません。",
+    "native_speaker_check": "pending"
+  },
+  "backup_no_key": {
+    "text": "鍵ファイルが見つからないか読めないため、UMIはバックアップしていません。何も書き込んでいません。",
+    "native_speaker_check": "pending"
+  },
+  "could_not_backup": {
+    "text": "バックアップを作成できませんでした。メモリの内容は変更していません。",
+    "native_speaker_check": "pending"
   }
 }

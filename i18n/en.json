@@ -397,5 +397,23 @@
   },
   "window_title": {
     "text": "UMI"
+  },
+  "backup_button": {
+    "text": "Back up memory"
+  },
+  "backup_note": {
+    "text": "Back up both files together. Without the key file, the notes cannot be opened."
+  },
+  "backup_done": {
+    "text": "Backup saved to {path}"
+  },
+  "backup_keep": {
+    "text": "Keep both files together. The memory file alone cannot be opened."
+  },
+  "backup_no_key": {
+    "text": "The key file is missing or unreadable, so UMI did not back up. Nothing was written."
+  },
+  "could_not_backup": {
+    "text": "The backup could not be made. Nothing in your memory was changed."
   }
 }

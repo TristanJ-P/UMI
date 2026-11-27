@@ -181,12 +181,7 @@ fn note_leftover(store: &mut Store) {
     }
 }
 
-fn store_from_bytes(
-    path: &Path,
-    bytes: &[u8],
-    lock: File,
-    key_at: &Path,
-) -> Result<Store, Error> {
+fn store_from_bytes(path: &Path, bytes: &[u8], lock: File, key_at: &Path) -> Result<Store, Error> {
     let mut opened = unpack(bytes, key_at)?;
     let conn = match umi_seal::image_connection(&opened.plain) {
         Ok(conn) => conn,
@@ -252,8 +247,7 @@ fn unpack(bytes: &[u8], key_at: &Path) -> Result<Opened, Error> {
         return Err(Error::new(ErrorKind::Seal, "short"));
     }
     let wrapped = bytes[14..wrapped_end].to_vec();
-    let mut dek_bytes =
-        umi_seal::unprotect_key(&wrapped, key_at).map_err(seal_err)?;
+    let mut dek_bytes = umi_seal::unprotect_key(&wrapped, key_at).map_err(seal_err)?;
     let plain = match umi_seal::open_bytes(
         &dek_bytes,
         &bytes[wrapped_end..nonce_end],
