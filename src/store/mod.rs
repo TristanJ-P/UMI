@@ -168,10 +168,10 @@ impl Store {
     }
 
     pub(crate) fn wrap_name(&self) -> &'static str {
-        if self.wrap_id == 1 {
-            "dpapi"
-        } else {
-            "session"
+        match self.wrap_id {
+            1 => "dpapi",
+            3 => "file",
+            _ => "session",
         }
     }
 
@@ -732,9 +732,30 @@ mod tests {
             .unwrap()
             .map(|entry| entry.unwrap().file_name())
             .collect();
-        assert!(names
-            .iter()
-            .all(|name| !name.to_string_lossy().to_ascii_lowercase().contains("key")));
+        // Linux keeps a key file beside the memory file now, so the check is
+        // no longer "no key anywhere": it must be exactly 32 bytes, mode 0600,
+        // and hold neither the database key nor the memory text.
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let key_name = std::ffi::OsString::from("memory.sqlite.key");
+            assert!(names.iter().any(|name| name == &key_name));
+            let key_path = path.with_file_name(&key_name);
+            let meta = fs::metadata(&key_path).unwrap();
+            assert_eq!(meta.permissions().mode() & 0o777, 0o600);
+            assert_eq!(meta.len(), 32);
+            let key_bytes = fs::read(&key_path).unwrap();
+            assert!(!key_bytes.windows(32).any(|window| window == dek));
+            assert!(!key_bytes
+                .windows(b"Likes short answers.".len())
+                .any(|window| window == b"Likes short answers."));
+        }
+        #[cfg(not(unix))]
+        {
+            assert!(names
+                .iter()
+                .all(|name| !name.to_string_lossy().to_ascii_lowercase().contains("key")));
+        }
         let again = Store::open(&path).unwrap();
         assert_eq!(again.list().unwrap()[0].body, "Likes short answers.");
         assert_eq!(again.dek.0, dek);

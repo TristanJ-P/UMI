@@ -5,6 +5,7 @@
 //! and the program does not ask for a password. The wrapped bytes are not the
 //! raw key. Copying them to another Windows account does not unwrap them.
 
+use std::path::Path;
 use std::ptr;
 
 use zeroize::Zeroize;
@@ -17,7 +18,7 @@ pub(crate) fn wrap_kind() -> u8 {
     WRAP_DPAPI
 }
 
-pub(crate) fn protect_key(dek: &[u8]) -> Result<Vec<u8>, SealError> {
+pub(crate) fn protect_key(dek: &[u8], _memory: &Path) -> Result<Vec<u8>, SealError> {
     if dek.len() != 32 {
         return Err(SealError::new("dek_len"));
     }
@@ -27,7 +28,7 @@ pub(crate) fn protect_key(dek: &[u8]) -> Result<Vec<u8>, SealError> {
     result
 }
 
-pub(crate) fn unprotect_key(blob: &[u8]) -> Result<Vec<u8>, SealError> {
+pub(crate) fn unprotect_key(blob: &[u8], _memory: &Path) -> Result<Vec<u8>, SealError> {
     let plain = unprotect_blob(blob)?;
     if plain.len() != 32 {
         return Err(SealError::new("dek_len"));

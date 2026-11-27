@@ -139,3 +139,15 @@ On this Windows machine, `umi-window mcp` was poked live: stdio initialize → t
 ## 2026-11-16, Windows DPAPI live poke
 
 On this Windows machine, the sealed memory path was poked live: DPAPI protect/unprotect round-trip, store seal writes a file that starts with `UMIENC1` and wrap id 1, the fixture sentence is absent from the file bytes, and reopen with no typed password returns that sentence. Helper: `cargo run --example dpapi_windows_poke` (Windows only). Product code is unchanged. Linux CI still does not call DPAPI and still does not prove it. The desktop window UI was not clicked in this tip.
+
+## 2026-11-27, Linux AppImage
+
+The window now picks its memory file on Linux as well as Windows: `UMI_MEMORY_FILE` still wins, then `$XDG_DATA_HOME/UMI/memory.sqlite`, then `$HOME/.local/share/UMI/memory.sqlite`; Windows still uses `%LOCALAPPDATA%\UMI\memory.sqlite`. Bundling is on with the AppImage target, so a Linux user can run the app without a terminal and without naming a file. The `no_data_dir` message no longer says Windows: "The memory data folder was not found, so the memory file was not created." The new Japanese is pending a native-speaker check. A release AppImage was built and launched from empty `HOME` and `XDG_DATA_HOME` folders with no `UMI_MEMORY_FILE`; it wrote `UMIENC1` ciphertext at the XDG path. Linux CI still does not open the window and does not prove Windows DPAPI.
+
+## 2026-11-27, key file that survives a restart
+
+On Linux the memory file now opens again after a restart with no password. The database key is wrapped with a key-encryption key kept in a file beside the memory file (`memory.sqlite.key`), mode 0600, owned by the user, and the header records wrap id 3. Windows still uses DPAPI and wrap id 1. Copying the memory file alone does not unlock it; copying the key file beside it does, so the two files belong together. A file from the older build (wrap id 2, key held by the kernel for one session) is refused with its own message and is neither deleted nor replaced, because that key is gone. The new English and Japanese strings are marked for a native-speaker check. A release AppImage was built and run once to create the file, then closed, given one "About me" item and one "About my work" item through the same store call the Add button uses, and launched again: it opened with no prompt, listed both items, and its packs held them (1, 1, 2); the memory file stayed ciphertext and the key file stayed 0600.
+
+## 2026-11-27, one window
+
+UMI is now single-instance. A second launch hands its request to the copy that is already running and exits with code 0; the first window is unminimized, shown and focused. The file lock stays as the safety net for the case where the no-window MCP command holds the memory file, and its message now says "UMI is already open" in English and Japanese instead of the generic open failure. The memory file is still single-writer on purpose: the sealed file is rewritten whole, so two writers would lose notes. The new Japanese is pending a native-speaker check.
