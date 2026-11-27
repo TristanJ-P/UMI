@@ -151,3 +151,7 @@ On Linux the memory file now opens again after a restart with no password. The d
 ## 2026-11-27, one window
 
 UMI is now single-instance. A second launch hands its request to the copy that is already running and exits with code 0; the first window is unminimized, shown and focused. The file lock stays as the safety net for the case where the no-window MCP command holds the memory file, and its message now says "UMI is already open" in English and Japanese instead of the generic open failure. The memory file is still single-writer on purpose: the sealed file is rewritten whole, so two writers would lose notes. The new Japanese is pending a native-speaker check.
+
+## 2026-11-27, memory backup
+
+The window has a "Back up memory" button. It copies the memory file and the key file that opens it into a dated folder under `~/UMI backups/`, keeps the key copy at mode 0600, and says where it went with the reminder to keep the two files together. If the key file is missing, unreadable or the wrong size, it refuses before creating anything; a failed copy removes the partial folder. The original files are only read. The new Japanese is pending a native-speaker check. On Windows the DPAPI key is inside the memory file, so the backup is the memory file alone.

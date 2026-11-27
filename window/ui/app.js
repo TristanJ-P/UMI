@@ -51,6 +51,7 @@ document.getElementById("cancel").addEventListener("click", () => {
 document.getElementById("body").addEventListener("input", paintCancelVisibility);
 
 document.getElementById("export-all").addEventListener("click", exportAll);
+document.getElementById("backup").addEventListener("click", backUp);
 document.getElementById("delete-all").addEventListener("click", removeAll);
 document.getElementById("grant-form").addEventListener("submit", createGrant);
 document.getElementById("grant-revoke-all").addEventListener("click", revokeAllGrants);
@@ -139,6 +140,8 @@ function paintChrome(page) {
   paintSave();
   paintCancelVisibility();
   pair("export-all", "export_all");
+  pair("backup", "backup_button");
+  pair("backup-note", "backup_note");
   pair("delete-all", "delete_all");
   pair("packs-heading", "packs_heading");
   pair("packs-help-label", "packs_help");
@@ -739,6 +742,19 @@ async function readGrant(id, kind) {
   apply(await call("snapshot", {}));
 }
 
+async function backUp() {
+  const page = await call("backup_memory", {});
+  const out = document.getElementById("backup-result");
+  out.textContent = "";
+  if (!page.ok) {
+    showError(page.error, "backup");
+    return;
+  }
+  clearError();
+  out.textContent =
+    line("backup_done").replace("{path}", page.folder) + "\n" + line("backup_keep");
+}
+
 async function exportAll() {
   const page = await call("export_all", {});
   if (!page.ok) {
@@ -869,6 +885,7 @@ function messageKey(code, context) {
   }
   if (code === "in_use") return "file_in_use";
   if (code === "migrate") return "could_not_migrate";
+  if (code === "backup_no_key") return "backup_no_key";
   if (code === "old_wrap") return "could_not_use_old_file";
   if (code === "key_file_missing") return "could_not_find_key";
   if (code === "seal") return "could_not_unlock";
@@ -886,6 +903,7 @@ function messageKey(code, context) {
   if (code === "scope") return "grant_refused_scope";
   if (context === "grant") return "could_not_grant";
   if (context === "revoke") return "could_not_revoke";
+  if (context === "backup") return "could_not_backup";
   if (context === "delete_all") {
     return "could_not_delete_all";
   }

@@ -19,6 +19,11 @@ use crate::token::{hash_token, new_token};
 
 const WINDOW_KEYS: &[&str] = &[
     "add_item",
+    "backup_button",
+    "backup_done",
+    "backup_keep",
+    "backup_no_key",
+    "backup_note",
     "cancel_edit",
     "clipboard_failed",
     "confirm_delete",
@@ -31,6 +36,7 @@ const WINDOW_KEYS: &[&str] = &[
     "copy_me",
     "copy_work",
     "could_not_approve",
+    "could_not_backup",
     "could_not_delete",
     "could_not_delete_all",
     "could_not_export",
