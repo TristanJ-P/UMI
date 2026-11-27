@@ -183,6 +183,9 @@ function paintFileNote(page) {
   } else if (page.wrap === "dpapi") {
     pair("file-note", "status_ready_dpapi");
     pair("file-detail", "file_encrypted_dpapi");
+  } else if (page.wrap === "file") {
+    pair("file-note", "status_ready_file");
+    pair("file-detail", "file_encrypted_file");
   } else {
     pair("file-note", "status_ready_session");
     pair("file-detail", "file_encrypted_session");
@@ -864,7 +867,10 @@ function messageKey(code, context) {
   if (code === "no_data_dir" || code === "clipboard_failed") {
     return code;
   }
+  if (code === "in_use") return "file_in_use";
   if (code === "migrate") return "could_not_migrate";
+  if (code === "old_wrap") return "could_not_use_old_file";
+  if (code === "key_file_missing") return "could_not_find_key";
   if (code === "seal") return "could_not_unlock";
   if (context === "propose" && code === "revoked") {
     return "grant_propose_refused_revoked";

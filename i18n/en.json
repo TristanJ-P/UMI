@@ -80,6 +80,12 @@
   "could_not_unlock": {
     "text": "This sign-in could not unlock the memory file. UMI did not delete it."
   },
+  "could_not_use_old_file": {
+    "text": "This memory file was made by an older build that tied its key to one session. That key is gone, so the file cannot be opened now. UMI did not delete it and did not replace it. Move it somewhere else, then start again with a new file."
+  },
+  "could_not_find_key": {
+    "text": "The key file for this memory is missing. UMI did not create a new one and did not delete the memory file. Put the key file back from a backup, or move the memory file away and start again."
+  },
   "could_not_write": {
     "text": "The pack file could not be written."
   },
@@ -124,6 +130,9 @@
   },
   "file_encrypted_session": {
     "text": "This memory file is encrypted on disk. The operating system holds the key for this signed-in user, and UMI does not ask you to type a password. This is not Windows sign-in protection. A program running as you can still unlock it. Export all, a pack you copy or paste, and a pack read through MCP can still leave the text in plain form somewhere else. An older unencrypted file is replaced only after the encrypted copy checks out. If that fails, UMI stops and does not delete the old file. Removing the old file does not scrub leftover disk space. If the operating system no longer has the key, UMI refuses to open the file and does not delete it."
+  },
+  "file_encrypted_file": {
+    "text": "This memory file is encrypted on disk with a key file beside it. The key file is readable only by your user account, so UMI does not ask you to type a password and the file opens again after a restart. Keep the two files together: without the key file the memory cannot be opened, and copying the memory file alone does not unlock it. This is not Windows sign-in protection. A program running as you can still unlock it. Export all, a pack you copy or paste, and a pack read through MCP can still leave the text in plain form somewhere else. Removing a file does not scrub leftover disk space."
   },
   "grant_day": {
     "text": "1 day"
@@ -249,7 +258,7 @@
     "text": "Memory"
   },
   "file_in_use": {
-    "text": "Another UMI process already has this memory file open. Close that window or the no-window MCP command, then try again. Only one copy of the file can be open at a time."
+    "text": "UMI is already open. Another copy, or the no-window MCP command, has this memory file. Use the open window; a second window closes itself. If the MCP command holds the file, close that command and try again. Only one copy can hold the file at a time."
   },
   "mcp_config": {
     "text": "This window runs the MCP read server on the same open file. Call read_pack or propose_addition yourself. propose_addition only holds a suggestion. Approve and reject stay in this window. The no-window command is for when this window is closed; it is refused while the window holds the file. UMI does not edit the other app. origin is the value below. token is the one-time key shown once. pack is me, work, or both. tag is me or work."
@@ -273,7 +282,7 @@
     "text": "local time"
   },
   "no_data_dir": {
-    "text": "The Windows local app data folder was not found, so the memory file was not created."
+    "text": "The memory data folder was not found, so the memory file was not created."
   },
   "no_items": {
     "text": "There are no items yet."
@@ -325,6 +334,9 @@
   },
   "status_ready_dpapi": {
     "text": "Ready · encrypted on this PC"
+  },
+  "status_ready_file": {
+    "text": "Ready · encrypted with a key file on this PC"
   },
   "status_ready_session": {
     "text": "Ready · encrypted for this session"

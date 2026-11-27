@@ -2,9 +2,10 @@
 //!
 //! The working database is SQLite in memory. SQLite is a small database.
 //! The file on disk is ciphertext sealed with AES-GCM, a standard cipher.
-//! The raw key is not stored in the file or in a neighbor file.
+//! The raw key is not stored in the file.
 //! Windows wraps the key with DPAPI for the signed-in user.
-//! Linux wraps it with a key the kernel holds for this user.
+//! Linux wraps it with a key-encryption key in a 0600 file beside the memory
+//! file, so the file opens again after a restart.
 //! Neither asks for a password.
 //!
 //! An older ordinary SQLite file is copied into the sealed form.
@@ -58,7 +59,7 @@ pub(super) fn create_new(path: &Path, lock: File) -> Result<Store, Error> {
     let conn = Connection::open_in_memory().map_err(query)?;
     super::ensure_schema(&conn)?;
     let dek = Dek::random()?;
-    let wrapped = umi_seal::protect_key(dek.as_bytes()).map_err(seal_err)?;
+    let wrapped = umi_seal::protect_key(dek.as_bytes(), path).map_err(seal_err)?;
     let store = Store {
         conn,
         path: path.to_path_buf(),
@@ -82,7 +83,7 @@ pub(super) fn open_existing(path: &Path, lock: File) -> Result<Store, Error> {
         return migrate(path, lock);
     }
     if bytes.starts_with(&MAGIC) {
-        let mut store = store_from_bytes(path, &bytes, lock)?;
+        let mut store = store_from_bytes(path, &bytes, lock, path)?;
         note_leftover(&mut store);
         return Ok(store);
     }
@@ -125,7 +126,7 @@ fn migrate(path: &Path, lock: File) -> Result<Store, Error> {
     if tmp.exists() && fs::remove_file(&tmp).is_err() {
         return Err(Error::new(ErrorKind::Migrate, "migrate_temp"));
     }
-    if let Err(err) = stage(&tmp, &snap) {
+    if let Err(err) = stage(&tmp, &snap, path) {
         let _ = fs::remove_file(&tmp);
         return Err(err);
     }
@@ -134,14 +135,14 @@ fn migrate(path: &Path, lock: File) -> Result<Store, Error> {
         return Err(err);
     }
     let bytes = read_capped(path)?;
-    let store = store_from_bytes(path, &bytes, lock)?;
+    let store = store_from_bytes(path, &bytes, lock, path)?;
     if snap_of(&store.conn)? != snap {
         return Err(Error::new(ErrorKind::Migrate, "migrate_verify"));
     }
     finish_kept(store, &kept)
 }
 
-fn stage(tmp: &Path, snap: &Snap) -> Result<(), Error> {
+fn stage(tmp: &Path, snap: &Snap, key_at: &Path) -> Result<(), Error> {
     let conn = Connection::open_in_memory().map_err(query)?;
     super::ensure_schema(&conn)?;
     write_snap(&conn, snap)?;
@@ -149,14 +150,14 @@ fn stage(tmp: &Path, snap: &Snap) -> Result<(), Error> {
         return Err(Error::new(ErrorKind::Migrate, "migrate_mismatch"));
     }
     let dek = Dek::random()?;
-    let wrapped = umi_seal::protect_key(dek.as_bytes()).map_err(seal_err)?;
+    let wrapped = umi_seal::protect_key(dek.as_bytes(), key_at).map_err(seal_err)?;
     let mut plain = umi_seal::image_bytes(&conn).map_err(seal_err)?;
     let packed = pack(dek.as_bytes(), &wrapped, umi_seal::wrap_kind(), &plain)?;
     plain.zeroize();
     write_new(tmp, &packed)?;
     let check_bytes = read_capped(tmp)?;
     let check_lock = acquire_lock(tmp)?;
-    let check = store_from_bytes(tmp, &check_bytes, check_lock)?;
+    let check = store_from_bytes(tmp, &check_bytes, check_lock, key_at)?;
     if snap_of(&check.conn)? != *snap {
         return Err(Error::new(ErrorKind::Migrate, "migrate_mismatch"));
     }
@@ -180,8 +181,13 @@ fn note_leftover(store: &mut Store) {
     }
 }
 
-fn store_from_bytes(path: &Path, bytes: &[u8], lock: File) -> Result<Store, Error> {
-    let mut opened = unpack(bytes)?;
+fn store_from_bytes(
+    path: &Path,
+    bytes: &[u8],
+    lock: File,
+    key_at: &Path,
+) -> Result<Store, Error> {
+    let mut opened = unpack(bytes, key_at)?;
     let conn = match umi_seal::image_connection(&opened.plain) {
         Ok(conn) => conn,
         Err(err) => {
@@ -214,7 +220,7 @@ struct Opened {
     wrap_id: u8,
 }
 
-fn unpack(bytes: &[u8]) -> Result<Opened, Error> {
+fn unpack(bytes: &[u8], key_at: &Path) -> Result<Opened, Error> {
     if bytes.len() < 8 + 2 + 4 + 12 + 16 || bytes[..8] != MAGIC {
         return Err(Error::new(ErrorKind::Seal, "short"));
     }
@@ -222,6 +228,11 @@ fn unpack(bytes: &[u8]) -> Result<Opened, Error> {
         return Err(Error::new(ErrorKind::Seal, "version"));
     }
     let wrap_id = bytes[9];
+    // Wrap 2 tied the key to one session. That key is gone after a restart, so
+    // say so and leave the file alone rather than minting a new key over it.
+    if wrap_id == 2 {
+        return Err(Error::new(ErrorKind::Seal, "old_wrap"));
+    }
     if wrap_id != umi_seal::wrap_kind() {
         return Err(Error::new(ErrorKind::Seal, "wrap_mismatch"));
     }
@@ -241,7 +252,8 @@ fn unpack(bytes: &[u8]) -> Result<Opened, Error> {
         return Err(Error::new(ErrorKind::Seal, "short"));
     }
     let wrapped = bytes[14..wrapped_end].to_vec();
-    let mut dek_bytes = umi_seal::unprotect_key(&wrapped).map_err(seal_err)?;
+    let mut dek_bytes =
+        umi_seal::unprotect_key(&wrapped, key_at).map_err(seal_err)?;
     let plain = match umi_seal::open_bytes(
         &dek_bytes,
         &bytes[wrapped_end..nonce_end],

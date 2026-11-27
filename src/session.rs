@@ -579,7 +579,8 @@ impl Session {
 fn machine_code(err: &Error) -> &str {
     match err.detail() {
         "revoked" | "expired" | "scope" | "missing_grant" | "bad_scope" | "bad_expiry"
-        | "blank_name" | "token" | "origin" | "missing_suggestion" | "in_use" => err.detail(),
+        | "blank_name" | "token" | "origin" | "missing_suggestion" | "in_use" | "old_wrap"
+        | "key_file_missing" => err.detail(),
         _ => err.code(),
     }
 }

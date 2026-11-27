@@ -34,7 +34,9 @@ fn window_calls_change_a_temp_file_and_build_the_three_packs() {
     assert!(page.contains("\"items\":[]"));
     #[cfg(windows)]
     assert!(page.contains("\"wrap\":\"dpapi\""));
-    #[cfg(not(windows))]
+    #[cfg(target_os = "linux")]
+    assert!(page.contains("\"wrap\":\"file\""));
+    #[cfg(all(not(windows), not(target_os = "linux")))]
     assert!(page.contains("\"wrap\":\"session\""));
 
     let added = session.add_json("me", "Likes short answers.");
@@ -223,7 +225,7 @@ fn shown_path_is_the_file_the_window_opens() {
     let conf = fs::read_to_string(root.join("window/tauri.conf.json")).unwrap();
     assert!(conf.contains("icons/icon.ico"));
     assert!(conf.contains("icons/icon.png"));
-    assert!(conf.contains("\"active\": false"));
+    assert!(conf.contains("\"active\": true"));
     let build = fs::read_to_string(root.join("window/build.rs")).unwrap();
     assert!(!build.contains("icon.ico"));
     let en = fs::read_to_string(root.join("i18n/en.json")).unwrap();
