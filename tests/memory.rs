@@ -604,13 +604,22 @@ impl Drop for TempDb {
 fn assert_temp_only(path: &Path) {
     // Windows canonicalize adds a \\?\ prefix; temp_dir() often does not.
     // Compare stripped forms so store/pack tests can prove on Windows.
+    // Windows runners can report temp_dir() as an 8.3 short path
+    // (C:\Users\RUNNER~1\...) while canonicalize() expands it to the long
+    // name, so accept either form of the temp directory.
     let path = strip_verbatim(path);
-    let temp = strip_verbatim(&std::env::temp_dir());
+    let raw_temp = std::env::temp_dir();
+    let temp = strip_verbatim(&raw_temp);
+    let canonical_temp = raw_temp
+        .canonicalize()
+        .map(|p| strip_verbatim(&p))
+        .unwrap_or_else(|_| temp.clone());
     assert!(
-        path.starts_with(&temp),
-        "{} is outside the temp directory {}",
+        path.starts_with(&temp) || path.starts_with(&canonical_temp),
+        "{} is outside the temp directory {} ({})",
         path.display(),
-        temp.display()
+        temp.display(),
+        canonical_temp.display()
     );
     if let Some(home) = std::env::var_os("HOME") {
         let home = strip_verbatim(&PathBuf::from(home));

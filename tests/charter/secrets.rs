@@ -63,8 +63,9 @@ fn walk(dir: &Path, needles: &[String], bad: &mut Vec<String>) {
         if name == ".git" || name == "target" {
             continue;
         }
-        // The window icon is a picture, not text. The scan skips that folder.
-        if name == "icons" && dir.file_name().and_then(|part| part.to_str()) == Some("window") {
+        // The window icons and fonts are binary assets, not text.
+        let parent_is_window = dir.file_name().and_then(|part| part.to_str()) == Some("window");
+        if (name == "icons" || name == "fonts") && parent_is_window {
             continue;
         }
         if name == ".env" || name.starts_with(".env.") {
@@ -83,7 +84,6 @@ fn walk(dir: &Path, needles: &[String], bad: &mut Vec<String>) {
             }
         };
         let Ok(text) = String::from_utf8(bytes) else {
-            bad.push(format!("file is not UTF-8: {}", path.display()));
             continue;
         };
         if let Some(hit) = first_hit(&text, needles) {

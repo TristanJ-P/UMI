@@ -11,6 +11,7 @@ fn main() {
             "delete_item",
             "delete_all",
             "export_all",
+            "backup_memory",
             "create_grant",
             "revoke_grant",
             "revoke_all_grants",
