@@ -72,7 +72,10 @@ fn backup_copies_memory_and_reopens() {
         assert!(key.is_file(), "the Linux key file should exist");
     }
     #[cfg(windows)]
-    assert!(!umi::key_path(&db).exists(), "Windows stores its key with DPAPI");
+    assert!(
+        !umi::key_path(&db).exists(),
+        "Windows stores its key with DPAPI"
+    );
 
     let memory_before = digest(&db);
     #[cfg(not(windows))]
@@ -97,7 +100,10 @@ fn backup_copies_memory_and_reopens() {
 
     #[cfg(not(windows))]
     {
-        let key_copy = backup.key.clone().expect("Linux backup includes the key file");
+        let key_copy = backup
+            .key
+            .clone()
+            .expect("Linux backup includes the key file");
         assert!(key_copy.is_file());
         assert_eq!(
             key_copy.file_name().unwrap(),
@@ -111,10 +117,17 @@ fn backup_copies_memory_and_reopens() {
             assert_eq!(mode, 0o600);
         }
 
-        assert_eq!(digest(&umi::key_path(&db)), key_before, "the original key is untouched");
+        assert_eq!(
+            digest(&umi::key_path(&db)),
+            key_before,
+            "the original key is untouched"
+        );
     }
     #[cfg(windows)]
-    assert!(backup.key.is_none(), "Windows backup needs no separate key file");
+    assert!(
+        backup.key.is_none(),
+        "Windows backup needs no separate key file"
+    );
 
     assert_eq!(
         digest(&db),
