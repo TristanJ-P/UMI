@@ -7,7 +7,9 @@
 //! Nothing in the original folder is changed.
 
 use std::ffi::OsString;
-use std::fs::{self, File};
+use std::fs;
+#[cfg(not(windows))]
+use std::fs::File;
 use std::path::{Path, PathBuf};
 
 use chrono::Local;
