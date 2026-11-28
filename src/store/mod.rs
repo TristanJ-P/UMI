@@ -879,7 +879,9 @@ mod tests {
         let path = scratch("memory.sqlite");
         Store::open(&path).unwrap();
         let mut bytes = fs::read(&path).unwrap();
-        bytes[9] = if bytes[9] == 1 { 2 } else { 1 };
+        // Wrap 2 is the old session format and has its own message, so flip
+        // to a wrap this build does not use: 1 on Linux, 3 on Windows.
+        bytes[9] = if umi_seal::wrap_kind() == 1 { 3 } else { 1 };
         fs::write(&path, &bytes).unwrap();
         let err = must_fail(&path);
         assert_eq!(err.kind, ErrorKind::Seal);
