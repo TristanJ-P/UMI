@@ -34,7 +34,9 @@ fn window_calls_change_a_temp_file_and_build_the_three_packs() {
     assert!(page.contains("\"items\":[]"));
     #[cfg(windows)]
     assert!(page.contains("\"wrap\":\"dpapi\""));
-    #[cfg(not(windows))]
+    #[cfg(target_os = "linux")]
+    assert!(page.contains("\"wrap\":\"file\""));
+    #[cfg(all(not(windows), not(target_os = "linux")))]
     assert!(page.contains("\"wrap\":\"session\""));
 
     let added = session.add_json("me", "Likes short answers.");
@@ -223,7 +225,7 @@ fn shown_path_is_the_file_the_window_opens() {
     let conf = fs::read_to_string(root.join("window/tauri.conf.json")).unwrap();
     assert!(conf.contains("icons/icon.ico"));
     assert!(conf.contains("icons/icon.png"));
-    assert!(conf.contains("\"active\": false"));
+    assert!(conf.contains("\"active\": true"));
     let build = fs::read_to_string(root.join("window/build.rs")).unwrap();
     assert!(!build.contains("icon.ico"));
     let en = fs::read_to_string(root.join("i18n/en.json")).unwrap();
@@ -460,13 +462,22 @@ static TICKET: AtomicU64 = AtomicU64::new(1);
 fn assert_temp_only(path: &Path) {
     // Windows canonicalize adds a \\?\ prefix; temp_dir() often does not.
     // Compare stripped forms so export/copy tests can prove on Windows.
+    // Windows runners can report temp_dir() as an 8.3 short path
+    // (C:\Users\RUNNER~1\...) while canonicalize() expands it to the long
+    // name, so accept either form of the temp directory.
     let path = strip_verbatim(path);
-    let temp = strip_verbatim(&std::env::temp_dir());
+    let raw_temp = std::env::temp_dir();
+    let temp = strip_verbatim(&raw_temp);
+    let canonical_temp = raw_temp
+        .canonicalize()
+        .map(|p| strip_verbatim(&p))
+        .unwrap_or_else(|_| temp.clone());
     assert!(
-        path.starts_with(&temp),
-        "{} is outside the temp directory {}",
+        path.starts_with(&temp) || path.starts_with(&canonical_temp),
+        "{} is outside the temp directory {} ({})",
         path.display(),
-        temp.display()
+        temp.display(),
+        canonical_temp.display()
     );
     if let Some(home) = std::env::var_os("HOME") {
         let home = strip_verbatim(&PathBuf::from(home));

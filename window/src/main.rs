@@ -2,7 +2,8 @@
 //!
 //! This file opens the window and forwards button calls to the library.
 //! It does not store items and it does not build pack text.
-//! On Windows the file is under the local app data folder.
+//! On Windows the file is under the local app data folder. On Linux it is
+//! under the XDG data folder.
 //! Set UMI_MEMORY_FILE to a full path to use a different file.
 
 #![forbid(unsafe_code)]
@@ -48,6 +49,13 @@ fn main() {
         let _ = start_window_mcp(Arc::clone(&shared));
     }
     let app = tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
+            if let Some(window) = app.get_webview_window("main") {
+                let _ = window.unminimize();
+                let _ = window.show();
+                let _ = window.set_focus();
+            }
+        }))
         .manage(AppState {
             inner: Arc::clone(&shared),
         })
@@ -70,6 +78,7 @@ fn main() {
             delete_item,
             delete_all,
             export_all,
+            backup_memory,
             create_grant,
             revoke_grant,
             revoke_all_grants,
@@ -207,10 +216,10 @@ fn open_session() -> Result<Session, String> {
 }
 
 fn open_code(err: &umi::Error) -> String {
-    if err.detail() == "in_use" {
-        "in_use".to_string()
-    } else {
-        err.code().to_string()
+    match err.detail() {
+        // These need their own sentence in the window, not "could not unlock".
+        "in_use" | "old_wrap" | "key_file_missing" => err.detail().to_string(),
+        _ => err.code().to_string(),
     }
 }
 
@@ -227,11 +236,31 @@ fn memory_path() -> Result<PathBuf, String> {
     absolute_memory_path(&path).map_err(|err| err.code().to_string())
 }
 
+/// The folder that holds the memory file when `UMI_MEMORY_FILE` is unset.
+///
+/// Windows uses the local app data folder. Linux uses `$XDG_DATA_HOME`, or
+/// `$HOME/.local/share` when that is unset.
 fn default_memory_path() -> Result<PathBuf, String> {
-    let Some(base) = std::env::var_os("LOCALAPPDATA") else {
-        return Err("no_data_dir".to_string());
-    };
-    Ok(memory_file(std::path::Path::new(&base)))
+    #[cfg(target_os = "windows")]
+    {
+        let Some(base) = std::env::var_os("LOCALAPPDATA") else {
+            return Err("no_data_dir".to_string());
+        };
+        Ok(memory_file(std::path::Path::new(&base)))
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let base = std::env::var_os("XDG_DATA_HOME")
+            .map(PathBuf::from)
+            .filter(|path| path.is_absolute())
+            .or_else(|| {
+                std::env::var_os("HOME")
+                    .filter(|home| !home.is_empty())
+                    .map(|home| PathBuf::from(home).join(".local").join("share"))
+            })
+            .ok_or_else(|| "no_data_dir".to_string())?;
+        Ok(memory_file(&base))
+    }
 }
 
 fn lock(state: &AppState) -> std::sync::MutexGuard<'_, Boot> {
@@ -329,6 +358,80 @@ fn delete_all(state: tauri::State<'_, AppState>) -> String {
         Boot::Ready(session) => session.delete_all_json(),
         Boot::Failed(code) => failed_page(code),
     }
+}
+
+#[tauri::command]
+fn backup_memory(state: tauri::State<'_, AppState>) -> String {
+    // Hold the same lock as the other commands, so no write can be in flight
+    // while the two files are copied.
+    let _boot = lock(state.inner());
+    let path = match memory_path() {
+        Ok(path) => path,
+        Err(code) => return backup_failed(&code),
+    };
+    let root = match backups_root() {
+        Ok(root) => root,
+        Err(code) => return backup_failed(&code),
+    };
+    match umi::backup_memory(&path, &root) {
+        Ok(backup) => backup_saved(&backup),
+        Err(err) => backup_failed(backup_code(&err)),
+    }
+}
+
+fn backups_root() -> Result<PathBuf, String> {
+    let home = std::env::var_os("HOME")
+        .or_else(|| std::env::var_os("USERPROFILE"))
+        .ok_or_else(|| "no_data_dir".to_string())?;
+    Ok(PathBuf::from(home).join("UMI backups"))
+}
+
+fn backup_code(err: &umi::Error) -> &str {
+    match err.detail() {
+        "backup_no_key" | "backup_no_memory" => err.detail(),
+        _ => "backup_io",
+    }
+}
+
+fn backup_saved(backup: &umi::Backup) -> String {
+    let mut out = String::from("{\"ok\":true,\"folder\":");
+    out.push_str(&json_string(&backup.folder.to_string_lossy()));
+    out.push(',');
+    out.push_str("\"memory\":");
+    out.push_str(&json_string(&backup.memory.to_string_lossy()));
+    out.push(',');
+    out.push_str("\"key\":");
+    match &backup.key {
+        Some(path) => out.push_str(&json_string(&path.to_string_lossy())),
+        None => out.push_str("null"),
+    }
+    out.push('}');
+    out
+}
+
+fn backup_failed(code: &str) -> String {
+    let mut out = String::from("{\"ok\":false,\"error\":");
+    out.push_str(&json_string(code));
+    out.push('}');
+    out
+}
+
+fn json_string(text: &str) -> String {
+    let mut out = String::with_capacity(text.len() + 2);
+    out.push('"');
+    for ch in text.chars() {
+        match ch {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            c if (c as u32) < 0x20 => out.push_str(&format!("\\u{:04x}", c as u32)),
+            c => out.push(c),
+        }
+    }
+    out.push('"');
+    out
 }
 
 #[tauri::command]

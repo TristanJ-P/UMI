@@ -3,10 +3,13 @@
 //! AES-GCM is the cipher. It seals bytes so they cannot be read or quietly
 //! changed without the key. The raw key is not written next to the file.
 //! Windows wraps it with DPAPI, the Windows function that ties a key to the
-//! signed-in user. Linux wraps it with a key the kernel keeps for this user.
-//! Neither path asks for a password.
+//! signed-in user. Linux wraps it with a key-encryption key kept in a file
+//! beside the memory file, mode 0600. Neither path asks for a password, and
+//! both survive a restart.
 
 #![deny(unsafe_code)]
+
+use std::path::Path;
 
 mod crypt;
 #[allow(unsafe_code)]
@@ -33,19 +36,19 @@ impl SealError {
 
 /// Which operating-system wrap this build uses.
 ///
-/// `1` is Windows DPAPI. `2` is the Linux user key held by the kernel.
+/// `1` is Windows DPAPI. `3` is the Linux key file beside the memory file.
 pub fn wrap_kind() -> u8 {
     os::wrap_kind()
 }
 
 /// Wrap a 32-byte data key for this signed-in user.
-pub fn protect_key(dek: &[u8]) -> Result<Vec<u8>, SealError> {
-    os::protect_key(dek)
+pub fn protect_key(dek: &[u8], memory: &Path) -> Result<Vec<u8>, SealError> {
+    os::protect_key(dek, memory)
 }
 
 /// Unwrap a data key for this signed-in user. No password is taken.
-pub fn unprotect_key(blob: &[u8]) -> Result<Vec<u8>, SealError> {
-    os::unprotect_key(blob)
+pub fn unprotect_key(blob: &[u8], memory: &Path) -> Result<Vec<u8>, SealError> {
+    os::unprotect_key(blob, memory)
 }
 
 /// Seal bytes with AES-GCM. `key` is 32 bytes and `nonce` is 12 bytes.
