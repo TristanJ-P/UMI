@@ -57,7 +57,7 @@ fn digest(path: &Path) -> [u8; 32] {
 }
 
 #[test]
-fn backup_copies_both_files_and_reopens() {
+fn backup_copies_memory_and_reopens() {
     let temp = Temp::new("pair");
     let db = temp.path();
     {
@@ -66,10 +66,17 @@ fn backup_copies_both_files_and_reopens() {
         session.add("work", "Makes paper boats.").unwrap();
     }
 
-    let key = umi::key_path(&db);
-    assert!(key.is_file(), "the key file should exist");
+    #[cfg(not(windows))]
+    {
+        let key = umi::key_path(&db);
+        assert!(key.is_file(), "the Linux key file should exist");
+    }
+    #[cfg(windows)]
+    assert!(!umi::key_path(&db).exists(), "Windows stores its key with DPAPI");
+
     let memory_before = digest(&db);
-    let key_before = digest(&key);
+    #[cfg(not(windows))]
+    let key_before = digest(&umi::key_path(&db));
 
     let root = temp.dir.join("UMI backups");
     let backup = backup_memory(&db, &root).unwrap();
@@ -83,32 +90,39 @@ fn backup_copies_both_files_and_reopens() {
     assert_eq!(time.len(), 5, "time in the folder name: {folder_name}");
 
     assert!(backup.memory.is_file());
-    let key_copy = backup.key.clone().expect("a copied key file");
-    assert!(key_copy.is_file());
     assert_eq!(
         backup.memory.file_name().unwrap(),
         std::ffi::OsStr::new("memory.sqlite")
     );
-    assert_eq!(
-        key_copy.file_name().unwrap(),
-        std::ffi::OsStr::new("memory.sqlite.key")
-    );
 
-    #[cfg(unix)]
+    #[cfg(not(windows))]
     {
-        use std::os::unix::fs::PermissionsExt;
-        let mode = fs::metadata(&key_copy).unwrap().permissions().mode() & 0o777;
-        assert_eq!(mode, 0o600);
+        let key_copy = backup.key.clone().expect("Linux backup includes the key file");
+        assert!(key_copy.is_file());
+        assert_eq!(
+            key_copy.file_name().unwrap(),
+            std::ffi::OsStr::new("memory.sqlite.key")
+        );
+
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = fs::metadata(&key_copy).unwrap().permissions().mode() & 0o777;
+            assert_eq!(mode, 0o600);
+        }
+
+        assert_eq!(digest(&umi::key_path(&db)), key_before, "the original key is untouched");
     }
+    #[cfg(windows)]
+    assert!(backup.key.is_none(), "Windows backup needs no separate key file");
 
     assert_eq!(
         digest(&db),
         memory_before,
         "the original memory is untouched"
     );
-    assert_eq!(digest(&key), key_before, "the original key is untouched");
 
-    // The copied pair opens on its own, and holds the items.
+    // The copied memory file (and key file on Linux) opens on its own and keeps the items.
     let reopened = open(&backup.memory);
     let items = reopened.snapshot_json().unwrap();
     assert!(items.contains("Likes short answers."));
@@ -124,6 +138,7 @@ fn backup_copies_both_files_and_reopens() {
     assert!(reopened.pack("both").unwrap().contains("paper boats"));
 }
 
+#[cfg(not(windows))]
 #[test]
 fn a_missing_key_refuses_and_writes_nothing() {
     let temp = Temp::new("nokey");
