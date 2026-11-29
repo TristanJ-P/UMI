@@ -1,0 +1,403 @@
+name: Release
+
+# Build the one-file Windows exe and the one-file Linux AppImage.
+#
+# A version tag such as v0.1.1 creates or updates a GitHub Release and
+# attaches the files. A manual run and a pull request only build and
+# upload Actions artifacts; they never create or update a release.
+#
+# The Linux file is built on ubuntu-22.04 on purpose. The AppImage does
+# not bundle glibc, so a newer runner would produce a file that fails on
+# older desktops.
+#
+# Code signing on Windows is optional. The signing steps are skipped when
+# the Azure settings are absent, and the unsigned exe is still uploaded.
+# Secret and variable names are listed in docs/SIGNING_AND_RELEASES.md.
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version for the file names, for example 0.1.1 or v0.1.1. Leave empty to use window/tauri.conf.json.'
+        required: false
+        type: string
+  pull_request:
+    paths:
+      - '.github/workflows/release.yml'
+      - 'scripts/build-linux-appimage.sh'
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    name: Work out the version
+    runs-on: ubuntu-22.04
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+      tag: ${{ steps.ver.outputs.tag }}
+      is_tag: ${{ steps.ver.outputs.is_tag }}
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v4
+
+      - name: Work out the version
+        id: ver
+        shell: bash
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          tauri_version="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1], encoding="utf-8"))["version"])' window/tauri.conf.json)"
+          cargo_version="$(python3 -c 'import pathlib,re,sys; t=pathlib.Path("Cargo.toml").read_text(encoding="utf-8"); m=re.search(r"(?ms)^\[package\].*?^version\s*=\s*\"([^\"]+)\"", t); print(m.group(1) if m else sys.exit("Could not read version from Cargo.toml"))')"
+          if [[ "${tauri_version}" != "${cargo_version}" ]]; then
+            echo "window/tauri.conf.json version (${tauri_version}) does not match Cargo.toml (${cargo_version})." >&2
+            exit 1
+          fi
+          if [[ "${REF_TYPE}" == "tag" ]]; then
+            tag="${REF_NAME}"
+            if [[ ! "${tag}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "A tag must look like v0.1.1. Got: ${tag}" >&2
+              exit 1
+            fi
+            version="${tag#v}"
+            if [[ "${version}" != "${tauri_version}" ]]; then
+              echo "Tag ${tag} does not match window/tauri.conf.json version ${tauri_version}." >&2
+              exit 1
+            fi
+            is_tag=true
+          else
+            version=""
+            if [[ -n "${INPUT_VERSION:-}" ]]; then
+              if [[ "${INPUT_VERSION}" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+                version="${INPUT_VERSION#v}"
+              else
+                echo "The version input must look like 0.1.1 or v0.1.1. Got: ${INPUT_VERSION}" >&2
+                exit 1
+              fi
+              if [[ "${version}" != "${tauri_version}" ]]; then
+                echo "The version input ${version} does not match window/tauri.conf.json version ${tauri_version}." >&2
+                exit 1
+              fi
+            fi
+            if [[ -z "${version}" ]]; then
+              version="${tauri_version}"
+            fi
+            tag="v${version}"
+            is_tag=false
+          fi
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+          echo "is_tag=${is_tag}" >> "$GITHUB_OUTPUT"
+          echo "Version: ${version}"
+
+  windows:
+    name: Windows exe
+    needs: version
+    runs-on: windows-latest
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      signed: ${{ steps.detect.outputs.enabled }}
+      asset: ${{ steps.stage.outputs.asset }}
+    env:
+      # Empty when the setting is absent. The signing steps check these.
+      AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+      AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+      AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      ARTIFACT_SIGNING_ACCOUNT: ${{ vars.ARTIFACT_SIGNING_ACCOUNT }}
+      ARTIFACT_SIGNING_PROFILE: ${{ vars.ARTIFACT_SIGNING_PROFILE }}
+      ARTIFACT_SIGNING_ENDPOINT: ${{ vars.ARTIFACT_SIGNING_ENDPOINT }}
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v4
+
+      - name: Install the Rust toolchain
+        uses: dtolnay/rust-toolchain@1.90.0
+
+      - name: Fetch locked crates
+        run: cargo fetch --locked
+
+      - name: Build the window
+        working-directory: window
+        run: cargo build --release --locked
+
+      - name: Stage the exe
+        id: stage
+        shell: pwsh
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          New-Item -ItemType Directory -Force -Path release | Out-Null
+          $name = "umi-window-$env:VERSION.exe"
+          Copy-Item "window\target\release\umi-window.exe" "release\$name"
+          "asset=$name" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: Detect optional Authenticode settings
+        id: detect
+        shell: bash
+        run: |
+          if [ -n "${AZURE_CLIENT_ID}" ] && \
+             [ -n "${AZURE_TENANT_ID}" ] && \
+             [ -n "${AZURE_SUBSCRIPTION_ID}" ] && \
+             [ -n "${ARTIFACT_SIGNING_ACCOUNT}" ] && \
+             [ -n "${ARTIFACT_SIGNING_PROFILE}" ] && \
+             [ -n "${ARTIFACT_SIGNING_ENDPOINT}" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "No Azure settings found. The exe will be published unsigned."
+          fi
+
+      - name: Sign in to Azure
+        if: env.AZURE_CLIENT_ID != '' && env.AZURE_TENANT_ID != '' && env.AZURE_SUBSCRIPTION_ID != '' && env.ARTIFACT_SIGNING_ACCOUNT != '' && env.ARTIFACT_SIGNING_PROFILE != '' && env.ARTIFACT_SIGNING_ENDPOINT != ''
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Sign the exe with Artifact Signing
+        if: env.AZURE_CLIENT_ID != '' && env.AZURE_TENANT_ID != '' && env.AZURE_SUBSCRIPTION_ID != '' && env.ARTIFACT_SIGNING_ACCOUNT != '' && env.ARTIFACT_SIGNING_PROFILE != '' && env.ARTIFACT_SIGNING_ENDPOINT != ''
+        uses: azure/artifact-signing-action@v2
+        with:
+          endpoint: ${{ vars.ARTIFACT_SIGNING_ENDPOINT }}
+          signing-account-name: ${{ vars.ARTIFACT_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.ARTIFACT_SIGNING_PROFILE }}
+          files: ${{ github.workspace }}\release\${{ steps.stage.outputs.asset }}
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+          exclude-environment-credential: true
+          exclude-workload-identity-credential: true
+          exclude-managed-identity-credential: true
+          exclude-shared-token-cache-credential: true
+          exclude-visual-studio-credential: true
+          exclude-visual-studio-code-credential: true
+          exclude-azure-cli-credential: false
+          exclude-azure-powershell-credential: true
+          exclude-azure-developer-cli-credential: true
+          exclude-interactive-browser-credential: true
+
+      - name: Write the SHA-256 sidecar
+        shell: pwsh
+        env:
+          ASSET: ${{ steps.stage.outputs.asset }}
+        run: |
+          $path = "release\$env:ASSET"
+          $hash = (Get-FileHash -Algorithm SHA256 -Path $path).Hash.ToLowerInvariant()
+          Set-Content -Path "release\$($env:ASSET).sha256" -Value "$hash  $($env:ASSET)" -NoNewline
+          Write-Host "SHA-256: $hash"
+
+      - name: Upload the Windows artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-release
+          path: |
+            release/umi-window-*.exe
+            release/umi-window-*.exe.sha256
+          if-no-files-found: error
+
+  linux:
+    name: Linux AppImage
+    needs: version
+    runs-on: ubuntu-22.04
+    outputs:
+      asset: ${{ steps.stage.outputs.asset }}
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v4
+
+      - name: Install the Rust toolchain
+        uses: dtolnay/rust-toolchain@1.90.0
+
+      - name: Install Linux packages for the AppImage build
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libgtk-3-dev dpkg-dev
+
+      - name: Fetch locked crates
+        run: cargo fetch --locked
+
+      - name: Build the AppImage
+        env:
+          NO_STRIP: ${{ vars.NO_STRIP }}
+        run: |
+          chmod +x scripts/build-linux-appimage.sh
+          ./scripts/build-linux-appimage.sh
+
+      - name: Stage the AppImage and write the SHA-256 sidecar
+        id: stage
+        shell: bash
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          asset="UMI_${VERSION}_amd64.AppImage"
+          mkdir -p release
+          built="window/target/release/bundle/appimage/${asset}"
+          if [ ! -f "${built}" ]; then
+            echo "No AppImage was produced at ${built}." >&2
+            exit 1
+          fi
+          cp "${built}" "release/${asset}"
+          chmod +x "release/${asset}"
+          ( cd release && sha256sum "${asset}" > "${asset}.sha256" )
+          echo "asset=${asset}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload the Linux artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-release
+          path: |
+            release/UMI_*_amd64.AppImage
+            release/UMI_*_amd64.AppImage.sha256
+          if-no-files-found: error
+
+  checksums:
+    name: Combined checksums
+    needs:
+      - version
+      - windows
+      - linux
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Download the built files
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Write SHA256SUMS
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd dist
+          files=()
+          for f in umi-window-*.exe UMI_*_amd64.AppImage; do
+            if [ -f "$f" ]; then
+              files+=("$f")
+            fi
+          done
+          if [ "${#files[@]}" -ne 2 ]; then
+            echo "Expected one exe and one AppImage. Found: ${files[*]:-nothing}" >&2
+            exit 1
+          fi
+          sha256sum "${files[@]}" > SHA256SUMS
+          cat SHA256SUMS
+
+      - name: Upload SHA256SUMS
+        uses: actions/upload-artifact@v4
+        with:
+          name: checksums
+          path: dist/SHA256SUMS
+          if-no-files-found: error
+
+  publish:
+    name: Publish the GitHub Release
+    needs:
+      - version
+      - windows
+      - checksums
+    # Only a tag push publishes. A manual run and a pull request stop before this.
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - name: Download the built files
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Write the release notes
+        shell: bash
+        env:
+          TAG: ${{ needs.version.outputs.tag }}
+          SIGNED: ${{ needs.windows.outputs.signed }}
+        run: |
+          set -euo pipefail
+          {
+            echo "UMI ${TAG} for Windows and Linux."
+            echo
+            if [ "${SIGNED}" = "true" ]; then
+              echo "Windows: the \`.exe\` file is Authenticode-signed."
+            else
+              echo "Windows: the \`.exe\` file is not code-signed."
+              echo
+              echo "Windows SmartScreen may say \"Windows protected your PC\". That is normal for an unsigned file. If you expected this file and the SHA-256 matches, choose More info, then Keep, then Run anyway."
+            fi
+            echo
+            echo "Linux: the one-file Linux app is an AppImage. It needs FUSE 2 to start. Many current distros may not ship FUSE 2, including Arch and Omarchy (which is Arch-based). If it does not start, use the fallback:"
+            echo
+            echo '    ./UMI_*.AppImage --appimage-extract-and-run'
+            echo
+            echo "Check the hashes. In the folder that holds the files:"
+            echo
+            echo '    sha256sum -c SHA256SUMS'
+            echo
+            echo "On Windows, compare the file with its \`.sha256\` sidecar, or run:"
+            echo
+            echo '    certutil -hashfile umi-window-*.exe SHA256'
+          } > release-notes.md
+
+      - name: Create or update the GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.version.outputs.tag }}
+        run: |
+          set -euo pipefail
+          assets=(
+            dist/umi-window-*.exe
+            dist/umi-window-*.exe.sha256
+            dist/UMI_*_amd64.AppImage
+            dist/UMI_*_amd64.AppImage.sha256
+            dist/SHA256SUMS
+          )
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${assets[@]}" --clobber
+          else
+            gh release create "$TAG" "${assets[@]}" \
+              --title "UMI $TAG" \
+              --notes-file release-notes.md \
+              --target "$GITHUB_SHA"
+          fi
+
+      - name: Copy the files to the optional releases repo
+        if: startsWith(github.ref, 'refs/tags/v') && vars.RELEASES_REPO != ''
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+          TAG: ${{ needs.version.outputs.tag }}
+          RELEASES_REPO: ${{ vars.RELEASES_REPO }}
+        run: |
+          set -euo pipefail
+          if [ -z "${GH_TOKEN:-}" ]; then
+            echo "RELEASES_REPO is set, but RELEASES_TOKEN is missing. Skipping the copy."
+            exit 0
+          fi
+          assets=(
+            dist/umi-window-*.exe
+            dist/umi-window-*.exe.sha256
+            dist/UMI_*_amd64.AppImage
+            dist/UMI_*_amd64.AppImage.sha256
+            dist/SHA256SUMS
+          )
+          if gh release view "$TAG" --repo "$RELEASES_REPO" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${assets[@]}" --repo "$RELEASES_REPO" --clobber
+          else
+            # A releases-only repo does not contain this SHA, so no --target here.
+            gh release create "$TAG" "${assets[@]}" \
+              --repo "$RELEASES_REPO" \
+              --title "UMI $TAG" \
+              --notes-file release-notes.md
+          fi
