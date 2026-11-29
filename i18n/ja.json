@@ -160,7 +160,7 @@
     "native_speaker_check": "pending"
   },
   "export_note": {
-    "text": "平文です。開いた人は誰でもメモを読めます。",
+    "text": "このファイルは、すべての項目を平文で写したものです。メモリファイルの暗号化は、この書き出しには及びません。",
     "native_speaker_check": "pending"
   },
   "empty_pack": {
@@ -557,6 +557,10 @@
   },
   "keep_heading": {
     "text": "コピーを保管",
+    "native_speaker_check": "pending"
+  },
+  "export_warning": {
+    "text": "平文です。開いた人は誰でもメモを読めます。",
     "native_speaker_check": "pending"
   }
 }
