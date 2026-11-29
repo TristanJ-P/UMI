@@ -49,6 +49,9 @@ jobs:
       - name: Run the tests with the network blocked
         run: chmod +x scripts/test-offline.sh && ./scripts/test-offline.sh
 
+      - name: Test the Linux installer on a fake home
+        run: chmod +x scripts/test-install-linux.sh && ./scripts/test-install-linux.sh
+
   windows:
     name: Windows build and tests
     runs-on: windows-latest

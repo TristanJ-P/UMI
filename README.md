@@ -29,8 +29,12 @@ Windows 11 already includes WebView2, the part that draws the window.
 
 Linux:
 
-1. The one-file Linux app is an AppImage, and it is coming in the next release. It is not in this repository yet, and there is no AppImage checksum to compare until it is published.
-2. Until then, build from source with the steps in "Build from source" below. That section is for developers.
+1. Download `UMI_<version>_linux.zip` and unpack it. It holds the AppImage, `install-linux.sh` and the icon.
+2. Run `./install-linux.sh`. It puts UMI in your applications menu. It needs no root and no system packages.
+3. The first time, it installs to `~/.local/bin/umi`. After that, it replaces the file your menu already opens, so a newer version takes the old one's place.
+4. Running the installer never touches your memory. It lives in `$XDG_DATA_HOME/UMI/memory.sqlite` (usually `~/.local/share/UMI/`), with `memory.sqlite.key` beside it.
+
+To remove the app, run `./install-linux.sh --uninstall`. Your memory and its key stay where they are.
 
 ### Linux AppImage notes
 
@@ -109,6 +113,7 @@ The bundler's strip step can fail on newer distros. The script retries once with
 Checks:
 
 - Run `cargo fetch --locked`, then `./scripts/test-offline.sh` from the repo root. That script runs the tests with the network blocked. Plain `cargo test` needs the probe port that the script sets.
+- Run `./scripts/test-install-linux.sh` to test the installer on a throwaway home folder. It never reads or writes the real home folder.
 - Library tests use a temp file, not a real person's home folder.
 - CI builds the library, the encryption crate (`umi-seal`), and the window on Linux and Windows.
 
