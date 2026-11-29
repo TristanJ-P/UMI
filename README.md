@@ -40,7 +40,7 @@ The AppImage needs FUSE 2 to start. Many current distros may not ship FUSE 2 by 
 ./UMI_*.AppImage --appimage-extract-and-run
 ```
 
-That fallback unpacks the AppImage into a temporary folder and runs it, so FUSE 2 is not needed. The AppImage was only tried on this computer, which runs Debian 13. It has not been run on Arch or Omarchy.
+That fallback unpacks the AppImage into a temporary folder and runs it, so FUSE 2 is not needed. The AppImage was only smoke-tested on Debian 13 so far. It has not been run on Arch or Omarchy.
 
 ## First run
 
