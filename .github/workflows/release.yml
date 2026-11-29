@@ -248,7 +248,12 @@ jobs:
           fi
           cp "${built}" "release/${asset}"
           chmod +x "release/${asset}"
+          cp scripts/install-linux.sh release/install-linux.sh
+          chmod +x release/install-linux.sh
+          cp window/icons/icon.png release/umi.png
+          ( cd release && zip -q "UMI_${VERSION}_linux.zip" "${asset}" install-linux.sh umi.png )
           ( cd release && sha256sum "${asset}" > "${asset}.sha256" )
+          ( cd release && sha256sum "UMI_${VERSION}_linux.zip" > "UMI_${VERSION}_linux.zip.sha256" )
           echo "asset=${asset}" >> "$GITHUB_OUTPUT"
 
       - name: Upload the Linux artifacts
@@ -258,6 +263,8 @@ jobs:
           path: |
             release/UMI_*_amd64.AppImage
             release/UMI_*_amd64.AppImage.sha256
+            release/UMI_*_linux.zip
+            release/UMI_*_linux.zip.sha256
           if-no-files-found: error
 
   checksums:
@@ -280,13 +287,13 @@ jobs:
           set -euo pipefail
           cd dist
           files=()
-          for f in umi-window-*.exe UMI_*_amd64.AppImage; do
+          for f in umi-window-*.exe UMI_*_amd64.AppImage UMI_*_linux.zip; do
             if [ -f "$f" ]; then
               files+=("$f")
             fi
           done
-          if [ "${#files[@]}" -ne 2 ]; then
-            echo "Expected one exe and one AppImage. Found: ${files[*]:-nothing}" >&2
+          if [ "${#files[@]}" -ne 3 ]; then
+            echo "Expected one exe, one AppImage and one Linux zip. Found: ${files[*]:-nothing}" >&2
             exit 1
           fi
           sha256sum "${files[@]}" > SHA256SUMS
@@ -335,7 +342,14 @@ jobs:
               echo "Windows SmartScreen may say \"Windows protected your PC\". That is normal for an unsigned file. If you expected this file and the SHA-256 matches, choose More info, then Keep, then Run anyway."
             fi
             echo
-            echo "Linux: the one-file Linux app is an AppImage. It needs FUSE 2 to start. Many current distros may not ship FUSE 2, including Arch and Omarchy (which is Arch-based). If it does not start, use the fallback:"
+            echo "Linux: download \`UMI_${TAG#v}_linux.zip\`, unpack it, and run:"
+            echo
+            echo '    ./UMI_*_amd64.AppImage --appimage-extract-and-run   # to try it, or'
+            echo '    ./install-linux.sh                                  # to put it in your menu'
+            echo
+            echo "The installer replaces the app your menu already opens and leaves your memory where it is. Running a newer installer later does the same."
+            echo
+            echo "The AppImage needs FUSE 2 to start. Many current distros may not ship FUSE 2, including Arch and Omarchy (which is Arch-based). If it does not start, use the fallback:"
             echo
             echo '    ./UMI_*.AppImage --appimage-extract-and-run'
             echo
@@ -361,6 +375,8 @@ jobs:
             dist/umi-window-*.exe.sha256
             dist/UMI_*_amd64.AppImage
             dist/UMI_*_amd64.AppImage.sha256
+            dist/UMI_*_linux.zip
+            dist/UMI_*_linux.zip.sha256
             dist/SHA256SUMS
           )
           if gh release view "$TAG" >/dev/null 2>&1; then
@@ -390,6 +406,8 @@ jobs:
             dist/umi-window-*.exe.sha256
             dist/UMI_*_amd64.AppImage
             dist/UMI_*_amd64.AppImage.sha256
+            dist/UMI_*_linux.zip
+            dist/UMI_*_linux.zip.sha256
             dist/SHA256SUMS
           )
           if gh release view "$TAG" --repo "$RELEASES_REPO" >/dev/null 2>&1; then
