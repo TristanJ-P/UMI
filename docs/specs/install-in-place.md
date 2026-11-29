@@ -29,6 +29,8 @@ Replacing the program file cannot touch that folder. The bug was two program fil
 
 ## How it is checked
 
+`./scripts/test-install-linux.sh` does the steps below under a fresh folder from `mktemp`, with a clean `HOME`. CI runs it on Linux. It never reads or writes the real home folder.
+
 On a fake home folder:
 
 1. Put an old app file at the path a menu entry points at, and a memory file with a known hash.

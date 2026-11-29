@@ -113,6 +113,7 @@ The bundler's strip step can fail on newer distros. The script retries once with
 Checks:
 
 - Run `cargo fetch --locked`, then `./scripts/test-offline.sh` from the repo root. That script runs the tests with the network blocked. Plain `cargo test` needs the probe port that the script sets.
+- Run `./scripts/test-install-linux.sh` to test the installer on a throwaway home folder. It never reads or writes the real home folder.
 - Library tests use a temp file, not a real person's home folder.
 - CI builds the library, the encryption crate (`umi-seal`), and the window on Linux and Windows.
 
