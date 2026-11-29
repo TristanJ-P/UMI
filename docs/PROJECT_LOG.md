@@ -171,3 +171,7 @@ Added `.github/workflows/release.yml` and `docs/SIGNING_AND_RELEASES.md`. A `v*`
 ## 2026-11-29, save actions renamed
 
 The three save-ish actions no longer read alike. Each pack's secondary button is now "Save this pack as text…", the backup button is "Back up encrypted memory…", and "Export all" is "Export all notes as text…". The backup and the text export now sit together at the bottom of the memory column under a "Keep a copy" heading, backup first, with the plain-text warning visible under the export. Handlers and file contents are unchanged; only the words and the placement moved. The new Japanese is pending a native-speaker check. This also takes the backup button out of the sticky packs panel, which removes one cause of it being pushed off-screen in a short window. Not run in the desktop window; the string and markup checks are in CI.
+
+## 2026-11-29, the Both pack is now For every AI
+
+The third pack is now called "For every AI" instead of "Both" in the pack heading, the pack counts, the copy button ("Copy for every AI") and the grant scope ("Read every pack"). The contents and behaviour are unchanged: every About me note, then every About my work note, under the same internal name `both`. The new Japanese is pending a native-speaker check. The pack-text tests now expect the new heading; the full suite runs in CI.
