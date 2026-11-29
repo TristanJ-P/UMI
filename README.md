@@ -32,6 +32,16 @@ Linux:
 1. The one-file Linux app is an AppImage, and it is coming in the next release. It is not in this repository yet, and there is no AppImage checksum to compare until it is published.
 2. Until then, build from source with the steps in "Build from source" below. That section is for developers.
 
+### Linux AppImage notes
+
+The AppImage needs FUSE 2 to start. Many current distros may not ship FUSE 2 by default, including Arch and Omarchy (which is Arch-based). If the app does not start, use the fallback:
+
+```bash
+./UMI_*.AppImage --appimage-extract-and-run
+```
+
+That fallback unpacks the AppImage into a temporary folder and runs it, so FUSE 2 is not needed. The AppImage was only tried on this computer, which runs Debian 13. It has not been run on Arch or Omarchy.
+
 ## First run
 
 1. Add a note. Tag it "me" or "work".
@@ -81,6 +91,20 @@ Linux:
 3. Clone this private repository.
 4. From the `window` folder, run `cargo fetch --locked`, then `cargo run`.
 5. The app creates two files under `$XDG_DATA_HOME/UMI/`, or `$HOME/.local/share/UMI/` if that is unset: `memory.sqlite` and `memory.sqlite.key`. Keep both files together.
+
+### Build the Linux AppImage
+
+The script `scripts/build-linux-appimage.sh` builds one Linux AppImage with the Tauri 2 CLI (`cargo tauri build`). It does not use Docker. It installs nothing except the Tauri 2 CLI, and only when that is missing or is not version 2. It needs the Ubuntu packages listed above, plus `dpkg-dev` (which supplies `dpkg-architecture`, needed by the bundler's GTK plugin), Rust 1.90.0, and network the first time the bundler downloads its helpers.
+
+```bash
+./scripts/build-linux-appimage.sh
+```
+
+The file lands at `window/target/release/bundle/appimage/UMI_0.1.1_amd64.AppImage`. That folder is gitignored.
+
+Build the release AppImage on `ubuntu-22.04`. The AppImage does not bundle glibc, so one built on Ubuntu 24.04 or newer will not start on older desktops. A build on another Linux computer is a smoke test only.
+
+The bundler's strip step can fail on newer distros. The script retries once with `NO_STRIP=true`.
 
 Checks:
 
