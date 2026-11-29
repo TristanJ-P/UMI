@@ -138,7 +138,9 @@ jobs:
       - name: Build the NSIS installer
         working-directory: window
         # The template is pinned to this CLI version in window/nsis/installer.nsi.
-        run: tauri build --bundles nsis -- --locked
+        # The equals sign stops --bundles from eating the -- that starts the
+        # arguments passed to cargo.
+        run: tauri build --bundles=nsis -- --locked
 
       - name: Stage the exe and installer
         id: stage
