@@ -36,7 +36,7 @@
     "native_speaker_check": "pending"
   },
   "copy_both": {
-    "text": "両方をコピーする",
+    "text": "すべてのAIにコピー",
     "native_speaker_check": "pending"
   },
   "copy_lines": {
@@ -256,7 +256,7 @@
     "native_speaker_check": "pending"
   },
   "grant_read_both": {
-    "text": "両方を読み取る",
+    "text": "すべてのパックを読む",
     "native_speaker_check": "pending"
   },
   "grant_read_me": {
@@ -388,7 +388,7 @@
     "native_speaker_check": "pending"
   },
   "pack_name_both": {
-    "text": "両方とも",
+    "text": "すべてのAIに",
     "native_speaker_check": "pending"
   },
   "pack_name_me": {
