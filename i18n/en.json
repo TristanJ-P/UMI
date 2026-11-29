@@ -27,7 +27,7 @@
     "text": "Copied. Windows clipboard history may keep it."
   },
   "copy_both": {
-    "text": "Copy Both"
+    "text": "Copy for every AI"
   },
   "copy_lines": {
     "text": "Copy these lines"
@@ -192,7 +192,7 @@
     "text": "Grant token"
   },
   "grant_read_both": {
-    "text": "Read Both"
+    "text": "Read every pack"
   },
   "grant_read_me": {
     "text": "Read About me"
@@ -291,7 +291,7 @@
     "text": "items"
   },
   "pack_name_both": {
-    "text": "Both"
+    "text": "For every AI"
   },
   "pack_name_me": {
     "text": "About me"

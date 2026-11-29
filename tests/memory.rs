@@ -181,7 +181,7 @@ fn three_packs_match_the_spec_on_a_fixed_clock() {
         "\n## About me\n\nLikes short answers.\n\n## About my work\n\nMakes paper boats.\n";
     assert_eq!(me, expect_pack("About me", me_body));
     assert_eq!(work, expect_pack("About my work", work_body));
-    assert_eq!(both, expect_pack("Both", both_body));
+    assert_eq!(both, expect_pack("For every AI", both_body));
     assert!(!me.contains("Makes paper boats."));
     assert!(!work.contains("Likes short answers."));
     assert_eq!(both.matches("Likes short answers.").count(), 1);
@@ -214,7 +214,7 @@ fn three_packs_match_the_spec_on_a_fixed_clock() {
     assert_eq!(
         empty_both,
         expect_pack(
-            "Both",
+            "For every AI",
             "\n## About me\n\nThere is nothing in this pack yet.\n\n## About my work\n\nThere is nothing in this pack yet.\n"
         )
     );
@@ -234,7 +234,7 @@ fn three_packs_match_the_spec_on_a_fixed_clock() {
     assert_eq!(
         half,
         expect_pack(
-            "Both",
+            "For every AI",
             "\n## About me\n\n## About my work\n\nMakes paper boats.\n"
         )
     );

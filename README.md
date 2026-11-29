@@ -9,7 +9,7 @@ UMI is a free app for your own memory. Your notes live in one encrypted file on 
 ## What it does
 
 - Keeps your notes in one encrypted file on your computer.
-- Builds three packs from them: About me, About my work, and Both.
+- Builds three packs from them: About me, About my work, and For every AI.
 - Lets you copy a pack and paste it into any AI chat.
 - Lets an AI read one pack for a short time through a temporary key you can turn off.
 - Opening UMI again brings the same window forward; only one copy can hold the memory file.
@@ -45,7 +45,7 @@ That fallback unpacks the AppImage into a temporary folder and runs it, so FUSE 
 ## First run
 
 1. Add a note. Tag it "me" or "work".
-2. Copy a pack: click Copy About me, Copy About my work, or Copy Both, then paste it where you want.
+2. Copy a pack: click Copy About me, Copy About my work, or Copy for every AI, then paste it where you want.
 3. Give an AI a key: turn on a grant with a name, a scope (which pack), and an expiry. The app shows a one-time key once. Copy it, then give it to the AI with the origin and pack name.
 4. Revoke it: click Turn off. Future reads are refused. Reads that already happened are not undone.
 
