@@ -168,3 +168,6 @@ The version is 0.1.1 in `Cargo.toml`, `umi-seal/Cargo.toml`, `window/Cargo.toml`
 
 Added `.github/workflows/release.yml` and `docs/SIGNING_AND_RELEASES.md`. A `v*` tag builds the Windows exe and the Linux AppImage on `ubuntu-22.04`, writes SHA-256 sidecars and `SHA256SUMS`, and creates or updates a GitHub Release. Manual runs and pull requests build and upload Actions artifacts only, never a release. Windows signing is skipped unless the Azure settings are present, and the unsigned exe still uploads. The repo stays private. No tag was pushed and no release was created. Merge waits on review.
 
+## 2026-11-29, the Both pack is now For every AI
+
+The third pack is now called "For every AI" instead of "Both" in the pack heading, the pack counts, the copy button ("Copy for every AI") and the grant scope ("Read every pack"). The contents and behaviour are unchanged: every About me note, then every About my work note, under the same internal name `both`. The new Japanese is pending a native-speaker check. The pack-text tests now expect the new heading; the full suite runs in CI.
