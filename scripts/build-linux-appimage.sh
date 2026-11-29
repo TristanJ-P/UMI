@@ -177,9 +177,10 @@ else
   fi
 fi
 
-appimage="$(find "${root}/window/target/release/bundle/appimage" -maxdepth 1 -name '*.AppImage' -type f | head -n 1)"
-if [[ -z "${appimage}" ]]; then
-  echo "No AppImage was produced under window/target/release/bundle/appimage." >&2
+version="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1], encoding="utf-8"))["version"])' "${root}/window/tauri.conf.json")"
+appimage="${root}/window/target/release/bundle/appimage/UMI_${version}_amd64.AppImage"
+if [[ ! -f "${appimage}" ]]; then
+  echo "No AppImage was produced at ${appimage}." >&2
   exit 1
 fi
 
