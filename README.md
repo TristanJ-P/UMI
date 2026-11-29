@@ -16,23 +16,21 @@ UMI is a free app for your own memory. Your notes live in one encrypted file on 
 
 ## Install
 
-There is no installer in this repository yet. You build the app yourself. `cargo run` downloads crates while it builds; that download is for the build, not a call the app makes.
+UMI comes as one file. You do not need Rust to run it, and you do not build it yourself.
 
 Windows (first):
 
-1. Install Rust 1.90.0 and the Microsoft C++ build tools (the "Desktop development with C++" workload).
-2. Clone this repo.
-3. From the `window` folder, run `cargo fetch --locked`, then `cargo run`.
-4. The memory file is `%LOCALAPPDATA%\UMI\memory.sqlite`. It is encrypted on disk. Windows unlocks its key from your sign-in, so you type no password.
+1. Download the one UMI `.exe` file from https://universalmemoryinjector.com/download. The public Windows file is given out from that site. This code repository is private, so there is no public download page on GitHub.
+2. Check the file before you run it. The download page gives a SHA-256 checksum. Compare it with the file you saved. On Windows, open a terminal and run `certutil -hashfile <file> SHA256`.
+3. The file is not code-signed. Windows SmartScreen may say "Windows protected your PC". That warning is normal for an unsigned file. Run the file only if you got it from the site and the checksum matches.
+4. Double-click the file. The memory file is `%LOCALAPPDATA%\UMI\memory.sqlite`. It is encrypted on disk. Windows unlocks its key from your sign-in, so you type no password.
 
 Windows 11 already includes WebView2, the part that draws the window.
 
 Linux:
 
-1. Install Rust 1.90.0.
-2. Clone this repo.
-3. From the `window` folder, run `cargo fetch --locked`, then `cargo run`.
-4. The app creates two files under `$XDG_DATA_HOME/UMI/`, or `$HOME/.local/share/UMI/` if that is unset: `memory.sqlite` and `memory.sqlite.key`. Keep both files together.
+1. The one-file Linux app is an AppImage, and it is coming in the next release. It is not in this repository yet, and there is no AppImage checksum to compare until it is published.
+2. Until then, build from source with the steps in "Build from source" below. That section is for developers.
 
 ## First run
 
@@ -61,10 +59,32 @@ Back up both files together. Losing the key file means the notes cannot be opene
 
 ## Build from source
 
-For developers:
+For developers only. A normal user installs with the one file above and does not need this section or Rust.
 
-- Rust 1.90.0 (see `rust-toolchain.toml`).
-- Run `cargo fetch --locked`, then `./scripts/test-offline.sh`, which runs the tests with the network blocked. Plain `cargo test` needs the probe port that the script sets.
+You need Rust 1.90.0 (see `rust-toolchain.toml`). The first build downloads Rust crates. That download is for the build, not a call the app makes.
+
+Windows:
+
+1. Install Rust 1.90.0 and the Microsoft C++ build tools (the "Desktop development with C++" workload).
+2. Clone this private repository.
+3. From the `window` folder, run `cargo fetch --locked`, then `cargo run`.
+4. The memory file is `%LOCALAPPDATA%\UMI\memory.sqlite`.
+
+Linux:
+
+1. Install Rust 1.90.0.
+2. Install the system packages the window build needs (Ubuntu package names):
+   ```bash
+   sudo apt-get install libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libgtk-3-dev
+   ```
+   CI installs the first four on Ubuntu. `libgtk-3-dev` is needed to build the window and also comes in as a dependency of `libwebkit2gtk-4.1-dev`.
+3. Clone this private repository.
+4. From the `window` folder, run `cargo fetch --locked`, then `cargo run`.
+5. The app creates two files under `$XDG_DATA_HOME/UMI/`, or `$HOME/.local/share/UMI/` if that is unset: `memory.sqlite` and `memory.sqlite.key`. Keep both files together.
+
+Checks:
+
+- Run `cargo fetch --locked`, then `./scripts/test-offline.sh` from the repo root. That script runs the tests with the network blocked. Plain `cargo test` needs the probe port that the script sets.
 - Library tests use a temp file, not a real person's home folder.
 - CI builds the library, the encryption crate (`umi-seal`), and the window on Linux and Windows.
 
