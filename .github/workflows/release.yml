@@ -29,6 +29,8 @@ on:
       - '.github/workflows/release.yml'
       - 'scripts/build-linux-appimage.sh'
       - 'scripts/install-linux.sh'
+      - 'window/tauri.conf.json'
+      - 'window/nsis/**'
 
 permissions:
   contents: read
@@ -98,7 +100,7 @@ jobs:
           echo "Version: ${version}"
 
   windows:
-    name: Windows exe
+    name: Windows installer and exe
     needs: version
     runs-on: windows-latest
     permissions:
@@ -107,6 +109,7 @@ jobs:
     outputs:
       signed: ${{ steps.detect.outputs.enabled }}
       asset: ${{ steps.stage.outputs.asset }}
+      setup: ${{ steps.stage.outputs.setup }}
     env:
       # Empty when the setting is absent. The signing steps check these.
       AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
@@ -129,16 +132,31 @@ jobs:
         working-directory: window
         run: cargo build --release --locked
 
-      - name: Stage the exe
+      - name: Install the Tauri 2 CLI
+        run: npm install --global @tauri-apps/cli@2.12.6
+
+      - name: Build the NSIS installer
+        working-directory: window
+        # The template is pinned to this CLI version in window/nsis/installer.nsi.
+        run: tauri build --bundles nsis -- --locked
+
+      - name: Stage the exe and installer
         id: stage
         shell: pwsh
         env:
           VERSION: ${{ needs.version.outputs.version }}
         run: |
           New-Item -ItemType Directory -Force -Path release | Out-Null
-          $name = "umi-window-$env:VERSION.exe"
-          Copy-Item "window\target\release\umi-window.exe" "release\$name"
-          "asset=$name" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          $exe = "umi-window-$env:VERSION.exe"
+          Copy-Item "window\target\release\umi-window.exe" "release\$exe"
+          $setup = Get-ChildItem "window\target\release\bundle\nsis\*setup.exe" | Select-Object -First 1
+          if (-not $setup) {
+            throw "No NSIS setup.exe was produced under window\target\release\bundle\nsis."
+          }
+          $setupName = "UMI_$($env:VERSION)_x64-setup.exe"
+          Copy-Item $setup.FullName "release\$setupName"
+          "asset=$exe" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "setup=$setupName" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
 
       - name: Detect optional Authenticode settings
         id: detect
@@ -164,14 +182,16 @@ jobs:
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
-      - name: Sign the exe with Artifact Signing
+      - name: Sign the exe and installer with Artifact Signing
         if: env.AZURE_CLIENT_ID != '' && env.AZURE_TENANT_ID != '' && env.AZURE_SUBSCRIPTION_ID != '' && env.ARTIFACT_SIGNING_ACCOUNT != '' && env.ARTIFACT_SIGNING_PROFILE != '' && env.ARTIFACT_SIGNING_ENDPOINT != ''
         uses: azure/artifact-signing-action@v2
         with:
           endpoint: ${{ vars.ARTIFACT_SIGNING_ENDPOINT }}
           signing-account-name: ${{ vars.ARTIFACT_SIGNING_ACCOUNT }}
           certificate-profile-name: ${{ vars.ARTIFACT_SIGNING_PROFILE }}
-          files: ${{ github.workspace }}\release\${{ steps.stage.outputs.asset }}
+          files: |
+            ${{ github.workspace }}\release\${{ steps.stage.outputs.asset }}
+            ${{ github.workspace }}\release\${{ steps.stage.outputs.setup }}
           file-digest: SHA256
           timestamp-rfc3161: http://timestamp.acs.microsoft.com
           timestamp-digest: SHA256
@@ -186,15 +206,18 @@ jobs:
           exclude-azure-developer-cli-credential: true
           exclude-interactive-browser-credential: true
 
-      - name: Write the SHA-256 sidecar
+      - name: Write the SHA-256 sidecars
         shell: pwsh
         env:
           ASSET: ${{ steps.stage.outputs.asset }}
+          SETUP: ${{ steps.stage.outputs.setup }}
         run: |
-          $path = "release\$env:ASSET"
-          $hash = (Get-FileHash -Algorithm SHA256 -Path $path).Hash.ToLowerInvariant()
-          Set-Content -Path "release\$($env:ASSET).sha256" -Value "$hash  $($env:ASSET)" -NoNewline
-          Write-Host "SHA-256: $hash"
+          foreach ($name in @($env:ASSET, $env:SETUP)) {
+            $path = "release\$name"
+            $hash = (Get-FileHash -Algorithm SHA256 -Path $path).Hash.ToLowerInvariant()
+            Set-Content -Path "release\$name.sha256" -Value "$hash  $name" -NoNewline
+            Write-Host "SHA-256 ($name): $hash"
+          }
 
       - name: Upload the Windows artifacts
         uses: actions/upload-artifact@v4
@@ -203,6 +226,8 @@ jobs:
           path: |
             release/umi-window-*.exe
             release/umi-window-*.exe.sha256
+            release/UMI_*_x64-setup.exe
+            release/UMI_*_x64-setup.exe.sha256
           if-no-files-found: error
 
   linux:
@@ -288,13 +313,13 @@ jobs:
           set -euo pipefail
           cd dist
           files=()
-          for f in umi-window-*.exe UMI_*_amd64.AppImage UMI_*_linux.zip; do
+          for f in umi-window-*.exe UMI_*_x64-setup.exe UMI_*_amd64.AppImage UMI_*_linux.zip; do
             if [ -f "$f" ]; then
               files+=("$f")
             fi
           done
-          if [ "${#files[@]}" -ne 3 ]; then
-            echo "Expected one exe, one AppImage and one Linux zip. Found: ${files[*]:-nothing}" >&2
+          if [ "${#files[@]}" -ne 4 ]; then
+            echo "Expected one exe, one Windows installer, one AppImage and one Linux zip. Found: ${files[*]:-nothing}" >&2
             exit 1
           fi
           sha256sum "${files[@]}" > SHA256SUMS
@@ -335,10 +360,14 @@ jobs:
           {
             echo "UMI ${TAG} for Windows and Linux."
             echo
+            echo "Windows: download \`UMI_${TAG#v}_x64-setup.exe\` and run it. It installs for your Windows account only, so it needs no administrator. It puts the app in \`%LOCALAPPDATA%\\Programs\\UMI\`, replaces an older UMI in place, and never touches your memory in \`%LOCALAPPDATA%\\UMI\`."
+            echo
+            echo "The one-file \`umi-window-${TAG#v}.exe\` is still attached if you would rather not use an installer."
+            echo
             if [ "${SIGNED}" = "true" ]; then
-              echo "Windows: the \`.exe\` file is Authenticode-signed."
+              echo "Windows: the Windows files are Authenticode-signed."
             else
-              echo "Windows: the \`.exe\` file is not code-signed."
+              echo "Windows: the Windows files are not code-signed."
               echo
               echo "Windows SmartScreen may say \"Windows protected your PC\". That is normal for an unsigned file. If you expected this file and the SHA-256 matches, choose More info, then Keep, then Run anyway."
             fi
@@ -360,6 +389,7 @@ jobs:
             echo
             echo "On Windows, compare the file with its \`.sha256\` sidecar, or run:"
             echo
+            echo '    certutil -hashfile UMI_*_x64-setup.exe SHA256'
             echo '    certutil -hashfile umi-window-*.exe SHA256'
           } > release-notes.md
 
@@ -374,6 +404,8 @@ jobs:
           assets=(
             dist/umi-window-*.exe
             dist/umi-window-*.exe.sha256
+            dist/UMI_*_x64-setup.exe
+            dist/UMI_*_x64-setup.exe.sha256
             dist/UMI_*_amd64.AppImage
             dist/UMI_*_amd64.AppImage.sha256
             dist/UMI_*_linux.zip
@@ -405,6 +437,8 @@ jobs:
           assets=(
             dist/umi-window-*.exe
             dist/umi-window-*.exe.sha256
+            dist/UMI_*_x64-setup.exe
+            dist/UMI_*_x64-setup.exe.sha256
             dist/UMI_*_amd64.AppImage
             dist/UMI_*_amd64.AppImage.sha256
             dist/UMI_*_linux.zip

@@ -20,10 +20,12 @@ UMI comes as one file. You do not need Rust to run it, and you do not build it y
 
 Windows (first):
 
-1. Download the one UMI `.exe` file from https://universalmemoryinjector.com/download. The public Windows file is given out from that site. This code repository is private, so there is no public download page on GitHub.
-2. Check the file before you run it. The download page gives a SHA-256 checksum. Compare it with the file you saved. On Windows, open a terminal and run `certutil -hashfile <file> SHA256`.
+1. Download `UMI_<version>_x64-setup.exe` from https://universalmemoryinjector.com/download. The public Windows file is given out from that site. This code repository is private, so there is no public download page on GitHub.
+2. Check the file before you run it. The download page gives a SHA-256 checksum. Compare it with the file you saved. On Windows, open a terminal and run `certutil -hashfile UMI_<version>_x64-setup.exe SHA256`.
 3. The file is not code-signed. Windows SmartScreen may say "Windows protected your PC". That warning is normal for an unsigned file. Run the file only if you got it from the site and the checksum matches.
-4. Double-click the file. The memory file is `%LOCALAPPDATA%\UMI\memory.sqlite`. It is encrypted on disk. Windows unlocks its key from your sign-in, so you type no password.
+4. Double-click the installer. It installs UMI for your Windows account only, so it needs no administrator. The program goes in `%LOCALAPPDATA%\Programs\UMI`, and the Start menu gets a UMI entry.
+5. A newer installer replaces the older UMI in the same folder. Your memory is in `%LOCALAPPDATA%\UMI\memory.sqlite` and the installer never writes there. Windows unlocks its key from your sign-in, so you type no password.
+6. If you would rather not use an installer, the loose `umi-window-<version>.exe` is still on the release page. It is one file with no setup.
 
 Windows 11 already includes WebView2, the part that draws the window.
 
@@ -66,7 +68,7 @@ Back up both files together. Losing the key file means the notes cannot be opene
 
 - No cloud, no account, no telemetry. The approved address list is empty.
 - An encrypted file from the older build that kept its key only for one session is refused and left untouched. A plain SQLite file from the very first build is migrated when it is opened.
-- CI builds and tests the code on Linux and Windows, but it does not open or draw the desktop window. A person must run the real window on Windows before anyone says it works there.
+- CI builds and tests the code on Linux and Windows, but it does not open or draw the desktop window. A person must run the real window on Windows before anyone says it works there. The Windows installer is built on a Windows runner in CI; it has not been installed on a real Windows PC yet.
 - Japanese text is pending a native-speaker check.
 - Deleting an item removes the row. It does not wipe old bytes on disk.
 - A pasted pack can be kept by whoever receives it. UMI cannot revoke a pasted pack.

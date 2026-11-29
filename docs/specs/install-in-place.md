@@ -25,7 +25,8 @@ Replacing the program file cannot touch that folder. The bug was two program fil
 
 - No auto-update, no background check, no network call. The user downloads and runs the installer.
 - No change to the memory format, the key file, the app's code or the Windows exe.
-- Windows gets the same property later, from an NSIS installer that upgrades in place. This change does not add it.
+- Windows gets the same property from its own NSIS installer, in
+  `docs/specs/install-windows.md`. This change does not add it.
 
 ## How it is checked
 
