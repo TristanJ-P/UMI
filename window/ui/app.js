@@ -139,7 +139,9 @@ function paintChrome(page) {
   fillSelect();
   paintSave();
   paintCancelVisibility();
+  pair("keep-heading", "keep_heading");
   pair("export-all", "export_all");
+  pair("export-warning", "export_note");
   pair("backup", "backup_button");
   pair("backup-note", "backup_note");
   pair("delete-all", "delete_all");
@@ -757,11 +759,14 @@ async function backUp() {
 
 async function exportAll() {
   const page = await call("export_all", {});
+  const out = document.getElementById("export-result");
+  out.textContent = "";
   if (!page.ok) {
     showError(page.error, "export");
     return;
   }
-  document.getElementById("saved").textContent = line("saved_to") + "\n" + page.path;
+  clearError();
+  out.textContent = line("saved_to") + "\n" + page.path;
 }
 
 async function removeAll() {

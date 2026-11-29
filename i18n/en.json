@@ -99,13 +99,13 @@
     "text": "Delete removes the row. It does not wipe the old bytes on disk."
   },
   "download_both": {
-    "text": "Save as file…"
+    "text": "Save this pack as text…"
   },
   "download_me": {
-    "text": "Save as file…"
+    "text": "Save this pack as text…"
   },
   "download_work": {
-    "text": "Save as file…"
+    "text": "Save this pack as text…"
   },
   "empty_intro": {
     "text": "UMI keeps what AIs should know about you, on this PC only. Add your first memory, then copy a pack into any AI chat."
@@ -117,10 +117,10 @@
     "text": "Edit"
   },
   "export_all": {
-    "text": "Export all"
+    "text": "Export all notes as text…"
   },
   "export_note": {
-    "text": "This file is a plain-text copy of every item. Encrypting the memory file does not cover this export."
+    "text": "Plain text. Anyone who opens it can read your notes."
   },
   "empty_pack": {
     "text": "There is nothing in this pack yet."
@@ -399,7 +399,7 @@
     "text": "UMI"
   },
   "backup_button": {
-    "text": "Back up memory"
+    "text": "Back up encrypted memory…"
   },
   "backup_note": {
     "text": "Back up both files together. Without the key file, the notes cannot be opened."
@@ -415,5 +415,8 @@
   },
   "could_not_backup": {
     "text": "The backup could not be made. Nothing in your memory was changed."
+  },
+  "keep_heading": {
+    "text": "Keep a copy"
   }
 }

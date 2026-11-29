@@ -132,15 +132,15 @@
     "native_speaker_check": "pending"
   },
   "download_both": {
-    "text": "ファイルに保存",
+    "text": "このパックをテキストで保存…",
     "native_speaker_check": "pending"
   },
   "download_me": {
-    "text": "ファイルに保存",
+    "text": "このパックをテキストで保存…",
     "native_speaker_check": "pending"
   },
   "download_work": {
-    "text": "ファイルに保存",
+    "text": "このパックをテキストで保存…",
     "native_speaker_check": "pending"
   },
   "empty_intro": {
@@ -156,11 +156,11 @@
     "native_speaker_check": "pending"
   },
   "export_all": {
-    "text": "全部を書き出す",
+    "text": "すべてのメモをテキストで書き出し…",
     "native_speaker_check": "pending"
   },
   "export_note": {
-    "text": "このファイルは、すべての項目を平文で写したものです。メモリファイルの暗号化は、この書き出しには及びません。",
+    "text": "平文です。開いた人は誰でもメモを読めます。",
     "native_speaker_check": "pending"
   },
   "empty_pack": {
@@ -532,7 +532,7 @@
     "native_speaker_check": "pending"
   },
   "backup_button": {
-    "text": "メモリをバックアップ",
+    "text": "暗号化メモリをバックアップ…",
     "native_speaker_check": "pending"
   },
   "backup_note": {
@@ -553,6 +553,10 @@
   },
   "could_not_backup": {
     "text": "バックアップを作成できませんでした。メモリの内容は変更していません。",
+    "native_speaker_check": "pending"
+  },
+  "keep_heading": {
+    "text": "コピーを保管",
     "native_speaker_check": "pending"
   }
 }

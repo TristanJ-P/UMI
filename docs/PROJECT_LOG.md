@@ -168,3 +168,6 @@ The version is 0.1.1 in `Cargo.toml`, `umi-seal/Cargo.toml`, `window/Cargo.toml`
 
 Added `.github/workflows/release.yml` and `docs/SIGNING_AND_RELEASES.md`. A `v*` tag builds the Windows exe and the Linux AppImage on `ubuntu-22.04`, writes SHA-256 sidecars and `SHA256SUMS`, and creates or updates a GitHub Release. Manual runs and pull requests build and upload Actions artifacts only, never a release. Windows signing is skipped unless the Azure settings are present, and the unsigned exe still uploads. The repo stays private. No tag was pushed and no release was created. Merge waits on review.
 
+## 2026-11-29, save actions renamed
+
+The three save-ish actions no longer read alike. Each pack's secondary button is now "Save this pack as text…", the backup button is "Back up encrypted memory…", and "Export all" is "Export all notes as text…". The backup and the text export now sit together at the bottom of the memory column under a "Keep a copy" heading, backup first, with the plain-text warning visible under the export. Handlers and file contents are unchanged; only the words and the placement moved. The new Japanese is pending a native-speaker check. This also takes the backup button out of the sticky packs panel, which removes one cause of it being pushed off-screen in a short window. Not run in the desktop window; the string and markup checks are in CI.
