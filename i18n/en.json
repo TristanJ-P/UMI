@@ -120,7 +120,7 @@
     "text": "Export all notes as text…"
   },
   "export_note": {
-    "text": "Plain text. Anyone who opens it can read your notes."
+    "text": "This file is a plain-text copy of every item. Encrypting the memory file does not cover this export."
   },
   "empty_pack": {
     "text": "There is nothing in this pack yet."
@@ -418,5 +418,8 @@
   },
   "keep_heading": {
     "text": "Keep a copy"
+  },
+  "export_warning": {
+    "text": "Plain text. Anyone who opens it can read your notes."
   }
 }

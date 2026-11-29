@@ -141,7 +141,7 @@ function paintChrome(page) {
   paintCancelVisibility();
   pair("keep-heading", "keep_heading");
   pair("export-all", "export_all");
-  pair("export-warning", "export_note");
+  pair("export-warning", "export_warning");
   pair("backup", "backup_button");
   pair("backup-note", "backup_note");
   pair("delete-all", "delete_all");
