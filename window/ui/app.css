@@ -795,3 +795,13 @@ pre:empty {
 body.strip-aside .umi-strip {
   display: none;
 }
+
+.keep-block {
+  border-top: 1px solid var(--foam-200);
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+}
+
+.keep-warning {
+  color: var(--vermilion-600);
+}
