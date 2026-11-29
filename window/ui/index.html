@@ -66,11 +66,6 @@
           <summary id="packs-help-label"></summary>
           <p id="pack-path-note" class="note"></p>
         </details>
-        <p class="row backup-row">
-          <button type="button" id="backup" class="btn"></button>
-        </p>
-        <p id="backup-note" class="note"></p>
-        <p id="backup-result" class="note path-line"></p>
       </section>
 
       <details class="strip-fold" id="grants-panel">
@@ -176,9 +171,19 @@
         </form>
         <p id="empty" class="empty"></p>
         <div id="items"></div>
-        <p class="row danger-row">
-          <button type="button" id="export-all" class="btn"></button>
-        </p>
+        <section class="keep-block" aria-labelledby="keep-heading">
+          <h3 id="keep-heading" class="zone-title"></h3>
+          <p class="row">
+            <button type="button" id="backup" class="btn"></button>
+          </p>
+          <p id="backup-note" class="note"></p>
+          <p id="backup-result" class="note path-line"></p>
+          <p class="row">
+            <button type="button" id="export-all" class="btn"></button>
+          </p>
+          <p id="export-warning" class="note keep-warning"></p>
+          <p id="export-result" class="note path-line"></p>
+        </section>
         <p class="row danger-zone">
           <button type="button" id="delete-all" class="btn btn-danger-outline"></button>
         </p>

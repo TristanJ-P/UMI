@@ -312,7 +312,7 @@ fn paste_only_shows_text_and_does_not_write_another_app() {
     assert!(en.contains("Let an AI read one of your packs through MCP"));
     assert!(en.contains("does not put packs in the cloud"));
     assert!(en.contains("Saved. The matching pack is on the clipboard."));
-    assert!(en.contains("Save as file"));
+    assert!(en.contains("Save this pack as text"));
     assert!(en.contains("\"text\": \"About me\""));
     assert!(en.contains("\"text\": \"About my work\""));
     assert!(en.contains("Copied. Windows clipboard history may keep it."));
