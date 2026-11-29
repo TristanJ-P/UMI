@@ -14,6 +14,7 @@
     "allow-delete-item",
     "allow-delete-all",
     "allow-export-all",
+    "allow-backup-memory",
     "allow-create-grant",
     "allow-revoke-grant",
     "allow-revoke-all-grants",
