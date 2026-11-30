@@ -183,3 +183,7 @@ The third pack is now called "For every AI" instead of "Both" in the pack headin
 ## 2026-11-30, version 0.1.2
 
 The version is 0.1.2 in `Cargo.toml`, `umi-seal/Cargo.toml`, `window/Cargo.toml`, `window/tauri.conf.json`, and the guard in `tests/desk.rs`. The two lockfiles are updated so only `umi`, `umi-seal`, and `umi-window` change; no third-party crate moved. This release carries the Linux installer that replaces the app in place and leaves the memory folder alone, the three renamed save actions, and the "For every AI" pack name. A `v0.1.2` tag builds the Windows exe and the Linux zip holding the AppImage, `install-linux.sh` and the icon on `ubuntu-22.04`. The Windows installer is not in this release.
+
+## 2026-11-30, fix the release publish job
+
+The v0.1.2 tag built every file, then failed at "Create or update the GitHub Release": the publish job never checked the repository out, and `gh release create --target` calls git, so it stopped with "fatal: not a git repository". The release itself was published by hand from that run's own checksum-verified artifacts. This adds a checkout to the publish job so the next tag publishes itself. No change to any built file.
