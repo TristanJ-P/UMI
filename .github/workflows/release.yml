@@ -319,6 +319,9 @@ jobs:
     permissions:
       contents: write
     steps:
+      - name: Check out the repo
+        uses: actions/checkout@v4
+
       - name: Download the built files
         uses: actions/download-artifact@v4
         with:
