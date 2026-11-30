@@ -179,3 +179,7 @@ The three save-ish actions no longer read alike. Each pack's secondary button is
 ## 2026-11-29, the Both pack is now For every AI
 
 The third pack is now called "For every AI" instead of "Both" in the pack heading, the pack counts, the copy button ("Copy for every AI") and the grant scope ("Read every pack"). The contents and behaviour are unchanged: every About me note, then every About my work note, under the same internal name `both`. The new Japanese is pending a native-speaker check. The pack-text tests now expect the new heading; the full suite runs in CI.
+
+## 2026-11-30, version 0.1.2
+
+The version is 0.1.2 in `Cargo.toml`, `umi-seal/Cargo.toml`, `window/Cargo.toml`, `window/tauri.conf.json`, and the guard in `tests/desk.rs`. The two lockfiles are updated so only `umi`, `umi-seal`, and `umi-window` change; no third-party crate moved. This release carries the Linux installer that replaces the app in place and leaves the memory folder alone, the three renamed save actions, and the "For every AI" pack name. A `v0.1.2` tag builds the Windows exe and the Linux zip holding the AppImage, `install-linux.sh` and the icon on `ubuntu-22.04`. The Windows installer is not in this release.

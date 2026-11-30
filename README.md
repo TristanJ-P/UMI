@@ -104,7 +104,7 @@ The script `scripts/build-linux-appimage.sh` builds one Linux AppImage with the 
 ./scripts/build-linux-appimage.sh
 ```
 
-The file lands at `window/target/release/bundle/appimage/UMI_0.1.1_amd64.AppImage`. That folder is gitignored.
+The file lands at `window/target/release/bundle/appimage/UMI_0.1.2_amd64.AppImage`. That folder is gitignored.
 
 Build the release AppImage on `ubuntu-22.04`. The AppImage does not bundle glibc, so one built on Ubuntu 24.04 or newer will not start on older desktops. A build on another Linux computer is a smoke test only.
 
