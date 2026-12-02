@@ -13,7 +13,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::catalog;
 use crate::error::{Error, ErrorKind};
-use crate::pack::{local_stamp_now, render_pack, PackKind, Phrases};
+use crate::pack::{local_stamp_now, render_pack, render_pack_body, PackKind, Phrases};
 use crate::store::{Grant, Item, ReadLogEntry, Store, Suggestion, Tag};
 use crate::token::{hash_token, new_token};
 
@@ -250,19 +250,35 @@ impl Session {
         )
     }
 
+    /// The body of one pack: the notes only, without the warning or header.
+    ///
+    /// The Copy buttons put this on the clipboard.
+    pub fn pack_body(&self, kind: &str) -> Result<String, Error> {
+        let items = self.store.list()?;
+        Ok(render_pack_body(parse_kind(kind)?, &items, &self.phrases))
+    }
+
     /// The same pack, wrapped so the window can show it or say the call failed.
+    ///
+    /// `pack` is the whole text. `body` is the notes only, for the clipboard.
     pub fn pack_json(&self, kind: &str) -> String {
         match self.pack(kind) {
-            Ok(pack) => {
-                let mut out = String::from("{");
-                push_key(&mut out, "ok");
-                out.push_str("true");
-                out.push(',');
-                push_key(&mut out, "pack");
-                push_json_string(&mut out, &pack);
-                out.push('}');
-                out
-            }
+            Ok(pack) => match self.pack_body(kind) {
+                Ok(body) => {
+                    let mut out = String::from("{");
+                    push_key(&mut out, "ok");
+                    out.push_str("true");
+                    out.push(',');
+                    push_key(&mut out, "pack");
+                    push_json_string(&mut out, &pack);
+                    out.push(',');
+                    push_key(&mut out, "body");
+                    push_json_string(&mut out, &body);
+                    out.push('}');
+                    out
+                }
+                Err(err) => error_json(machine_code(&err)),
+            },
             Err(err) => error_json(machine_code(&err)),
         }
     }

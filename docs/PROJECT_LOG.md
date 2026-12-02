@@ -183,3 +183,7 @@ The third pack is now called "For every AI" instead of "Both" in the pack headin
 ## 2026-11-30, version 0.1.2
 
 The version is 0.1.2 in `Cargo.toml`, `umi-seal/Cargo.toml`, `window/Cargo.toml`, `window/tauri.conf.json`, and the guard in `tests/desk.rs`. The two lockfiles are updated so only `umi`, `umi-seal`, and `umi-window` change; no third-party crate moved. This release carries the Linux installer that replaces the app in place and leaves the memory folder alone, the three renamed save actions, and the "For every AI" pack name. A `v0.1.2` tag builds the Windows exe and the Linux zip holding the AppImage, `install-linux.sh` and the icon on `ubuntu-22.04`. The Windows installer is not in this release.
+
+## 2026-12-02, copy only the notes
+
+The Copy About me, Copy About my work and Copy for every AI buttons now put only the section text on the clipboard: the `## About me` and/or `## About my work` heading and its notes. The bilingual paste warning and the Pack, Date, UMI version and Size header stay in the saved pack file and in a pack read through MCP, and the warning stays on screen next to the buttons. Saving an item copies the same notes text. The pack preview now shows the same notes that were copied. A new `render_pack_body` function builds this text from the same generator, and `tests/memory.rs` checks that the warning and header are absent. No user-facing string changed. The desktop window was not clicked; the offline suite runs in CI.
