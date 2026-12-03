@@ -1,6 +1,6 @@
 {
   "productName": "UMI",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "identifier": "local.umi.window",
   "build": {
     "frontendDist": "ui"
