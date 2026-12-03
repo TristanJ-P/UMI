@@ -68,6 +68,7 @@ fn main() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            build_version,
             snapshot,
             add_item,
             suggest_addition,
@@ -268,6 +269,12 @@ fn lock(state: &AppState) -> std::sync::MutexGuard<'_, Boot> {
         .inner
         .lock()
         .unwrap_or_else(|poison| poison.into_inner())
+}
+
+/// The version this build was compiled as. The window shows it in a corner.
+#[tauri::command]
+fn build_version() -> String {
+    env!("CARGO_PKG_VERSION").to_string()
 }
 
 #[tauri::command]
