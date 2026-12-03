@@ -47,7 +47,8 @@ empty, and a test fails if that changes.
   what the notes said.
 - **AI writes wait for you.** An AI can only suggest an addition. Nothing enters
   your memory until you approve it in the window.
-- **Yours to take away.** Export everything, back up both files, or delete it all.
+- **Yours to take away.** Export everything, back up the memory file (and on Linux
+  its key file), or delete it all.
 
 ## 📦 The three packs
 
