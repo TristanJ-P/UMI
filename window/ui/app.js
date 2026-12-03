@@ -791,9 +791,9 @@ async function copyPack(kind) {
     showError(page.error, "pack");
     return;
   }
-  setPackPreview(page.pack);
+  setPackPreview(page.body);
   try {
-    await navigator.clipboard.writeText(page.pack);
+    await navigator.clipboard.writeText(page.body);
     showCopiedPopup("copied_pack");
     clearError();
   } catch (_err) {
@@ -808,9 +808,9 @@ async function copyPackAfterSave(kind) {
     showError(page.error, "pack");
     return;
   }
-  setPackPreview(page.pack);
+  setPackPreview(page.body);
   try {
-    await navigator.clipboard.writeText(page.pack);
+    await navigator.clipboard.writeText(page.body);
     showCopiedPopup("copied_on_save");
     clearError();
   } catch (_err) {
