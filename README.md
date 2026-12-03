@@ -2,7 +2,7 @@
   <a href="docs/brand/banner.svg"><img src="docs/brand/banner.svg" alt="UMI: Universal Memory Injector. One memory, every model." width="100%"></a>
 </p>
 
-<h3 align="center">Your notes, in one encrypted file on your own computer. Any AI can read them through a key you can revoke.</h3>
+<h3 align="center">Your notes, in one encrypted file on your own computer. Any chat gets them by paste; a tool that speaks MCP gets them through a key you can revoke.</h3>
 
 <p align="center">
   <a href="#-install">Install</a> •
@@ -10,7 +10,7 @@
   <a href="#-how-it-works">How it works</a> •
   <a href="#-honest-limits">Honest limits</a> •
   <a href="#-build-from-source">Build</a> •
-  <a href="docs/homepage/index.html">Homepage</a>
+  <a href="docs/shots/homepage-desktop.png">Homepage</a>
 </p>
 
 <p align="center">
@@ -23,11 +23,11 @@
 > **New · December 2026.**
 > - **Copy gives you the notes, not the envelope.** Copy About me, Copy About my work and Copy for every AI put the section text on the clipboard. The paste warning and the Pack, Date, version and Size header stay in the saved `.md` file, where they still make sense.
 > - **A build number in the corner.** A dim `v<version>` sits in the bottom right, so you can tell one build from the next.
-> - **Saves replaced the downloads.** The three buttons are Copy and Save, and Save copies the same notes it writes.
+> - **Copy and Save, side by side.** Copy puts only the notes on the clipboard. Save writes the pack to a `.md` file, warning and header included, because a saved file has to explain itself.
 
 UMI is a free app for your own memory. Your notes live in one encrypted file on your
 computer. It builds three packs out of them, and you paste a pack into any AI chat,
-or let an AI read one for a short time through a key you can turn off.
+or let an MCP tool read one for a short time through a key you can turn off.
 
 No account. No cloud. No telemetry. The list of addresses the app may contact is
 empty, and a test fails if that changes.
@@ -41,8 +41,8 @@ empty, and a test fails if that changes.
   the same notes with the same headings every time.
 - **Copy, don't retype.** A pack goes onto the clipboard as plain text, ready to
   paste into any chat.
-- **Revocable reads.** An AI reads a pack only through a grant you create: a name,
-  a scope and an expiry. Turn it off and the next read is refused.
+- **Revocable reads.** A tool that speaks MCP reads a pack only through a grant you
+  create: a name, a scope and an expiry. Turn it off and the next read is refused.
 - **Every read is logged.** The app records which grant, which pack and when. Never
   what the notes said.
 - **AI writes wait for you.** An AI can only suggest an addition. Nothing enters
@@ -116,8 +116,8 @@ stay where they are.
 1. **Add a note.** Tag it `me` or `work`.
 2. **Copy a pack.** Copy About me, Copy About my work, or Copy for every AI, then
    paste it where you want it.
-3. **Give an AI a key.** Turn on a grant with a name, a scope and an expiry. The app
-   shows the one-time key once. Give it to the AI with the pack name.
+3. **Give an MCP tool a key.** Turn on a grant with a name, a scope and an expiry. The
+   app shows the one-time key once. Give the tool the key, the origin and the pack name.
 4. **Turn it off when you are done.** Future reads are refused. Reads that already
    happened are not undone, and a pack already pasted can be kept.
 
@@ -135,12 +135,13 @@ stay where they are.
                                      └── every read is logged: grant, pack, time
 ```
 
-Two ways out, and only two. You copy text and paste it yourself, or you hand an AI a
-temporary key. There is no third path, and no server in the middle.
+Two ways out, and only two. You copy text and paste it yourself, or you hand an MCP
+tool a temporary key. There is no third path, and no cloud server in the middle.
 
 ## 🛟 Back up your memory
 
-Back up both files together. Losing the key means the notes cannot be opened.
+Back up the memory file, and on Linux its key file with it. Losing the key means the
+notes cannot be opened.
 
 - **Windows:** back up the memory file. Its key is inside it.
 - **Linux:** back up `memory.sqlite` *and* `memory.sqlite.key`. The memory file alone
@@ -153,6 +154,9 @@ Back up both files together. Losing the key means the notes cannot be opened.
 ## 🧭 Honest limits
 
 - No cloud, no account, no telemetry. The approved address list is empty.
+- An encrypted file from the older build, which kept its key for one session only, is
+  refused and left untouched. A plain SQLite file from the very first build is migrated
+  when it is opened.
 - Deleting an item removes the row. It does not wipe old bytes from the disk.
 - A pasted pack can be kept by whoever receives it. UMI cannot revoke a pasted pack.
 - Revoking a grant stops future reads. It cannot make an AI forget what it already
