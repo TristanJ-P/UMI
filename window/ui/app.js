@@ -72,7 +72,25 @@ boot();
 async function boot() {
   paintLangToggle();
   paintStripAside();
+  paintBuildVersion();
   apply(await call("snapshot", {}));
+}
+
+// A quiet build number in the corner, so an update can be told apart from the
+// build before it. It is a plain number, so there is nothing to translate, and
+// it stays hidden if the window cannot read its own version.
+async function paintBuildVersion() {
+  const node = document.getElementById("build-version");
+  try {
+    const version = await invoke("build_version", {});
+    if (!version) {
+      return;
+    }
+    node.textContent = "v" + version;
+    node.hidden = false;
+  } catch (_err) {
+    // The number is a convenience, not part of the app.
+  }
 }
 
 async function call(name, args) {

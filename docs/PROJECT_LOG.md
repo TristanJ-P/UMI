@@ -191,3 +191,7 @@ The Copy About me, Copy About my work and Copy for every AI buttons now put only
 ## 2026-12-03, version 0.1.3
 
 Version 0.1.3, so the next build carries the copy-only-the-notes change. The 0.1.2 tag and release went out on 30 Nov, before that change reached main, so it cannot go in 0.1.2. The number is bumped in `Cargo.toml`, `umi-seal/Cargo.toml`, `window/Cargo.toml`, `window/tauri.conf.json`, the version guard in `tests/desk.rs`, and the `umi`, `umi-seal` and `umi-window` entries in both lockfiles. No third-party crate moved. No user-facing string changed, so no Japanese was needed. Nothing is tagged or published by this entry; the build is made by hand and the files are handed over.
+
+## 2026-12-03, build number in the window
+
+A quiet build number sits in the bottom right corner of the window, for example `v0.1.4`. It is 10px, dim, not focusable and not part of the page flow, so a user never has to notice it, but an update can be told apart from the build before it. The number comes from the app's own compiled version through a new `build_version` command, so it cannot drift from the build; if the number cannot be read the line stays hidden. It is a plain number, with no words, so there is no Japanese version to write. Version is 0.1.4, bumped in the same places as before: `Cargo.toml`, `umi-seal/Cargo.toml`, `window/Cargo.toml`, `window/tauri.conf.json`, the guard in `tests/desk.rs`, and the `umi`, `umi-seal` and `umi-window` entries in both lockfiles.
