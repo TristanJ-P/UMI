@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 420" width="1200" height="420" role="img" aria-labelledby="t d">
+  <title id="t">UMI — Universal Memory Injector</title>
+  <desc id="d">A cream banner with a navy Hokusai-style wave, a coral sun, the word UMI, and the line: one memory, every model.</desc>
+
+  <defs>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fdfaf3"/>
+      <stop offset="1" stop-color="#f6ecd8"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#f0795e" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#e2634a" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#e2634a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="deep" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2f6199"/>
+      <stop offset="1" stop-color="#0b1d33"/>
+    </linearGradient>
+    <clipPath id="frame"><rect width="1200" height="420"/></clipPath>
+  </defs>
+
+  <g clip-path="url(#frame)">
+    <rect width="1200" height="420" fill="url(#paper)"/>
+
+    <!-- sun -->
+    <g>
+      <circle cx="985" cy="118" r="150" fill="url(#glow)">
+        <animate attributeName="opacity" values="0.85;1;0.85" dur="9s" repeatCount="indefinite"/>
+      </circle>
+      <circle cx="985" cy="118" r="62" fill="#ef6f55"/>
+      <circle cx="985" cy="118" r="62" fill="#e2634a" opacity="0.85">
+        <animate attributeName="r" values="62;65;62" dur="9s" repeatCount="indefinite"/>
+      </circle>
+      <!-- thin cloud bars across the sun -->
+      <g fill="#fdfaf3" opacity="0.75">
+        <rect x="900" y="96" width="132" height="3" rx="1.5"/>
+        <rect x="918" y="110" width="112" height="3" rx="1.5"/>
+        <rect x="906" y="124" width="86" height="3" rx="1.5"/>
+      </g>
+    </g>
+
+    <!-- memory network -->
+    <g stroke="#e2634a" stroke-width="1.4" opacity="0.55">
+      <path d="M1060 250 L1102 216 L1150 244 L1122 292 L1068 300 Z" fill="none"/>
+      <path d="M1060 250 L1122 292 M1102 216 L1122 292 M1150 244 L1068 300"/>
+    </g>
+    <g fill="#e2634a">
+      <circle cx="1060" cy="250" r="5"><animate attributeName="r" values="5;7;5" dur="4s" repeatCount="indefinite"/></circle>
+      <circle cx="1102" cy="216" r="4"><animate attributeName="r" values="4;6;4" dur="5s" repeatCount="indefinite"/></circle>
+      <circle cx="1150" cy="244" r="5"><animate attributeName="r" values="5;7.5;5" dur="6s" repeatCount="indefinite"/></circle>
+      <circle cx="1122" cy="292" r="4"><animate attributeName="r" values="4;6;4" dur="4.6s" repeatCount="indefinite"/></circle>
+      <circle cx="1068" cy="300" r="3.4"><animate attributeName="r" values="3.4;5;3.4" dur="5.6s" repeatCount="indefinite"/></circle>
+    </g>
+
+    <!-- waves: back to front, each drifts a little -->
+    <g>
+      <path fill="#adc8e3" opacity="0.55"
+        d="M-40 360 C 90 300, 210 322, 330 352 C 450 382, 520 330, 640 336 C 760 342, 830 380, 960 356 C 1060 338, 1140 322, 1240 348 L1240 420 L-40 420 Z">
+        <animateTransform attributeName="transform" type="translate" values="0 0; -14 3; 0 0" dur="13s" repeatCount="indefinite"/>
+      </path>
+      <path fill="#4f80b5" opacity="0.9"
+        d="M-40 392 C 70 340, 180 356, 300 380 C 420 404, 520 356, 650 366 C 780 376, 860 404, 990 384 C 1090 368, 1160 356, 1240 376 L1240 420 L-40 420 Z">
+        <animateTransform attributeName="transform" type="translate" values="0 0; 12 2; 0 0" dur="10s" repeatCount="indefinite"/>
+      </path>
+      <path fill="url(#deep)"
+        d="M-40 412 C 100 372, 200 392, 330 402 C 470 413, 560 384, 690 390 C 820 396, 900 414, 1030 404 C 1120 397, 1170 390, 1240 398 L1240 420 L-40 420 Z">
+        <animateTransform attributeName="transform" type="translate" values="0 0; -8 1.5; 0 0" dur="7.5s" repeatCount="indefinite"/>
+      </path>
+      <!-- spray -->
+      <g fill="#fdfaf3" opacity="0.9">
+        <circle cx="286" cy="366" r="3"><animate attributeName="cy" values="366;356;366" dur="6s" repeatCount="indefinite"/></circle>
+        <circle cx="304" cy="358" r="2.2"><animate attributeName="cy" values="358;349;358" dur="7s" repeatCount="indefinite"/></circle>
+        <circle cx="662" cy="374" r="2.6"><animate attributeName="cy" values="374;365;374" dur="6.6s" repeatCount="indefinite"/></circle>
+        <circle cx="1006" cy="392" r="2.4"><animate attributeName="cy" values="392;383;392" dur="8s" repeatCount="indefinite"/></circle>
+      </g>
+    </g>
+
+    <!-- wordmark -->
+    <g text-anchor="middle" font-family="Georgia, 'Times New Roman', serif">
+      <text x="600" y="196" font-size="132" letter-spacing="14" fill="#0b1d33">UMI</text>
+      <text x="600" y="242" font-size="27" letter-spacing="1.5" fill="#122c4b">Universal Memory Injector</text>
+      <rect x="540" y="266" width="120" height="2" fill="#c8a24a" opacity="0.9">
+        <animate attributeName="width" values="120;180;120" dur="11s" repeatCount="indefinite"/>
+        <animate attributeName="x" values="540;510;540" dur="11s" repeatCount="indefinite"/>
+      </rect>
+      <text x="600" y="306" font-size="19" letter-spacing="3.4" fill="#5a5a64">ONE MEMORY, EVERY MODEL</text>
+    </g>
+  </g>
+</svg>

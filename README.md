@@ -1,143 +1,233 @@
-# UMI
+<p align="center">
+  <a href="docs/brand/banner.svg"><img src="docs/brand/banner.svg" alt="UMI: Universal Memory Injector. One memory, every model." width="100%"></a>
+</p>
 
-Your memory, on your computer. One encrypted file, and when an AI reads a pack it uses a key you can revoke.
+<h3 align="center">Your notes, in one encrypted file on your own computer. Any AI can read them through a key you can revoke.</h3>
 
-## What it is
+<p align="center">
+  <a href="#-install">Install</a> •
+  <a href="#-the-three-packs">The three packs</a> •
+  <a href="#-how-it-works">How it works</a> •
+  <a href="#-honest-limits">Honest limits</a> •
+  <a href="#-build-from-source">Build</a> •
+  <a href="docs/homepage/index.html">Homepage</a>
+</p>
 
-UMI is a free app for your own memory. Your notes live in one encrypted file on your computer. An AI reads them only through a temporary key you can revoke.
+<p align="center">
+  <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux-2f6199?style=flat-square" alt="Windows and Linux">
+  <img src="https://img.shields.io/badge/licence-PolyForm%20Noncommercial-d9452b?style=flat-square" alt="PolyForm Noncommercial">
+  <img src="https://img.shields.io/badge/cloud-none-5a5a64?style=flat-square" alt="No cloud">
+  <img src="https://img.shields.io/badge/telemetry-none-5a5a64?style=flat-square" alt="No telemetry">
+</p>
 
-## What it does
+> **New · December 2026.**
+> - **Copy gives you the notes, not the envelope.** Copy About me, Copy About my work and Copy for every AI put the section text on the clipboard. The paste warning and the Pack, Date, version and Size header stay in the saved `.md` file, where they still make sense.
+> - **A build number in the corner.** A dim `v<version>` sits in the bottom right, so you can tell one build from the next.
+> - **Saves replaced the downloads.** The three buttons are Copy and Save, and Save copies the same notes it writes.
 
-- Keeps your notes in one encrypted file on your computer.
-- Builds three packs from them: About me, About my work, and For every AI.
-- Lets you copy a pack and paste it into any AI chat.
-- Lets an AI read one pack for a short time through a temporary key you can turn off.
-- Opening UMI again brings the same window forward; only one copy can hold the memory file.
+UMI is a free app for your own memory. Your notes live in one encrypted file on your
+computer. It builds three packs out of them, and you paste a pack into any AI chat,
+or let an AI read one for a short time through a key you can turn off.
 
-## Install
+No account. No cloud. No telemetry. The list of addresses the app may contact is
+empty, and a test fails if that changes.
 
-UMI comes as one file. You do not need Rust to run it, and you do not build it yourself.
+## ✨ Highlights
 
-Windows (first):
+- **One file, encrypted.** `memory.sqlite`, encrypted on disk. On Windows the key
+  comes from your sign-in, so there is no password to type. On Linux it is a key
+  file beside the memory file, kept private to you.
+- **Three packs, one click.** About me, About my work, and For every AI, built from
+  the same notes with the same headings every time.
+- **Copy, don't retype.** A pack goes onto the clipboard as plain text, ready to
+  paste into any chat.
+- **Revocable reads.** An AI reads a pack only through a grant you create: a name,
+  a scope and an expiry. Turn it off and the next read is refused.
+- **Every read is logged.** The app records which grant, which pack and when. Never
+  what the notes said.
+- **AI writes wait for you.** An AI can only suggest an addition. Nothing enters
+  your memory until you approve it in the window.
+- **Yours to take away.** Export everything, back up both files, or delete it all.
 
-1. Download the one UMI `.exe` file from https://universalmemoryinjector.com/download. The public Windows file is given out from that site. This code repository is private, so there is no public download page on GitHub.
-2. Check the file before you run it. The download page gives a SHA-256 checksum. Compare it with the file you saved. On Windows, open a terminal and run `certutil -hashfile <file> SHA256`.
-3. The file is not code-signed. Windows SmartScreen may say "Windows protected your PC". That warning is normal for an unsigned file. Run the file only if you got it from the site and the checksum matches.
-4. Double-click the file. The memory file is `%LOCALAPPDATA%\UMI\memory.sqlite`. It is encrypted on disk. Windows unlocks its key from your sign-in, so you type no password.
+## 📦 The three packs
 
-Windows 11 already includes WebView2, the part that draws the window.
+| Pack | Made of | For |
+| --- | --- | --- |
+| **About me** | notes tagged `me` | introducing you to a chat |
+| **About my work** | notes tagged `work` | briefing a tool on your project |
+| **For every AI** | both, About me first | a fresh chat with no setup |
 
-Linux:
+A pack is text:
 
-1. Download `UMI_<version>_linux.zip` and unpack it. It holds the AppImage, `install-linux.sh` and the icon.
-2. Run `./install-linux.sh`. It puts UMI in your applications menu. It needs no root and no system packages.
-3. The first time, it installs to `~/.local/bin/umi`. After that, it replaces the file your menu already opens, so a newer version takes the old one's place.
-4. Running the installer never touches your memory. It lives in `$XDG_DATA_HOME/UMI/memory.sqlite` (usually `~/.local/share/UMI/`), with `memory.sqlite.key` beside it.
+```text
+## About me
 
-To remove the app, run `./install-linux.sh --uninstall`. Your memory and its key stay where they are.
+I am going to a business convention about AI engineering in Japan.
 
-### Linux AppImage notes
+## About my work
 
-The AppImage needs FUSE 2 to start. Many current distros may not ship FUSE 2 by default, including Arch and Omarchy (which is Arch-based). If the app does not start, use the fallback:
+I am building an app that gives every AI the same memory of me.
+```
+
+That is the whole of what Copy puts on your clipboard: the headings and the notes.
+No warnings, no header, nothing to delete before you paste.
+
+## 📥 Install
+
+UMI comes as one file. You do not need Rust to run it, and you do not build it
+yourself.
+
+**Windows (first).** Download the one UMI `.exe` from
+<https://universalmemoryinjector.com/download>. This code repository is private, so
+there is no download page on GitHub.
+
+1. Check the file against the SHA-256 on the download page:
+   `certutil -hashfile <file> SHA256`.
+2. The file is not code-signed, so Windows SmartScreen may say *"Windows protected
+   your PC"*. That is normal for an unsigned file. Run it only if you got it from
+   the site and the checksum matches.
+3. Double-click it. Your memory is `%LOCALAPPDATA%\UMI\memory.sqlite`, encrypted on
+   disk, unlocked by your Windows sign-in.
+
+**Linux.** Download `UMI_<version>_linux.zip`, unpack it, and run
+`./install-linux.sh`. It puts UMI in your applications menu, needs no root, and
+replaces an older copy in place. Your memory lives in `$XDG_DATA_HOME/UMI/`
+(usually `~/.local/share/UMI/`), with `memory.sqlite.key` beside it.
+
+<details>
+<summary>Linux AppImage notes, and how to remove it</summary>
+
+The AppImage needs FUSE 2. Many current distros do not ship it, including Arch and
+Omarchy. If the app does not start:
 
 ```bash
 ./UMI_*.AppImage --appimage-extract-and-run
 ```
 
-That fallback unpacks the AppImage into a temporary folder and runs it, so FUSE 2 is not needed. The AppImage was only smoke-tested on Debian 13 so far. It has not been run on Arch or Omarchy.
+That unpacks into a temporary folder and runs from there. The AppImage has been
+smoke-tested on Debian 13 only; it has not been run on Arch or Omarchy.
 
-## First run
+To remove the app, run `./install-linux.sh --uninstall`. Your memory and its key
+stay where they are.
+</details>
 
-1. Add a note. Tag it "me" or "work".
-2. Copy a pack: click Copy About me, Copy About my work, or Copy for every AI, then paste it where you want.
-3. Give an AI a key: turn on a grant with a name, a scope (which pack), and an expiry. The app shows a one-time key once. Copy it, then give it to the AI with the origin and pack name.
-4. Revoke it: click Turn off. Future reads are refused. Reads that already happened are not undone.
+## 🔑 First run
 
-## Back up your memory
+1. **Add a note.** Tag it `me` or `work`.
+2. **Copy a pack.** Copy About me, Copy About my work, or Copy for every AI, then
+   paste it where you want it.
+3. **Give an AI a key.** Turn on a grant with a name, a scope and an expiry. The app
+   shows the one-time key once. Give it to the AI with the pack name.
+4. **Turn it off when you are done.** Future reads are refused. Reads that already
+   happened are not undone, and a pack already pasted can be kept.
 
-Back up both files together. Losing the key file means the notes cannot be opened.
+## 🌊 How it works
 
-- On Windows, back up the memory file. Its key is inside it.
-- On Linux, back up both files: `memory.sqlite` and `memory.sqlite.key`. The memory file alone does not open.
-- The "Back up memory" button copies both files (on Linux) or the memory file (on Windows) into a dated folder under `~/UMI backups/`.
-- If the key file is missing or unreadable, the backup refuses and writes nothing.
+```text
+  your notes ──► memory.sqlite (encrypted, on your disk)
+                        │
+                        ├── About me ──────┐
+                        ├── About my work ─┼──► Copy ──► paste into any chat
+                        └── For every AI ──┘
+                        │
+                        └── grant (name, scope, expiry) ──► an AI reads one pack
+                                     │
+                                     └── every read is logged: grant, pack, time
+```
 
-## Honest limits
+Two ways out, and only two. You copy text and paste it yourself, or you hand an AI a
+temporary key. There is no third path, and no server in the middle.
+
+## 🛟 Back up your memory
+
+Back up both files together. Losing the key means the notes cannot be opened.
+
+- **Windows:** back up the memory file. Its key is inside it.
+- **Linux:** back up `memory.sqlite` *and* `memory.sqlite.key`. The memory file alone
+  does not open.
+- The **Back up memory** button copies them into a dated folder under
+  `~/UMI backups/`. If the key is missing or unreadable, the backup refuses and
+  writes nothing.
+- **Export everything** writes your notes as readable text, for portability.
+
+## 🧭 Honest limits
 
 - No cloud, no account, no telemetry. The approved address list is empty.
-- An encrypted file from the older build that kept its key only for one session is refused and left untouched. A plain SQLite file from the very first build is migrated when it is opened.
-- CI builds and tests the code on Linux and Windows, but it does not open or draw the desktop window. A person must run the real window on Windows before anyone says it works there.
-- Japanese text is pending a native-speaker check.
-- Deleting an item removes the row. It does not wipe old bytes on disk.
+- Deleting an item removes the row. It does not wipe old bytes from the disk.
 - A pasted pack can be kept by whoever receives it. UMI cannot revoke a pasted pack.
+- Revoking a grant stops future reads. It cannot make an AI forget what it already
+  read.
+- CI builds and tests the code on Linux and Windows, but it does not open or draw the
+  desktop window. A person must run the real window before anyone says it works
+  there.
+- Japanese text is pending a native-speaker check.
+- No pack size limit is set yet.
 
-## Build from source
+## 🔧 Build from source
 
-For developers only. A normal user installs with the one file above and does not need this section or Rust.
+For developers. A normal user installs the file above and never needs this.
 
-You need Rust 1.90.0 (see `rust-toolchain.toml`). The first build downloads Rust crates. That download is for the build, not a call the app makes.
+<details>
+<summary>Windows and Linux builds</summary>
 
-Windows:
+You need Rust 1.90.0 (see `rust-toolchain.toml`). The first build downloads crates;
+that download belongs to the build, not to the app.
 
-1. Install Rust 1.90.0 and the Microsoft C++ build tools (the "Desktop development with C++" workload).
-2. Clone this private repository.
-3. From the `window` folder, run `cargo fetch --locked`, then `cargo run`.
-4. The memory file is `%LOCALAPPDATA%\UMI\memory.sqlite`.
+**Windows:** install Rust 1.90.0 and the Microsoft C++ build tools with the
+"Desktop development with C++" workload, clone this private repository, then from
+`window/`:
 
-Linux:
+```bash
+cargo fetch --locked
+cargo run
+```
 
-1. Install Rust 1.90.0.
-2. Install the system packages the window build needs (Ubuntu package names):
-   ```bash
-   sudo apt-get install libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libgtk-3-dev
-   ```
-   CI installs the first four on Ubuntu. `libgtk-3-dev` is needed to build the window and also comes in as a dependency of `libwebkit2gtk-4.1-dev`.
-3. Clone this private repository.
-4. From the `window` folder, run `cargo fetch --locked`, then `cargo run`.
-5. The app creates two files under `$XDG_DATA_HOME/UMI/`, or `$HOME/.local/share/UMI/` if that is unset: `memory.sqlite` and `memory.sqlite.key`. Keep both files together.
+**Linux:** install Rust 1.90.0 and the window packages (Ubuntu names):
 
-### Build the Linux AppImage
+```bash
+sudo apt-get install libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libgtk-3-dev
+```
 
-The script `scripts/build-linux-appimage.sh` builds one Linux AppImage with the Tauri 2 CLI (`cargo tauri build`). It does not use Docker. It installs nothing except the Tauri 2 CLI, and only when that is missing or is not version 2. It needs the Ubuntu packages listed above, plus `dpkg-dev` (which supplies `dpkg-architecture`, needed by the bundler's GTK plugin), Rust 1.90.0, and network the first time the bundler downloads its helpers.
+Then, from `window/`: `cargo fetch --locked` and `cargo run`.
+
+**Checks**
+
+```bash
+./scripts/test-offline.sh        # the test suite, network blocked
+./scripts/test-install-linux.sh  # the installer, on a throwaway home folder
+```
+
+**The Linux AppImage**
 
 ```bash
 ./scripts/build-linux-appimage.sh
 ```
 
-The file lands at `window/target/release/bundle/appimage/UMI_0.1.2_amd64.AppImage`. That folder is gitignored.
+Build it on `ubuntu-22.04`. The AppImage does not bundle glibc, so one built on a
+newer Ubuntu will not start on older desktops. It needs no Docker.
+</details>
 
-Build the release AppImage on `ubuntu-22.04`. The AppImage does not bundle glibc, so one built on Ubuntu 24.04 or newer will not start on older desktops. A build on another Linux computer is a smoke test only.
+## 🤖 For AI agents
 
-The bundler's strip step can fail on newer distros. The script retries once with `NO_STRIP=true`.
+Read `AGENTS.md`, `docs/PRINCIPLES.md` and `docs/CHECKS.md` before doing work.
 
-Checks:
-
-- Run `cargo fetch --locked`, then `./scripts/test-offline.sh` from the repo root. That script runs the tests with the network blocked. Plain `cargo test` needs the probe port that the script sets.
-- Run `./scripts/test-install-linux.sh` to test the installer on a throwaway home folder. It never reads or writes the real home folder.
-- Library tests use a temp file, not a real person's home folder.
-- CI builds the library, the encryption crate (`umi-seal`), and the window on Linux and Windows.
-
-## For AI agents
-
-Read `AGENTS.md`, `docs/PRINCIPLES.md`, and `docs/CHECKS.md` before doing work.
-
-Rules:
-
-- No network calls in the core. All network code lives in `src/network`, and the approved address list is empty.
-- The user approves every write. An AI can only suggest additions.
+- No network calls in the core. All network code lives in `src/network`, and the
+  approved address list is empty.
+- The user approves every write. An AI can only suggest.
 - One branch and one pull request per change.
-- Never merge, force-push, rebase, or delete without Tristan's own words.
-- Secrets never go in git or chat.
+- Never merge, force-push, rebase or delete without Tristan's own words.
+- Secrets never go in git or in chat.
 
-## Licence
+## 📄 Licence
 
-Licensed under the PolyForm Noncommercial License 1.0.0. Noncommercial use is allowed.
+[PolyForm Noncommercial 1.0.0](LICENSE). Noncommercial use is allowed.
 
-Commercial use needs a separate licence from Tristan Jenner-Parson: tjparson1000@gmail.com.
+Commercial use needs a separate licence from Tristan Jenner-Parson:
+<tjparson1000@gmail.com>.
 
 ## What is not proven yet
 
-- The real window has not been drawn on Windows in CI. DPAPI was poked on one Windows machine in November 2026.
+- The real window has not been drawn on Windows in CI. DPAPI was poked on one
+  Windows machine in November 2026.
 - MCP Inspector is not run in CI.
-- No pack size limit is set.
 - The backup folder path comes from the source, not from a run.
