@@ -187,3 +187,7 @@ The version is 0.1.2 in `Cargo.toml`, `umi-seal/Cargo.toml`, `window/Cargo.toml`
 ## 2026-12-02, copy only the notes
 
 The Copy About me, Copy About my work and Copy for every AI buttons now put only the section text on the clipboard: the `## About me` and/or `## About my work` heading and its notes. The bilingual paste warning and the Pack, Date, UMI version and Size header stay in the saved pack file and in a pack read through MCP, and the warning stays on screen next to the buttons. Saving an item copies the same notes text. The pack preview now shows the same notes that were copied. A new `render_pack_body` function builds this text from the same generator, and `tests/memory.rs` checks that the warning and header are absent. No user-facing string changed. The desktop window was not clicked; the offline suite runs in CI.
+
+## 2026-12-03, version 0.1.3
+
+Version 0.1.3, so the next build carries the copy-only-the-notes change. The 0.1.2 tag and release went out on 30 Nov, before that change reached main, so it cannot go in 0.1.2. The number is bumped in `Cargo.toml`, `umi-seal/Cargo.toml`, `window/Cargo.toml`, `window/tauri.conf.json`, the version guard in `tests/desk.rs`, and the `umi`, `umi-seal` and `umi-window` entries in both lockfiles. No third-party crate moved. No user-facing string changed, so no Japanese was needed. Nothing is tagged or published by this entry; the build is made by hand and the files are handed over.
