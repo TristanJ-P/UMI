@@ -410,6 +410,41 @@ fn shell_does_not_rebuild_store_or_pack_text() {
     assert!(window.contains("version = \"0.1.4\""));
 }
 
+/// Every command the window registers must be named in `window/build.rs` and
+/// allowed in the capability file. `build.rs` defines an app manifest, so a
+/// command missing from either is refused at run time ("not allowed by ACL")
+/// and the page's `invoke` fails without any build error.
+#[test]
+fn every_window_command_is_in_the_manifest_and_the_capability() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let main = fs::read_to_string(root.join("window/src/main.rs")).unwrap();
+    let build = fs::read_to_string(root.join("window/build.rs")).unwrap();
+    let capability = fs::read_to_string(root.join("window/capabilities/default.json")).unwrap();
+
+    let mut commands = Vec::new();
+    let mut lines = main.lines();
+    while let Some(line) = lines.next() {
+        if line.trim() != "#[tauri::command]" {
+            continue;
+        }
+        let signature = lines.next().unwrap().trim();
+        let name = signature
+            .trim_start_matches("async ")
+            .trim_start_matches("fn ")
+            .split('(')
+            .next()
+            .unwrap();
+        commands.push(name.to_string());
+    }
+    assert!(commands.len() >= 18, "found {commands:?}");
+
+    for name in commands {
+        assert!(build.contains(&format!("\"{name}\"")), "build.rs: {name}");
+        let permission = format!("\"allow-{}\"", name.replace('_', "-"));
+        assert!(capability.contains(&permission), "capability: {name}");
+    }
+}
+
 fn catalogs() -> (String, String) {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     (
