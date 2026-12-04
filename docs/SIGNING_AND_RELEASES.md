@@ -39,7 +39,7 @@ Each side:
 4. Opens the real window with a throwaway memory file, waits 15 seconds, checks the process is still running and a window titled UMI exists, and takes a full-screen screenshot. Linux uses a virtual display (Xvfb).
 5. Uploads the screenshot and logs as the `smoke-windows` and `smoke-linux` artifacts and writes PASS or FAIL per step in the run summary.
 
-Run it by hand from Actions → Release smoke → Run workflow, with a `tag` (for example `v0.1.4`) or a Release `run_id`. Turn `smoke` off for builds made before the `--smoke` mode existed (0.1.4 and older); the window check still runs. A pull request that changes the smoke workflow checks the latest published release, window only.
+Run it by hand from Actions → Release smoke → Run workflow, with a `tag` (for example `v0.1.4`; empty means the latest published release) or a Release `run_id`. From a terminal: `gh workflow run release-smoke.yml -f tag=v0.1.4`. For v0.1.4 and older, which have no `--smoke` mode, the self-test is skipped by itself and the window check still runs. A pull request that changes the smoke workflow checks the latest published release, window only.
 
 What it cannot prove: the GitHub Windows machine already has Microsoft WebView2, which the window needs, so a very old or bare Windows PC without it is not tested. SmartScreen, the warning for an unsigned file, does not appear on the runner. The Linux runner has to be given the desktop graphics libraries (EGL and GL) that every desktop already has; the AppImage does not bundle them. Nothing is clicked inside the window. One manual run on a real Windows PC before a public launch is still worth doing.
 

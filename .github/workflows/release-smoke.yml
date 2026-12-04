@@ -27,7 +27,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag to test, for example v0.1.4. Draft releases work too. Leave empty when run_id is set.'
+        description: 'Release tag to test, for example v0.1.4. Leave empty for the latest published release. Drafts work too.'
         required: false
         type: string
       run_id:
@@ -35,7 +35,7 @@ on:
         required: false
         type: string
       smoke:
-        description: 'Run the --smoke self-test. Turn off for builds older than the --smoke mode.'
+        description: 'Run the --smoke self-test. It is skipped by itself for v0.1.4 and older, which do not have it.'
         required: false
         type: boolean
         default: true
@@ -88,6 +88,14 @@ jobs:
           fi
           smoke=false
           if [ "${IN_SMOKE}" = "true" ]; then smoke=true; fi
+          # v0.1.4 and older have no --smoke mode. Only the window check runs.
+          if [ "$smoke" = true ] && [ -n "$tag" ]; then
+            v="${tag#v}"
+            if [ "$(printf '%s\n%s\n' "$v" 0.1.4 | sort -V | tail -n 1)" = "0.1.4" ]; then
+              echo "$tag is older than the --smoke mode, so only the window check runs."
+              smoke=false
+            fi
+          fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "run=$run" >> "$GITHUB_OUTPUT"
           echo "smoke=$smoke" >> "$GITHUB_OUTPUT"
@@ -142,6 +150,7 @@ jobs:
 
       - name: Run --smoke
         id: smoke
+        timeout-minutes: 3
         if: steps.verify.outcome == 'success' && steps.what.outputs.smoke == 'true'
         shell: pwsh
         env:
@@ -239,6 +248,14 @@ jobs:
           fi
           smoke=false
           if [ "${IN_SMOKE}" = "true" ]; then smoke=true; fi
+          # v0.1.4 and older have no --smoke mode. Only the window check runs.
+          if [ "$smoke" = true ] && [ -n "$tag" ]; then
+            v="${tag#v}"
+            if [ "$(printf '%s\n%s\n' "$v" 0.1.4 | sort -V | tail -n 1)" = "0.1.4" ]; then
+              echo "$tag is older than the --smoke mode, so only the window check runs."
+              smoke=false
+            fi
+          fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "run=$run" >> "$GITHUB_OUTPUT"
           echo "smoke=$smoke" >> "$GITHUB_OUTPUT"
@@ -295,6 +312,7 @@ jobs:
 
       - name: Run --smoke
         id: smoke
+        timeout-minutes: 3
         if: steps.verify.outcome == 'success' && steps.what.outputs.smoke == 'true'
         shell: bash
         env:
