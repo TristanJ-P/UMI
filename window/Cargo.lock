@@ -4244,6 +4244,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "umi-console"
+version = "0.1.4"
+dependencies = [
+ "windows-sys 0.59.0",
+]
+
+[[package]]
 name = "umi-seal"
 version = "0.1.4"
 dependencies = [
@@ -4263,6 +4270,7 @@ dependencies = [
  "tauri-build",
  "tauri-plugin-single-instance",
  "umi",
+ "umi-console",
 ]
 
 [[package]]

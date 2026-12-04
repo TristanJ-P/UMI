@@ -2,9 +2,16 @@ name: Release
 
 # Build the one-file Windows exe and the one-file Linux AppImage.
 #
-# A version tag such as v0.1.1 creates or updates a GitHub Release and
-# attaches the files. A manual run and a pull request only build and
-# upload Actions artifacts; they never create or update a release.
+# A version tag such as v0.1.1 creates the GitHub Release as a draft and
+# attaches the files. The release smoke workflow then downloads the draft's
+# files on Windows and on Linux, checks SHA-256, runs `--smoke` and opens the
+# real window. Only when both pass is the draft published. If either fails,
+# the release stays a draft and nobody can download a broken file.
+# A release that already exists is updated in place, as before.
+#
+# A manual run and a pull request only build and upload Actions artifacts,
+# then run the same smoke checks on those artifacts. They never create or
+# update a release.
 #
 # The Linux file is built on ubuntu-22.04 on purpose. The AppImage does
 # not bundle glibc, so a newer runner would produce a file that fails on
@@ -27,6 +34,7 @@ on:
   pull_request:
     paths:
       - '.github/workflows/release.yml'
+      - '.github/workflows/release-smoke.yml'
       - 'scripts/build-linux-appimage.sh'
       - 'scripts/install-linux.sh'
 
@@ -386,14 +394,88 @@ jobs:
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "${assets[@]}" --clobber
           else
+            # A draft first. The go-live job publishes it after both smoke tests pass.
             gh release create "$TAG" "${assets[@]}" \
+              --draft \
               --title "UMI $TAG" \
               --notes-file release-notes.md \
               --target "$GITHUB_SHA"
           fi
 
+  smoke:
+    name: Smoke test the draft release
+    needs:
+      - version
+      - publish
+    if: startsWith(github.ref, 'refs/tags/v')
+    permissions:
+      # write only so the draft release is visible to the download.
+      contents: write
+      actions: read
+    uses: ./.github/workflows/release-smoke.yml
+    with:
+      tag: ${{ needs.version.outputs.tag }}
+      smoke: true
+
+  smoke-artifacts:
+    name: Smoke test the built artifacts
+    needs:
+      - checksums
+    # A manual run and a pull request test the files this run built.
+    if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+    permissions:
+      contents: write
+      actions: read
+    uses: ./.github/workflows/release-smoke.yml
+    with:
+      run_id: current
+      smoke: true
+
+  go-live:
+    name: Publish the draft after both smoke tests pass
+    needs:
+      - version
+      - publish
+      - smoke
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - name: Publish the draft
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.version.outputs.tag }}
+        run: |
+          set -euo pipefail
+          draft="$(gh release view "$TAG" --json isDraft -q .isDraft)"
+          if [ "$draft" = "true" ]; then
+            gh release edit "$TAG" --draft=false
+            echo "Published $TAG after the Windows and Linux smoke tests passed."
+          else
+            echo "$TAG was already published. Nothing to change."
+          fi
+
+      - name: Download the built files
+        if: vars.RELEASES_REPO != ''
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Read the release notes
+        if: vars.RELEASES_REPO != ''
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.version.outputs.tag }}
+        run: gh release view "$TAG" --json body -q .body > release-notes.md
+
       - name: Copy the files to the optional releases repo
-        if: startsWith(github.ref, 'refs/tags/v') && vars.RELEASES_REPO != ''
+        if: vars.RELEASES_REPO != ''
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
