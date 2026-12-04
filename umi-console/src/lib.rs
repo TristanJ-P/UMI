@@ -7,8 +7,8 @@
 //!
 //! When output is already sent to a file or a pipe, nothing changes. On other
 //! systems this does nothing. This crate is the only place the window build
-//! needs `unsafe`, for the one Windows call. The window itself keeps
-//! `forbid(unsafe_code)`.
+//! needs `unsafe`, for two Windows calls: `GetStdHandle` and `AttachConsole`.
+//! The window itself keeps `forbid(unsafe_code)`.
 
 #![deny(unsafe_code)]
 
