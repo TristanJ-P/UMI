@@ -74,7 +74,7 @@ jobs:
       GH_REPO: ${{ github.repository }}
       IN_TAG: ${{ inputs.tag }}
       IN_RUN: ${{ inputs.run_id }}
-      IN_SMOKE: ${{ github.event_name != 'pull_request' && inputs.smoke }}
+      IN_SMOKE: ${{ inputs.smoke }}
     steps:
       - name: Work out what to test
         id: what
@@ -225,7 +225,7 @@ jobs:
       GH_REPO: ${{ github.repository }}
       IN_TAG: ${{ inputs.tag }}
       IN_RUN: ${{ inputs.run_id }}
-      IN_SMOKE: ${{ github.event_name != 'pull_request' && inputs.smoke }}
+      IN_SMOKE: ${{ inputs.smoke }}
     steps:
       - name: Work out what to test
         id: what
@@ -330,7 +330,13 @@ jobs:
           sleep 15
           alive=false
           if kill -0 "$app" 2>/dev/null; then alive=true; fi
-          title="$(xdotool search --name 'UMI' getwindowname 2>/dev/null | head -n 1)"
+          # xdotool matches names without case, so it also finds the helper
+          # window called umi-window. Keep the first name that has UMI in capitals.
+          title=""
+          for id in $(xdotool search --name 'UMI' 2>/dev/null); do
+            name="$(xdotool getwindowname "$id" 2>/dev/null)"
+            case "$name" in *UMI*) title="$name"; break;; esac
+          done
           import -window root out/window-linux.png
           echo "alive=$alive title='$title' pid=$app" | tee out/gui-linux.txt
           pkill -f 'umi-window' || true

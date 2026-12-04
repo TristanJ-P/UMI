@@ -5,6 +5,10 @@
 //! On Windows the file is under the local app data folder. On Linux it is
 //! under the XDG data folder.
 //! Set UMI_MEMORY_FILE to a full path to use a different file.
+//!
+//! `umi-window --smoke` runs a self-test with no window and no clicks. It
+//! uses a new folder under the system temp folder, never the real memory
+//! file, prints one PASS or FAIL line per step and exits 0 or 1.
 
 #![forbid(unsafe_code)]
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
@@ -31,6 +35,9 @@ enum Boot {
 }
 
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("--smoke") {
+        std::process::exit(run_smoke_mode());
+    }
     if std::env::args().nth(1).as_deref() == Some("mcp") {
         if run_mcp().is_err() {
             std::process::exit(1);
@@ -90,6 +97,50 @@ fn main() {
         .run(tauri::generate_context!());
     if app.is_err() {
         std::process::exit(1);
+    }
+}
+
+/// The `--smoke` self-test. Returns the process exit code.
+///
+/// The folder is new and under the system temp folder, so the user's memory
+/// file is never opened. The steps are the library calls the buttons use.
+fn run_smoke_mode() -> i32 {
+    umi_console::attach_parent_console();
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|elapsed| elapsed.as_nanos())
+        .unwrap_or(0);
+    let dir = std::env::temp_dir().join(format!("umi-smoke-{}-{nanos}", std::process::id()));
+    println!("umi-window {VERSION} smoke");
+    println!("folder {}", dir.display());
+    if std::fs::create_dir_all(&dir).is_err() {
+        println!("FAIL temp_folder");
+        println!("FAIL smoke");
+        return 1;
+    }
+    println!("PASS temp_folder");
+    let steps = umi::run_smoke(&dir, EN, JA, VERSION, &build_version());
+    let mut ok = steps.len() == 6;
+    for step in &steps {
+        if step.ok {
+            println!("PASS {}", step.name);
+        } else {
+            ok = false;
+            println!("FAIL {} {}", step.name, step.code);
+        }
+    }
+    if std::fs::remove_dir_all(&dir).is_ok() {
+        println!("PASS clean_up");
+    } else {
+        ok = false;
+        println!("FAIL clean_up");
+    }
+    if ok {
+        println!("PASS smoke");
+        0
+    } else {
+        println!("FAIL smoke");
+        1
     }
 }
 
