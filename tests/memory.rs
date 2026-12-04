@@ -12,7 +12,8 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use umi::{
-    local_stamp_now, render_pack, ErrorKind, Item, LocalStamp, PackKind, Phrases, Store, Tag,
+    local_stamp_now, render_pack, render_pack_body, ErrorKind, Item, LocalStamp, PackKind, Phrases,
+    Store, Tag,
 };
 
 const WARNING_EN: &str = "Anyone you paste this to can keep it. UMI cannot revoke a pasted pack.";
@@ -291,6 +292,40 @@ fn three_packs_match_the_spec_on_a_fixed_clock() {
     let handed = render_pack(PackKind::Me, &items, &tokyo(), "0.0.0-fixture", &phrases).unwrap();
     assert!(handed.contains("UMI version: 0.0.0-fixture\n"));
     assert!(!handed.contains(&format!("UMI version: {version}\n")));
+}
+
+#[test]
+fn pack_body_has_only_the_notes() {
+    let phrases = load_phrases();
+    let temp = TempDb::new();
+    let mut store = Store::open(&temp.db()).unwrap();
+    store.add(Tag::Me, "Likes short answers.", 1).unwrap();
+    store.add(Tag::Work, "Makes paper boats.", 2).unwrap();
+    let items = store.list().unwrap();
+
+    let me = render_pack_body(PackKind::Me, &items, &phrases);
+    let work = render_pack_body(PackKind::Work, &items, &phrases);
+    let both = render_pack_body(PackKind::Both, &items, &phrases);
+
+    assert_eq!(me, "## About me\n\nLikes short answers.\n");
+    assert_eq!(work, "## About my work\n\nMakes paper boats.\n");
+    assert_eq!(
+        both,
+        "## About me\n\nLikes short answers.\n\n## About my work\n\nMakes paper boats.\n"
+    );
+    let empty = render_pack_body(PackKind::Me, &[], &phrases);
+    assert_eq!(empty, "## About me\n\nThere is nothing in this pack yet.\n");
+
+    for body in [&me, &work, &both] {
+        assert!(!body.contains(WARNING_EN));
+        assert!(!body.contains(WARNING_JA));
+        assert!(!body.contains("Pack:"));
+        assert!(!body.contains("UMI version:"));
+        assert!(!body.contains("Size:"));
+        assert!(!body.contains('\r'));
+        assert!(body.starts_with("## "));
+        assert!(body.ends_with('\n'));
+    }
 }
 
 #[test]
