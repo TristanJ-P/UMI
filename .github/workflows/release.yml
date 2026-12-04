@@ -451,6 +451,12 @@ jobs:
     permissions:
       contents: write
     steps:
+      - name: Download the SHA256SUMS of the files the smoke tests ran on
+        uses: actions/download-artifact@v4
+        with:
+          name: checksums
+          path: tested
+
       - name: Check the draft holds the files that passed the smoke tests
         shell: bash
         env:
@@ -461,6 +467,8 @@ jobs:
           set -euo pipefail
           mkdir -p draft-check
           gh release download "$TAG" --dir draft-check --pattern 'umi-window-*.exe' --pattern 'UMI_*_amd64.AppImage' --pattern 'UMI_*_linux.zip' --pattern 'SHA256SUMS'
+          # The draft's sums must be byte-for-byte the sums of the tested files.
+          cmp tested/SHA256SUMS draft-check/SHA256SUMS || { echo "The draft's SHA256SUMS differs from the files the smoke tests ran on." >&2; exit 1; }
           cd draft-check
           [ "$(grep -c . SHA256SUMS)" -eq 3 ] || { echo "SHA256SUMS should list three files." >&2; exit 1; }
           sha256sum -c SHA256SUMS
