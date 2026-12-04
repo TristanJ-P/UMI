@@ -6,7 +6,7 @@ The workflow file is `.github/workflows/release.yml`.
 
 ## The three triggers
 
-1. **A version tag.** Push a tag such as `v0.1.1`. The workflow builds the Windows exe and the Linux AppImage, then creates the GitHub Release for that tag as a **draft** and attaches the files. The release smoke test (below) runs on the draft's files. Only when Windows and Linux both pass is the draft published. If a release for the tag already exists, its files are replaced in place, as before.
+1. **A version tag.** Push a tag such as `v0.1.1`. The workflow builds the Windows exe and the Linux AppImage, then creates the GitHub Release for that tag as a **draft** and attaches the files. The release smoke test (below) runs on those same files. Only when Windows and Linux both pass, and the draft's files match `SHA256SUMS`, is the draft published. If a release for the tag already exists and is published, it is turned back into a draft before its files are replaced, so it goes through the same gate.
 2. **A manual run.** Open Actions, choose Release, then Run workflow. An optional `version` input sets the file names (`X.Y.Z` or `vX.Y.Z`). If it is empty, the version comes from `window/tauri.conf.json`. A manual run builds and uploads Actions artifacts, then runs the release smoke test on them. It does not create or update a release.
 3. **A pull request.** A pull request that changes this workflow, `.github/workflows/release-smoke.yml`, `scripts/build-linux-appimage.sh`, or `scripts/install-linux.sh` builds and uploads artifacts, then runs the release smoke test on them. It never creates or updates a release.
 
@@ -33,9 +33,9 @@ The workflow file is `.github/workflows/release-smoke.yml`. It proves the files 
 
 Each side:
 
-1. Downloads the files for a release tag (a draft works too), or the artifacts of a Release run.
+1. Downloads the files for a published release tag, or the artifacts of a Release run. The workflow is read-only, so it cannot see drafts; the tag run tests its own artifacts instead.
 2. Checks the file against `SHA256SUMS`.
-3. Runs `umi-window --smoke` (the AppImage passes the flag through). The self-test makes a new folder under the system temp folder, creates an encrypted memory file there, adds a made-up note, builds the "Copy for every AI" pack and checks the note is in it, checks the file on disk does not hold the note as plain text, closes and reopens the file, and checks the version the window shows. It prints one `PASS` or `FAIL` line per step, deletes the folder and exits 0 or 1. It never opens the real memory file. On Windows the release exe has no console of its own, so the self-test joins the console that started it (`umi-console`).
+3. Runs `umi-window --smoke` (the AppImage passes the flag through). The self-test makes a new folder under the system temp folder, creates an encrypted memory file there, adds a made-up note, builds the "Copy for every AI" pack and checks the note is in it, checks the file on disk does not hold the note as plain text, closes and reopens the file, and checks the version the window shows. It prints one `PASS` or `FAIL` line per step, deletes the folder and exits 0 or 1. It never opens the real memory file. On Windows the release exe has no console of its own, so the self-test joins the console that started it (`umi-console`, two Windows calls: `GetStdHandle` and `AttachConsole`).
 4. Opens the real window with a throwaway memory file, waits 15 seconds, checks the process is still running and a window titled UMI exists, and takes a full-screen screenshot. Linux uses a virtual display (Xvfb).
 5. Uploads the screenshot and logs as the `smoke-windows` and `smoke-linux` artifacts and writes PASS or FAIL per step in the run summary.
 

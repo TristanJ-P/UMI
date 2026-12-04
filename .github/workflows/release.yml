@@ -3,11 +3,12 @@ name: Release
 # Build the one-file Windows exe and the one-file Linux AppImage.
 #
 # A version tag such as v0.1.1 creates the GitHub Release as a draft and
-# attaches the files. The release smoke workflow then downloads the draft's
-# files on Windows and on Linux, checks SHA-256, runs `--smoke` and opens the
-# real window. Only when both pass is the draft published. If either fails,
-# the release stays a draft and nobody can download a broken file.
-# A release that already exists is updated in place, as before.
+# attaches the files. The release smoke workflow then tests those same files
+# on Windows and on Linux: SHA-256, `--smoke` and the real window. Only when
+# both pass, and the draft's files match SHA256SUMS, is the draft published.
+# If anything fails, the release stays a draft and nobody can download it.
+# A release that already exists and is published is turned back into a draft
+# before its files are replaced, so it goes through the same gate.
 #
 # A manual run and a pull request only build and upload Actions artifacts,
 # then run the same smoke checks on those artifacts. They never create or
@@ -392,6 +393,12 @@ jobs:
             dist/SHA256SUMS
           )
           if gh release view "$TAG" >/dev/null 2>&1; then
+            # Take a published release down to a draft before replacing its
+            # files, so nothing new is live until both smoke tests pass.
+            if [ "$(gh release view "$TAG" --json isDraft -q .isDraft)" != "true" ]; then
+              gh release edit "$TAG" --draft=true
+              echo "$TAG was published. It is a draft again until the smoke tests pass."
+            fi
             gh release upload "$TAG" "${assets[@]}" --clobber
           else
             # A draft first. The go-live job publishes it after both smoke tests pass.
@@ -403,18 +410,20 @@ jobs:
           fi
 
   smoke:
-    name: Smoke test the draft release
+    name: Smoke test the release files
     needs:
       - version
       - publish
     if: startsWith(github.ref, 'refs/tags/v')
+    # Read-only. It tests this run's artifacts, the exact files just attached
+    # to the draft (a draft is not visible to a read-only token). go-live then
+    # checks the draft's files against SHA256SUMS before publishing.
     permissions:
-      # write only so the draft release is visible to the download.
-      contents: write
+      contents: read
       actions: read
     uses: ./.github/workflows/release-smoke.yml
     with:
-      tag: ${{ needs.version.outputs.tag }}
+      run_id: current
       smoke: true
 
   smoke-artifacts:
@@ -424,7 +433,7 @@ jobs:
     # A manual run and a pull request test the files this run built.
     if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
     permissions:
-      contents: write
+      contents: read
       actions: read
     uses: ./.github/workflows/release-smoke.yml
     with:
@@ -442,6 +451,20 @@ jobs:
     permissions:
       contents: write
     steps:
+      - name: Check the draft holds the files that passed the smoke tests
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.version.outputs.tag }}
+        run: |
+          set -euo pipefail
+          mkdir -p draft-check
+          gh release download "$TAG" --dir draft-check --pattern 'umi-window-*.exe' --pattern 'UMI_*_amd64.AppImage' --pattern 'UMI_*_linux.zip' --pattern 'SHA256SUMS'
+          cd draft-check
+          [ "$(grep -c . SHA256SUMS)" -eq 3 ] || { echo "SHA256SUMS should list three files." >&2; exit 1; }
+          sha256sum -c SHA256SUMS
+
       - name: Publish the draft
         shell: bash
         env:

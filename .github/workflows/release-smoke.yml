@@ -7,7 +7,7 @@ name: Release smoke
 # notes say (--appimage-extract-and-run). Packaging is not made uniform.
 #
 # Each job:
-#   1. downloads the files for a release tag (draft or published), or the
+#   1. downloads the files for a published release tag, or the
 #      artifacts of a Release workflow run;
 #   2. checks them against SHA256SUMS;
 #   3. runs `--smoke` (optional): temp encrypted memory file, add a note,
@@ -27,7 +27,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag to test, for example v0.1.4. Leave empty for the latest published release. Drafts work too.'
+        description: 'Release tag to test, for example v0.1.4. Leave empty for the latest published release.'
         required: false
         type: string
       run_id:
@@ -58,10 +58,11 @@ on:
     paths:
       - '.github/workflows/release-smoke.yml'
 
-# contents: write is only so a draft release is visible to the download.
-# Nothing in this workflow uploads to or edits a release.
+# Read-only. A draft release is not visible to a read-only token, so a
+# by-hand run tests published releases or a run's artifacts. The tag run in
+# release.yml tests its own artifacts. Nothing here uploads or edits a release.
 permissions:
-  contents: write
+  contents: read
   actions: read
 
 jobs:
