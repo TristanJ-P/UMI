@@ -5,3 +5,4 @@ window/gen
 window/permissions
 .env
 .env.*
+umi-console/target
