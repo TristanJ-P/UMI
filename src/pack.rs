@@ -187,6 +187,15 @@ pub fn render_pack(
     Ok(pack)
 }
 
+/// Build the body of one pack: the section headings and their notes.
+///
+/// The Copy buttons put this on the clipboard. The warning and the header
+/// stay on the saved file and on a pack read through MCP.
+pub fn render_pack_body(kind: PackKind, items: &[Item], phrases: &Phrases) -> String {
+    let counted = counted_body(kind, items, phrases);
+    counted.strip_prefix('\n').unwrap_or(&counted).to_string()
+}
+
 /// The computer's current local time and time zone name.
 pub fn local_stamp_now() -> LocalStamp {
     crate::clock::local_stamp_now()

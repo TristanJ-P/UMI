@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UMI — one memory, every model</title>
+<meta name="description" content="UMI keeps your notes in one encrypted file on your own computer. Paste them into any chat, or give a tool that speaks MCP a key you can revoke.">
+<style>
+  :root{
+    --paper:#fdfaf3; --paper-2:#f7eedb; --card:#fffdf8;
+    --ink:#0b1d33; --ink-2:#122c4b; --muted:#5a5a64; --faint:#a3a3ad;
+    --blue:#2f6199; --blue-soft:#adc8e3; --coral:#e2634a; --coral-deep:#c9452c;
+    --gold:#c8a24a; --line:rgba(11,29,51,.12);
+    --serif:Georgia,"Iowan Old Style","Times New Roman",serif;
+    --sans:"Manrope","Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;background:var(--paper);color:var(--ink);
+    font-family:var(--sans);line-height:1.65;-webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  a{color:var(--blue);text-decoration-thickness:1px;text-underline-offset:3px}
+  h1,h2,h3{font-family:var(--serif);font-weight:400;letter-spacing:-.01em;line-height:1.15;margin:0}
+  .wrap{max-width:1060px;margin:0 auto;padding:0 24px}
+
+  /* drifting paper grain and light */
+  .aurora{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+  .blob{position:absolute;border-radius:50%;filter:blur(70px);opacity:.5;will-change:transform}
+  .b1{width:540px;height:540px;background:radial-gradient(circle,#f8b3a1,transparent 65%);top:-180px;right:-120px;animation:drift1 26s ease-in-out infinite}
+  .b2{width:620px;height:620px;background:radial-gradient(circle,#bcd4ea,transparent 65%);top:38%;left:-260px;animation:drift2 32s ease-in-out infinite}
+  .b3{width:480px;height:480px;background:radial-gradient(circle,#f3dfae,transparent 65%);bottom:-160px;right:8%;animation:drift3 38s ease-in-out infinite}
+  @keyframes drift1{50%{transform:translate3d(-60px,50px,0) scale(1.12)}}
+  @keyframes drift2{50%{transform:translate3d(70px,-40px,0) scale(1.08)}}
+  @keyframes drift3{50%{transform:translate3d(-40px,-60px,0) scale(1.14)}}
+
+  header.nav{
+    position:sticky;top:0;z-index:20;backdrop-filter:blur(12px);
+    background:rgba(253,250,243,.82);border-bottom:1px solid var(--line);
+  }
+  .nav-in{display:flex;align-items:center;justify-content:space-between;gap:18px;height:62px}
+  .mark{font-family:var(--serif);font-size:26px;letter-spacing:.16em;color:var(--ink);text-decoration:none}
+  .mark span{color:var(--coral)}
+  .nav-links{display:flex;gap:22px;font-size:14.5px}
+  .nav-links a{color:var(--muted);text-decoration:none}
+  .nav-links a:hover{color:var(--ink)}
+  @media (max-width:720px){.nav-links{display:none}}
+
+  main{position:relative;z-index:1}
+
+  /* hero */
+  .hero{padding:64px 0 40px;text-align:center}
+  .banner{width:100%;max-width:960px;margin:0 auto 8px;display:block;border-radius:18px;
+    box-shadow:0 24px 60px -30px rgba(11,29,51,.45);animation:rise .9s ease both}
+  @keyframes rise{from{transform:translateY(14px)}to{transform:none}}
+  .hero h1{font-size:clamp(38px,6vw,64px);margin:30px 0 14px}
+  .hero h1 em{font-style:italic;color:var(--coral-deep)}
+  .lede{font-size:clamp(17px,2.2vw,21px);color:var(--muted);max-width:640px;margin:0 auto 30px}
+  .cta{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+  .btn{
+    display:inline-flex;align-items:center;gap:10px;padding:14px 24px;border-radius:999px;
+    font-weight:700;font-size:15.5px;text-decoration:none;border:1px solid transparent;
+    transition:transform .18s ease,box-shadow .18s ease,background .18s ease;
+  }
+  .btn:hover{transform:translateY(-2px)}
+  .btn-primary{background:var(--ink);color:#fff;box-shadow:0 14px 30px -16px rgba(11,29,51,.9)}
+  .btn-primary:hover{background:var(--blue)}
+  .btn-ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+  .btn-ghost:hover{background:#fff}
+  .fineprint{margin-top:18px;font-size:13px;color:var(--faint)}
+
+  /* sections */
+  section{padding:76px 0}
+  .eyebrow{font-size:12.5px;letter-spacing:.22em;text-transform:uppercase;color:var(--coral-deep);margin:0 0 12px;font-weight:700}
+  h2{font-size:clamp(28px,4vw,40px);margin:0 0 16px}
+  .sub{color:var(--muted);max-width:620px;margin:0 0 34px;font-size:17px}
+
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px}
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:18px;padding:26px;
+    position:relative;overflow:hidden;transition:transform .25s ease,box-shadow .25s ease;
+  }
+  .card:hover{transform:translateY(-5px);box-shadow:0 26px 50px -34px rgba(11,29,51,.55)}
+  .card::after{content:"";position:absolute;inset:auto 0 0 0;height:3px;background:linear-gradient(90deg,var(--blue),var(--coral),var(--gold));opacity:.85}
+  .card h3{font-size:23px;margin:0 0 6px}
+  .card p{margin:0;color:var(--muted);font-size:15px}
+  .tag{display:inline-block;font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--blue);margin-bottom:12px;font-weight:700}
+
+  /* code sample */
+  .sample{
+    margin-top:34px;background:#0b1d33;color:#e8eef6;border-radius:16px;overflow:hidden;
+    box-shadow:0 30px 60px -40px rgba(11,29,51,.9);
+  }
+  .sample-bar{display:flex;align-items:center;gap:7px;padding:12px 16px;background:rgba(255,255,255,.05)}
+  .dot{width:10px;height:10px;border-radius:50%;background:#4a5a70}
+  .dot:nth-child(1){background:#e2634a}.dot:nth-child(2){background:#c8a24a}.dot:nth-child(3){background:#7fb08a}
+  .sample pre{margin:0;padding:20px 22px 24px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+    font-size:14px;line-height:1.7;white-space:pre-wrap}
+  .sample .h{color:#8fb6dd}
+  .sample .caret{display:inline-block;width:8px;height:17px;background:#e2634a;vertical-align:-2px;animation:blink 1.1s steps(1) infinite}
+  @keyframes blink{50%{opacity:0}}
+
+  /* steps */
+  .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:26px;counter-reset:s}
+  .step{position:relative;padding-top:8px}
+  .step .n{
+    counter-increment:s;font-family:var(--serif);font-size:15px;color:var(--paper);
+    width:34px;height:34px;border-radius:50%;background:var(--ink);display:grid;place-items:center;margin-bottom:14px;
+  }
+  .step .n::before{content:counter(s)}
+  .step h3{font-size:20px;margin:0 0 6px}
+  .step p{margin:0;color:var(--muted);font-size:15px}
+
+  /* privacy strip */
+  .strip{
+    background:linear-gradient(120deg,#0b1d33,#122c4b 55%,#1c3f66);color:#eaf1f8;
+    border-radius:22px;padding:38px;display:grid;grid-template-columns:repeat(auto-fit,minmax(196px,1fr));gap:24px;
+    position:relative;overflow:hidden;
+  }
+  .strip::before{
+    content:"";position:absolute;inset:-40% -10% auto auto;width:420px;height:420px;border-radius:50%;
+    background:radial-gradient(circle,rgba(226,99,74,.5),transparent 62%);animation:drift1 24s ease-in-out infinite;
+  }
+  .strip h3{color:#fff;font-size:20px;margin:0 0 6px}
+  .strip p{margin:0;color:#b8c8da;font-size:14.5px}
+  .strip strong{color:#fff;font-weight:700}
+
+  /* limits */
+  .limits{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-top:8px}
+  .limit{display:flex;gap:12px;padding:16px 0;border-top:1px solid var(--line);font-size:15px;color:var(--muted)}
+  .limit b{color:var(--ink);font-weight:700}
+  .tick{color:var(--coral-deep);flex:none}
+
+  footer{border-top:1px solid var(--line);padding:46px 0 60px;color:var(--muted);font-size:14px}
+  .foot{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+
+  /* reveal */
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none!important;transition:none!important}
+  }
+</style>
+</head>
+<body>
+
+<div class="aurora" aria-hidden="true">
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+</div>
+
+<header class="nav">
+  <div class="wrap nav-in">
+    <a class="mark" href="#top">UMI<span>.</span></a>
+    <nav class="nav-links">
+      <a href="#packs">The packs</a>
+      <a href="#how">How it works</a>
+      <a href="#limits">Honest limits</a>
+      <a href="#install">Install</a>
+    </nav>
+    <a class="btn btn-primary" href="https://universalmemoryinjector.com/download">Download</a>
+  </div>
+</header>
+
+<main id="top">
+
+  <div class="wrap hero">
+    <img class="banner" src="../brand/banner.svg" width="1200" height="420" alt="UMI, Universal Memory Injector. The Great Wave off Kanagawa in navy, a coral sun, and the line: one memory, every model.">
+
+    <h1>Stop introducing yourself <em>to every AI</em>.</h1>
+    <p class="lede">UMI keeps your notes in one encrypted file on your own computer. Paste them into any chat, or give a tool that speaks MCP a key you can revoke.</p>
+    <div class="cta">
+      <a class="btn btn-primary" href="https://universalmemoryinjector.com/download">Download for Windows</a>
+      <a class="btn btn-ghost" href="#install">Linux build</a>
+    </div>
+    <p class="fineprint">Free · No account · No cloud · No telemetry</p>
+  </div>
+
+  <section id="packs" class="wrap reveal">
+    <p class="eyebrow">Three packs</p>
+    <h2>Your life, in three paragraphs.</h2>
+    <p class="sub">Write a note once. UMI builds the same pack every time, so a chat starts already knowing you.</p>
+    <div class="cards">
+      <article class="card">
+        <span class="tag">Me</span>
+        <h3>About me</h3>
+        <p>Who you are, where you are going, what you care about. The introduction you never want to write again.</p>
+      </article>
+      <article class="card">
+        <span class="tag">Work</span>
+        <h3>About my work</h3>
+        <p>Your project, your stack, the thing you are actually building. Enough for a tool to be useful on the first try.</p>
+      </article>
+      <article class="card">
+        <span class="tag">Both</span>
+        <h3>For every AI</h3>
+        <p>Everything, in one paste. For the chat that has never met you and will not remember you either.</p>
+      </article>
+    </div>
+
+    <div class="sample" aria-label="Example of what lands on the clipboard">
+      <div class="sample-bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i></div>
+      <pre><span class="h">## About me</span>
+
+I am going to a business convention about AI engineering in Japan.
+
+<span class="h">## About my work</span>
+
+I am building an app that gives every AI the same memory of me.<span class="caret" aria-hidden="true"></span></pre>
+    </div>
+  </section>
+
+  <section id="how" class="wrap reveal">
+    <p class="eyebrow">How it works</p>
+    <h2>Two ways out. Both yours.</h2>
+    <p class="sub">You copy a pack and paste it yourself, or you hand a tool that speaks MCP a temporary key. There is no third path and no cloud server in the middle.</p>
+    <div class="steps">
+      <div class="step"><div class="n"></div><h3>Write it down</h3><p>Add a note in the window and tag it <b>me</b> or <b>work</b>. It is encrypted on disk the moment it is saved.</p></div>
+      <div class="step"><div class="n"></div><h3>Copy a pack</h3><p>One click puts the notes on your clipboard, headings and all. Paste them into any chat, anywhere.</p></div>
+      <div class="step"><div class="n"></div><h3>Or lend a key</h3><p>Give a tool that speaks MCP a grant with a name, a scope and an expiry. Every read is logged. Turn it off and the next read is refused.</p></div>
+    </div>
+  </section>
+
+  <section class="wrap reveal">
+    <div class="strip">
+      <div><h3>On your disk</h3><p>One <strong>encrypted</strong> file. On Windows the key is inside it, unlocked by your sign-in.</p></div>
+      <div><h3>No account</h3><p><strong>Nothing to sign up for.</strong> There is no UMI service to trust.</p></div>
+      <div><h3>No telemetry</h3><p>The list of addresses the app may contact is <strong>empty</strong>, and a test fails if that changes.</p></div>
+      <div><h3>Revocable</h3><p>Reads stop the moment you <strong>turn a grant off</strong>. Pastes already out there are not undone.</p></div>
+    </div>
+  </section>
+
+  <section id="limits" class="wrap reveal">
+    <p class="eyebrow">Honest limits</p>
+    <h2>What UMI will not pretend.</h2>
+    <p class="sub">Privacy claims are easy to make and hard to keep. These are the edges of the real thing.</p>
+    <div class="limits">
+      <p class="limit"><span class="tick">◆</span><span><b>A pasted pack can be kept.</b> UMI cannot reach into the chat and take it back.</span></p>
+      <p class="limit"><span class="tick">◆</span><span><b>Revoking is not forgetting.</b> It stops the next read, not the last one.</span></p>
+      <p class="limit"><span class="tick">◆</span><span><b>Delete removes the row.</b> It does not scrub old bytes from the disk.</span></p>
+      <p class="limit"><span class="tick">◆</span><span><b>Windows is built, not yet walked.</b> CI compiles and tests it; a person still has to run the window.</span></p>
+      <p class="limit"><span class="tick">◆</span><span><b>The Japanese is unchecked.</b> A native speaker has not read it yet.</span></p>
+      <p class="limit"><span class="tick">◆</span><span><b>No pack size limit.</b> Nothing stops a very long note.</span></p>
+    </div>
+  </section>
+
+  <section id="install" class="wrap reveal">
+    <p class="eyebrow">Install</p>
+    <h2>One file. No Rust, no setup.</h2>
+    <p class="sub">UMI is a desktop app. Windows first, Linux beside it.</p>
+    <div class="cards">
+      <article class="card">
+        <span class="tag">Windows</span>
+        <h3>The .exe</h3>
+        <p>Download from the site, check the SHA-256 it gives you, then double-click. It is unsigned, so Windows may warn once — that is expected.</p>
+        <p style="margin-top:14px"><a class="btn btn-primary" href="https://universalmemoryinjector.com/download">Download</a></p>
+      </article>
+      <article class="card">
+        <span class="tag">Linux</span>
+        <h3>The zip</h3>
+        <p>Unpack <code>UMI_&lt;version&gt;_linux.zip</code> and run <code>./install-linux.sh</code>. It lands in your applications menu and needs no root.</p>
+        <p style="margin-top:14px"><a class="btn btn-ghost" href="https://universalmemoryinjector.com/download">Get the zip</a></p>
+      </article>
+    </div>
+    <p class="fineprint">Your memory stays at <code>%LOCALAPPDATA%\UMI\</code> on Windows and <code>~/.local/share/UMI/</code> on Linux. Updating the app never touches it.</p>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <div>
+      <div class="mark" style="font-size:22px">UMI<span>.</span></div>
+      <p style="margin:8px 0 0">One memory, every model.</p>
+    </div>
+    <div>
+      <p style="margin:0">PolyForm Noncommercial 1.0.0 · commercial licence on request</p>
+      <p style="margin:6px 0 0">This page loads nothing from the network.</p>
+      <p style="margin:6px 0 0">Wave: Hokusai, <em>The Great Wave off Kanagawa</em>, public domain.</p>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
