@@ -1,0 +1,397 @@
+name: Release smoke
+
+# Prove the files a person downloads really start, on Windows and on Linux.
+#
+# The product must behave the same on both. The install stays native to each:
+# Windows runs the portable exe, Linux runs the AppImage the way the release
+# notes say (--appimage-extract-and-run). Packaging is not made uniform.
+#
+# Each job:
+#   1. downloads the files for a published release tag, or the
+#      artifacts of a Release workflow run;
+#   2. checks them against SHA256SUMS;
+#   3. runs `--smoke` (optional): temp encrypted memory file, add a note,
+#      build the "Copy for every AI" pack, reopen and decrypt, check the
+#      version. It never touches the real memory folder;
+#   4. opens the real window, checks it is still running after 15 seconds
+#      with "UMI" in its title, and takes a screenshot;
+#   5. uploads the screenshot and logs and writes PASS or FAIL per step.
+#
+# A pull request that changes this file checks the latest published release,
+# window only, so the checks themselves are proven before they gate anything.
+#
+# Limits: the GitHub Windows machine already has WebView2, and SmartScreen
+# (the unsigned-file warning) cannot be tested here.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to test, for example v0.1.4. Leave empty for the latest published release.'
+        required: false
+        type: string
+      run_id:
+        description: 'A Release workflow run id whose artifacts to test, instead of a tag.'
+        required: false
+        type: string
+      smoke:
+        description: 'Run the --smoke self-test. It is skipped by itself for v0.1.4 and older, which do not have it.'
+        required: false
+        type: boolean
+        default: true
+  workflow_call:
+    inputs:
+      tag:
+        required: false
+        type: string
+        default: ''
+      run_id:
+        description: 'A run id, or "current" for the artifacts of the calling run.'
+        required: false
+        type: string
+        default: ''
+      smoke:
+        required: false
+        type: boolean
+        default: true
+  pull_request:
+    paths:
+      - '.github/workflows/release-smoke.yml'
+
+# Read-only. A draft release is not visible to a read-only token, so a
+# by-hand run tests published releases or a run's artifacts. The tag run in
+# release.yml tests its own artifacts. Nothing here uploads or edits a release.
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  windows:
+    name: Windows smoke
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      IN_TAG: ${{ inputs.tag }}
+      IN_RUN: ${{ inputs.run_id }}
+      IN_SMOKE: ${{ inputs.smoke }}
+    steps:
+      - name: Work out what to test
+        id: what
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="${IN_TAG:-}"
+          run="${IN_RUN:-}"
+          if [ -z "$tag" ] && [ -z "$run" ]; then
+            tag="$(gh release view --json tagName -q .tagName)"
+          fi
+          smoke=false
+          if [ "${IN_SMOKE}" = "true" ]; then smoke=true; fi
+          # v0.1.4 and older have no --smoke mode. Only the window check runs.
+          if [ "$smoke" = true ] && [ -n "$tag" ]; then
+            v="${tag#v}"
+            if [ "$(printf '%s\n%s\n' "$v" 0.1.4 | sort -V | tail -n 1)" = "0.1.4" ]; then
+              echo "$tag is older than the --smoke mode, so only the window check runs."
+              smoke=false
+            fi
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "smoke=$smoke" >> "$GITHUB_OUTPUT"
+          echo "Testing tag='$tag' run='$run' smoke=$smoke"
+
+      - name: Download the files from the release
+        if: steps.what.outputs.tag != ''
+        shell: bash
+        env:
+          TAG: ${{ steps.what.outputs.tag }}
+        run: |
+          set -euo pipefail
+          mkdir -p dl
+          gh release download "$TAG" --dir dl --pattern 'umi-window-*.exe' --pattern 'SHA256SUMS'
+          ls -l dl
+
+      - name: Download the artifacts of this run
+        if: steps.what.outputs.tag == '' && steps.what.outputs.run == 'current'
+        uses: actions/download-artifact@v4
+        with:
+          path: dl
+          merge-multiple: true
+
+      - name: Download the artifacts of another run
+        if: steps.what.outputs.tag == '' && steps.what.outputs.run != 'current'
+        shell: bash
+        env:
+          RUN: ${{ steps.what.outputs.run }}
+        run: |
+          set -euo pipefail
+          gh run download "$RUN" -n windows-release -D dl
+          gh run download "$RUN" -n checksums -D dl
+          ls -l dl
+
+      - name: Check SHA-256 against SHA256SUMS
+        id: verify
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = Get-ChildItem dl -Filter 'umi-window-*.exe' | Select-Object -First 1
+          if (-not $exe) { throw 'No umi-window exe was downloaded.' }
+          $line = Get-Content dl\SHA256SUMS | Where-Object { $_ -match ("\s\*?" + [regex]::Escape($exe.Name) + "$") }
+          if (-not $line) { throw "SHA256SUMS has no line for $($exe.Name)." }
+          $want = ($line -split '\s+')[0].ToLowerInvariant()
+          $got = (Get-FileHash -Algorithm SHA256 $exe.FullName).Hash.ToLowerInvariant()
+          Write-Host "file: $($exe.Name)"
+          Write-Host "want: $want"
+          Write-Host "got:  $got"
+          if ($want -ne $got) { throw 'SHA-256 does not match SHA256SUMS.' }
+          "exe=$($exe.FullName)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          New-Item -ItemType Directory -Force -Path out | Out-Null
+
+      - name: Run --smoke
+        id: smoke
+        timeout-minutes: 3
+        if: steps.verify.outcome == 'success' && steps.what.outputs.smoke == 'true'
+        shell: pwsh
+        env:
+          EXE: ${{ steps.verify.outputs.exe }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $p = Start-Process -FilePath $env:EXE -ArgumentList '--smoke' -NoNewWindow -PassThru -Wait `
+            -RedirectStandardOutput out\smoke-windows.txt -RedirectStandardError out\smoke-windows-err.txt
+          Get-Content out\smoke-windows.txt
+          Get-Content out\smoke-windows-err.txt
+          Write-Host "exit code: $($p.ExitCode)"
+          if ($p.ExitCode -ne 0) { throw "--smoke failed with exit code $($p.ExitCode)." }
+          if (-not (Select-String -Path out\smoke-windows.txt -Pattern '^PASS smoke' -Quiet)) { throw '--smoke did not print its final PASS line.' }
+
+      - name: Open the window, check it, take a screenshot
+        id: gui
+        if: always() && steps.verify.outcome == 'success'
+        shell: pwsh
+        env:
+          EXE: ${{ steps.verify.outputs.exe }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # A throwaway memory file, so the check never uses a real memory folder.
+          $env:UMI_MEMORY_FILE = Join-Path $env:RUNNER_TEMP 'umi-gui\memory.sqlite'
+          $p = Start-Process -FilePath $env:EXE -PassThru
+          Start-Sleep -Seconds 15
+          $p.Refresh()
+          Add-Type -AssemblyName System.Windows.Forms
+          Add-Type -AssemblyName System.Drawing
+          $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
+          $g = [System.Drawing.Graphics]::FromImage($bmp)
+          $g.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
+          $bmp.Save((Join-Path (Get-Location) 'out\window-windows.png'), [System.Drawing.Imaging.ImageFormat]::Png)
+          $g.Dispose(); $bmp.Dispose()
+          $alive = -not $p.HasExited
+          $title = $p.MainWindowTitle
+          "alive=$alive title='$title' pid=$($p.Id)" | Tee-Object -FilePath out\gui-windows.txt
+          if ($alive) { Stop-Process -Id $p.Id -Force }
+          if (-not $alive) { throw "The app exited within 15 seconds (exit code $($p.ExitCode))." }
+          if ($title -notmatch 'UMI') { throw "The main window title is '$title', not UMI." }
+
+      - name: Upload the screenshot and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-windows
+          path: out/
+          if-no-files-found: warn
+
+      - name: Write the summary
+        if: always()
+        shell: bash
+        env:
+          TAG: ${{ steps.what.outputs.tag }}
+          RUN: ${{ steps.what.outputs.run }}
+          V: ${{ steps.verify.outcome }}
+          S: ${{ steps.smoke.outcome }}
+          G: ${{ steps.gui.outcome }}
+        run: |
+          word() { case "$1" in success) echo PASS;; skipped) echo SKIPPED;; "") echo SKIPPED;; *) echo FAIL;; esac; }
+          {
+            echo "## Windows smoke (${TAG:-run $RUN})"
+            echo
+            echo "| Step | Result |"
+            echo "| --- | --- |"
+            echo "| Download and SHA-256 | $(word "$V") |"
+            echo "| --smoke self-test | $(word "$S") |"
+            echo "| Window open 15 s, title UMI, screenshot | $(word "$G") |"
+            echo
+            if [ -f out/smoke-windows.txt ]; then echo '```'; cat out/smoke-windows.txt; echo '```'; fi
+            echo "Screenshot: artifact \`smoke-windows\`, file \`window-windows.png\`."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  linux:
+    name: Linux smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      IN_TAG: ${{ inputs.tag }}
+      IN_RUN: ${{ inputs.run_id }}
+      IN_SMOKE: ${{ inputs.smoke }}
+    steps:
+      - name: Work out what to test
+        id: what
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="${IN_TAG:-}"
+          run="${IN_RUN:-}"
+          if [ -z "$tag" ] && [ -z "$run" ]; then
+            tag="$(gh release view --json tagName -q .tagName)"
+          fi
+          smoke=false
+          if [ "${IN_SMOKE}" = "true" ]; then smoke=true; fi
+          # v0.1.4 and older have no --smoke mode. Only the window check runs.
+          if [ "$smoke" = true ] && [ -n "$tag" ]; then
+            v="${tag#v}"
+            if [ "$(printf '%s\n%s\n' "$v" 0.1.4 | sort -V | tail -n 1)" = "0.1.4" ]; then
+              echo "$tag is older than the --smoke mode, so only the window check runs."
+              smoke=false
+            fi
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "smoke=$smoke" >> "$GITHUB_OUTPUT"
+          echo "Testing tag='$tag' run='$run' smoke=$smoke"
+
+      # The AppImage bundles WebKit but not the graphics libraries (EGL and GL)
+      # that every desktop already has. A bare runner lacks them.
+      - name: Install the virtual display, desktop graphics libraries and screenshot tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb xdotool imagemagick dbus libegl1 libgl1 libgles2
+
+      - name: Download the files from the release
+        if: steps.what.outputs.tag != ''
+        shell: bash
+        env:
+          TAG: ${{ steps.what.outputs.tag }}
+        run: |
+          set -euo pipefail
+          mkdir -p dl
+          gh release download "$TAG" --dir dl --pattern 'UMI_*_amd64.AppImage' --pattern 'UMI_*_linux.zip' --pattern 'SHA256SUMS'
+          ls -l dl
+
+      - name: Download the artifacts of this run
+        if: steps.what.outputs.tag == '' && steps.what.outputs.run == 'current'
+        uses: actions/download-artifact@v4
+        with:
+          path: dl
+          merge-multiple: true
+
+      - name: Download the artifacts of another run
+        if: steps.what.outputs.tag == '' && steps.what.outputs.run != 'current'
+        shell: bash
+        env:
+          RUN: ${{ steps.what.outputs.run }}
+        run: |
+          set -euo pipefail
+          gh run download "$RUN" -n linux-release -D dl
+          gh run download "$RUN" -n checksums -D dl
+          ls -l dl
+
+      - name: Check SHA-256 against SHA256SUMS
+        id: verify
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd dl
+          app="$(ls UMI_*_amd64.AppImage | head -n 1)"
+          grep -q " ${app}\$" SHA256SUMS || { echo "SHA256SUMS has no line for ${app}." >&2; exit 1; }
+          sha256sum -c --ignore-missing SHA256SUMS
+          chmod +x "$app"
+          echo "app=$PWD/$app" >> "$GITHUB_OUTPUT"
+          mkdir -p ../out
+
+      - name: Run --smoke
+        id: smoke
+        timeout-minutes: 3
+        if: steps.verify.outcome == 'success' && steps.what.outputs.smoke == 'true'
+        shell: bash
+        env:
+          APP: ${{ steps.verify.outputs.app }}
+        run: |
+          set +e
+          set -u
+          "$APP" --appimage-extract-and-run --smoke > out/smoke-linux.txt 2> out/smoke-linux-err.txt
+          code=$?
+          cat out/smoke-linux.txt
+          cat out/smoke-linux-err.txt
+          echo "exit code: $code"
+          [ "$code" -eq 0 ] || { echo "--smoke failed with exit code $code." >&2; exit 1; }
+          grep -q '^PASS smoke' out/smoke-linux.txt || { echo "--smoke did not print its final PASS line." >&2; exit 1; }
+
+      - name: Open the window, check it, take a screenshot
+        id: gui
+        if: always() && steps.verify.outcome == 'success'
+        shell: bash
+        env:
+          APP: ${{ steps.verify.outputs.app }}
+        run: |
+          set +e
+          set -u
+          export DISPLAY=:99
+          Xvfb :99 -screen 0 1280x900x24 >/dev/null 2>&1 &
+          xvfb=$!
+          sleep 2
+          # A throwaway memory file, so the check never uses a real memory folder.
+          export UMI_MEMORY_FILE="$RUNNER_TEMP/umi-gui/memory.sqlite"
+          dbus-run-session -- "$APP" --appimage-extract-and-run > out/gui-linux-app.txt 2>&1 &
+          app=$!
+          sleep 15
+          alive=false
+          if kill -0 "$app" 2>/dev/null; then alive=true; fi
+          # xdotool matches names without case, so it also finds the helper
+          # window called umi-window. Keep the first name that has UMI in capitals.
+          title=""
+          for id in $(xdotool search --name 'UMI' 2>/dev/null); do
+            name="$(xdotool getwindowname "$id" 2>/dev/null)"
+            case "$name" in *UMI*) title="$name"; break;; esac
+          done
+          import -window root out/window-linux.png
+          echo "alive=$alive title='$title' pid=$app" | tee out/gui-linux.txt
+          pkill -f 'umi-window' || true
+          kill "$app" 2>/dev/null || true
+          kill "$xvfb" 2>/dev/null || true
+          [ "$alive" = true ] || { echo "The app exited within 15 seconds." >&2; cat out/gui-linux-app.txt; exit 1; }
+          case "$title" in *UMI*) ;; *) echo "No window titled UMI was found." >&2; exit 1;; esac
+
+      - name: Upload the screenshot and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-linux
+          path: out/
+          if-no-files-found: warn
+
+      - name: Write the summary
+        if: always()
+        shell: bash
+        env:
+          TAG: ${{ steps.what.outputs.tag }}
+          RUN: ${{ steps.what.outputs.run }}
+          V: ${{ steps.verify.outcome }}
+          S: ${{ steps.smoke.outcome }}
+          G: ${{ steps.gui.outcome }}
+        run: |
+          word() { case "$1" in success) echo PASS;; skipped) echo SKIPPED;; "") echo SKIPPED;; *) echo FAIL;; esac; }
+          {
+            echo "## Linux smoke (${TAG:-run $RUN})"
+            echo
+            echo "| Step | Result |"
+            echo "| --- | --- |"
+            echo "| Download and SHA-256 | $(word "$V") |"
+            echo "| --smoke self-test | $(word "$S") |"
+            echo "| Window open 15 s, title UMI, screenshot | $(word "$G") |"
+            echo
+            if [ -f out/smoke-linux.txt ]; then echo '```'; cat out/smoke-linux.txt; echo '```'; fi
+            echo "Screenshot: artifact \`smoke-linux\`, file \`window-linux.png\`."
+          } >> "$GITHUB_STEP_SUMMARY"

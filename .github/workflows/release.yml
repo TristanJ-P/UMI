@@ -2,9 +2,17 @@ name: Release
 
 # Build the one-file Windows exe and the one-file Linux AppImage.
 #
-# A version tag such as v0.1.1 creates or updates a GitHub Release and
-# attaches the files. A manual run and a pull request only build and
-# upload Actions artifacts; they never create or update a release.
+# A version tag such as v0.1.1 creates the GitHub Release as a draft and
+# attaches the files. The release smoke workflow then tests those same files
+# on Windows and on Linux: SHA-256, `--smoke` and the real window. Only when
+# both pass, and the draft's files match SHA256SUMS, is the draft published.
+# If anything fails, the release stays a draft and nobody can download it.
+# A release that already exists and is published is turned back into a draft
+# before its files are replaced, so it goes through the same gate.
+#
+# A manual run and a pull request only build and upload Actions artifacts,
+# then run the same smoke checks on those artifacts. They never create or
+# update a release.
 #
 # The Linux file is built on ubuntu-22.04 on purpose. The AppImage does
 # not bundle glibc, so a newer runner would produce a file that fails on
@@ -27,6 +35,7 @@ on:
   pull_request:
     paths:
       - '.github/workflows/release.yml'
+      - '.github/workflows/release-smoke.yml'
       - 'scripts/build-linux-appimage.sh'
       - 'scripts/install-linux.sh'
 
@@ -384,16 +393,120 @@ jobs:
             dist/SHA256SUMS
           )
           if gh release view "$TAG" >/dev/null 2>&1; then
+            # Take a published release down to a draft before replacing its
+            # files, so nothing new is live until both smoke tests pass.
+            if [ "$(gh release view "$TAG" --json isDraft -q .isDraft)" != "true" ]; then
+              gh release edit "$TAG" --draft=true
+              echo "$TAG was published. It is a draft again until the smoke tests pass."
+            fi
             gh release upload "$TAG" "${assets[@]}" --clobber
           else
+            # A draft first. The go-live job publishes it after both smoke tests pass.
             gh release create "$TAG" "${assets[@]}" \
+              --draft \
               --title "UMI $TAG" \
               --notes-file release-notes.md \
               --target "$GITHUB_SHA"
           fi
 
+  smoke:
+    name: Smoke test the release files
+    needs:
+      - version
+      - publish
+    if: startsWith(github.ref, 'refs/tags/v')
+    # Read-only. It tests this run's artifacts, the exact files just attached
+    # to the draft (a draft is not visible to a read-only token). go-live then
+    # checks the draft's files against SHA256SUMS before publishing.
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/release-smoke.yml
+    with:
+      run_id: current
+      smoke: true
+
+  smoke-artifacts:
+    name: Smoke test the built artifacts
+    needs:
+      - checksums
+    # A manual run and a pull request test the files this run built.
+    if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/release-smoke.yml
+    with:
+      run_id: current
+      smoke: true
+
+  go-live:
+    name: Publish the draft after both smoke tests pass
+    needs:
+      - version
+      - publish
+      - smoke
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - name: Download the SHA256SUMS of the files the smoke tests ran on
+        uses: actions/download-artifact@v4
+        with:
+          name: checksums
+          path: tested
+
+      - name: Check the draft holds the files that passed the smoke tests
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.version.outputs.tag }}
+        run: |
+          set -euo pipefail
+          mkdir -p draft-check
+          gh release download "$TAG" --dir draft-check --pattern 'umi-window-*.exe' --pattern 'UMI_*_amd64.AppImage' --pattern 'UMI_*_linux.zip' --pattern 'SHA256SUMS'
+          # The draft's sums must be byte-for-byte the sums of the tested files.
+          cmp tested/SHA256SUMS draft-check/SHA256SUMS || { echo "The draft's SHA256SUMS differs from the files the smoke tests ran on." >&2; exit 1; }
+          cd draft-check
+          [ "$(grep -c . SHA256SUMS)" -eq 3 ] || { echo "SHA256SUMS should list three files." >&2; exit 1; }
+          sha256sum -c SHA256SUMS
+
+      - name: Publish the draft
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.version.outputs.tag }}
+        run: |
+          set -euo pipefail
+          draft="$(gh release view "$TAG" --json isDraft -q .isDraft)"
+          if [ "$draft" = "true" ]; then
+            gh release edit "$TAG" --draft=false
+            echo "Published $TAG after the Windows and Linux smoke tests passed."
+          else
+            echo "$TAG was already published. Nothing to change."
+          fi
+
+      - name: Download the built files
+        if: vars.RELEASES_REPO != ''
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Read the release notes
+        if: vars.RELEASES_REPO != ''
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.version.outputs.tag }}
+        run: gh release view "$TAG" --json body -q .body > release-notes.md
+
       - name: Copy the files to the optional releases repo
-        if: startsWith(github.ref, 'refs/tags/v') && vars.RELEASES_REPO != ''
+        if: vars.RELEASES_REPO != ''
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}

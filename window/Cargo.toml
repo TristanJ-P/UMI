@@ -8,6 +8,7 @@ description = "Desktop window for one person. It calls the UMI library."
 
 [dependencies]
 umi = { path = ".." }
+umi-console = { path = "../umi-console" }
 tauri = { version = "2.12.5", features = [] }
 tauri-plugin-single-instance = "2"
 
