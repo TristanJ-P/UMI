@@ -15,7 +15,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux-2f6199?style=flat-square" alt="Windows and Linux">
-  <img src="https://img.shields.io/badge/licence-PolyForm%20Noncommercial-d9452b?style=flat-square" alt="PolyForm Noncommercial">
+  <img src="https://img.shields.io/badge/licence-AGPL--3.0--or--later-663399?style=flat-square" alt="AGPL-3.0-or-later">
   <img src="https://img.shields.io/badge/cloud-none-5a5a64?style=flat-square" alt="No cloud">
   <img src="https://img.shields.io/badge/telemetry-none-5a5a64?style=flat-square" alt="No telemetry">
 </p>
@@ -225,10 +225,11 @@ Read `AGENTS.md`, `docs/PRINCIPLES.md` and `docs/CHECKS.md` before doing work.
 
 ## 📄 Licence
 
-[PolyForm Noncommercial 1.0.0](LICENSE). Noncommercial use is allowed.
+[GNU Affero General Public License, version 3 or later](LICENSE).
 
-Commercial use needs a separate licence from Tristan Jenner-Parson:
-<tjparson1000@gmail.com>.
+Copyright (c) 2026 Tristan Jenner-Parson.
+
+The full licence text is in [LICENSE](LICENSE).
 
 ## What is not proven yet
 
