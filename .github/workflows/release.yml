@@ -344,6 +344,16 @@ jobs:
           SIGNED: ${{ needs.windows.outputs.signed }}
         run: |
           set -euo pipefail
+          # Per-version notes live in the repo, one file per version, so the
+          # release body can say what changed. A version without a file gets
+          # the same generated body as before.
+          version="${TAG#v}"
+          if [ -f "docs/releases/${version}.md" ]; then
+            cat "docs/releases/${version}.md" > release-notes.md
+            echo >> release-notes.md
+          else
+            : > release-notes.md
+          fi
           {
             echo "UMI ${TAG} for Windows and Linux."
             echo
@@ -373,7 +383,9 @@ jobs:
             echo "On Windows, compare the file with its \`.sha256\` sidecar, or run:"
             echo
             echo '    certutil -hashfile umi-window-*.exe SHA256'
-          } > release-notes.md
+            echo
+            echo "Licence: GNU Affero General Public License v3 or later. Source: https://github.com/${GITHUB_REPOSITORY}"
+          } >> release-notes.md
 
       - name: Create or update the GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
