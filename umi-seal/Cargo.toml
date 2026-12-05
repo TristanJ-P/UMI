@@ -3,7 +3,7 @@ name = "umi-seal"
 version = "0.1.4"
 edition = "2021"
 publish = false
-license-file = "../LICENSE"
+license = "AGPL-3.0-or-later"
 description = "Seals the memory database for the signed-in user. No typed password."
 
 [dependencies]

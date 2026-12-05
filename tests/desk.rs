@@ -315,7 +315,7 @@ fn paste_only_shows_text_and_does_not_write_another_app() {
     assert!(en.contains("Save this pack as text"));
     assert!(en.contains("\"text\": \"About me\""));
     assert!(en.contains("\"text\": \"About my work\""));
-    assert!(en.contains("Copied. Windows clipboard history may keep it."));
+    assert!(en.contains("Copied. Clipboard history may keep it."));
     assert!(js.contains("showCopiedPopup(\"copied_pack\")"));
     assert!(js.contains("pasteLines(page.token, scope)"));
     assert!(html.contains("id=\"empty-intro\""));

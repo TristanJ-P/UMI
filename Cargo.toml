@@ -3,7 +3,7 @@ name = "umi"
 version = "0.1.4"
 edition = "2021"
 publish = false
-license-file = "LICENSE"
+license = "AGPL-3.0-or-later"
 description = "Local memory for one person. Encrypted on-disk store, three packs, a desktop window, and a loopback read through a live grant."
 
 [dependencies]

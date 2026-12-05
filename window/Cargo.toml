@@ -3,7 +3,7 @@ name = "umi-window"
 version = "0.1.4"
 edition = "2021"
 publish = false
-license-file = "../LICENSE"
+license = "AGPL-3.0-or-later"
 description = "Desktop window for one person. It calls the UMI library."
 
 [dependencies]
