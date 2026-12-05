@@ -344,19 +344,18 @@ jobs:
           SIGNED: ${{ needs.windows.outputs.signed }}
         run: |
           set -euo pipefail
-          # Per-version notes live in the repo, one file per version, so the
-          # release body can say what changed. A version without a file gets
-          # the same generated body as before.
+          # The release page names the release first, then says what changed,
+          # then the install and warning block. Per-version notes live in the
+          # repo, one file per version; a version without a file gets the same
+          # generated body as before.
           version="${TAG#v}"
+          echo "UMI ${TAG} for Windows and Linux." > release-notes.md
+          echo >> release-notes.md
           if [ -f "docs/releases/${version}.md" ]; then
-            cat "docs/releases/${version}.md" > release-notes.md
+            cat "docs/releases/${version}.md" >> release-notes.md
             echo >> release-notes.md
-          else
-            : > release-notes.md
           fi
           {
-            echo "UMI ${TAG} for Windows and Linux."
-            echo
             if [ "${SIGNED}" = "true" ]; then
               echo "Windows: the \`.exe\` file is Authenticode-signed."
             else
