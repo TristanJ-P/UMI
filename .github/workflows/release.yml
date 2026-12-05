@@ -344,9 +344,18 @@ jobs:
           SIGNED: ${{ needs.windows.outputs.signed }}
         run: |
           set -euo pipefail
+          # The release page names the release first, then says what changed,
+          # then the install and warning block. Per-version notes live in the
+          # repo, one file per version; a version without a file gets the same
+          # generated body as before.
+          version="${TAG#v}"
+          echo "UMI ${TAG} for Windows and Linux." > release-notes.md
+          echo >> release-notes.md
+          if [ -f "docs/releases/${version}.md" ]; then
+            cat "docs/releases/${version}.md" >> release-notes.md
+            echo >> release-notes.md
+          fi
           {
-            echo "UMI ${TAG} for Windows and Linux."
-            echo
             if [ "${SIGNED}" = "true" ]; then
               echo "Windows: the \`.exe\` file is Authenticode-signed."
             else
@@ -373,7 +382,9 @@ jobs:
             echo "On Windows, compare the file with its \`.sha256\` sidecar, or run:"
             echo
             echo '    certutil -hashfile umi-window-*.exe SHA256'
-          } > release-notes.md
+            echo
+            echo "Licence: GNU Affero General Public License v3 or later. Source: https://github.com/${GITHUB_REPOSITORY}"
+          } >> release-notes.md
 
       - name: Create or update the GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')

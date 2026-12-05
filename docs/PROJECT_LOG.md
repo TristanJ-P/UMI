@@ -235,3 +235,9 @@ UMI is now under the GNU Affero General Public License, version 3 or later, not 
 The "Copied" message no longer names Windows: "Copied. Clipboard history may keep it." and "コピーしました。クリップボード履歴に残ることがあります。" (Japanese still pending a native-speaker check). The desk test asserts the new English line.
 
 Checked: `cargo fmt --all -- --check` clean. `cargo test --test desk` 7 passed. `./scripts/test-offline.sh` 57 passed, 0 failed. Not checked: the real window and Windows DPAPI, as before.
+
+## 2026-12-05, release notes come from the repo
+
+The release body now names the release first, then says what changed from `docs/releases/<version>.md` when that file exists, then the install and warning block, so a release can say what changed and not only how to install it. The workflow looks the file up by the tag without the `v`, so `v0.1.5` reads `docs/releases/0.1.5.md`. When there is no file the body is exactly what it was before. The generated block still carries the unsigned-build warning, the Linux install steps and the hash commands, and now ends with one licence line: AGPL-3.0-or-later, with the source address built from `GITHUB_REPOSITORY` so a rename does not leave a stale link. The first file is `docs/releases/0.1.5.md`, covering the AGPL switch and the clipboard wording. No version changed and nothing was tagged or released.
+
+Checked: the notes step run locally with `TAG=v0.1.5`, once with the file and once without; the without-file body matched the old body plus the new licence line. The workflow YAML parses. The workflow itself was not run and nothing was tagged.
