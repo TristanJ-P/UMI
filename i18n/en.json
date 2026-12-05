@@ -24,7 +24,7 @@
     "text": "Saved. The matching pack is on the clipboard."
   },
   "copied_pack": {
-    "text": "Copied. Windows clipboard history may keep it."
+    "text": "Copied. Clipboard history may keep it."
   },
   "copy_both": {
     "text": "Copy for every AI"
