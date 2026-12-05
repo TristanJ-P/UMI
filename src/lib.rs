@@ -20,6 +20,7 @@ mod clock;
 mod error;
 mod pack;
 mod session;
+mod smoke;
 mod store;
 mod token;
 
@@ -27,4 +28,5 @@ pub use backup::{backup_memory, key_path, Backup};
 pub use error::{Error, ErrorKind};
 pub use pack::{local_stamp_now, render_pack, render_pack_body, LocalStamp, PackKind, Phrases};
 pub use session::{absolute_memory_path, catalog_text, memory_file, Session};
+pub use smoke::{run_smoke, SmokeStep, SMOKE_NOTE};
 pub use store::{Grant, Item, ReadLogEntry, Store, Suggestion, Tag};
