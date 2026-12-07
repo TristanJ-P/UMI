@@ -2,7 +2,7 @@
   <a href="docs/brand/banner.svg"><img src="docs/brand/banner.svg" alt="UMI: Universal Memory Injector. One memory, every model." width="100%"></a>
 </p>
 
-<h3 align="center">Stop re-introducing yourself to every AI. Write your notes once, then paste them into any chat — or let a tool you trust read them for a while with a key you can switch off.</h3>
+<h3 align="center">Stop re-introducing yourself to every AI. Write your notes once, then paste them into any chat — or let a compatible AI tool read them over MCP, with a key you can switch off.</h3>
 
 <p align="center">
   <a href="#-install">Install</a> •
