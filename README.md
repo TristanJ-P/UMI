@@ -167,9 +167,9 @@ notes cannot be opened.
 - A pasted pack can be kept by whoever receives it. UMI cannot revoke a pasted pack.
 - Revoking a grant stops future reads. It cannot make an AI forget what it already
   read.
-- CI builds and tests the code on Linux and Windows, but it does not open or draw the
-  desktop window. A person must run the real window before anyone says it works
-  there.
+- CI builds and tests the code on Linux and Windows, and the release smoke check
+  opens the real window on both and takes a screenshot. What that cannot prove is
+  SmartScreen, or that the file runs on a particular person's machine.
 - Japanese text is pending a native-speaker check.
 - No pack size limit is set yet.
 
