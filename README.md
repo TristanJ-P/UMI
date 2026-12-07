@@ -20,11 +20,6 @@
   <img src="https://img.shields.io/badge/telemetry-none-5a5a64?style=flat-square" alt="No telemetry">
 </p>
 
-> **New · December 2026.**
-> - **Copy gives you the notes, not the envelope.** Copy About me, Copy About my work and Copy for every AI put the section text on the clipboard. The paste warning and the Pack, Date, version and Size header stay in the saved `.md` file, where they still make sense.
-> - **A build number in the corner.** A dim `v<version>` sits in the bottom right, so you can tell one build from the next.
-> - **Copy and Save, side by side.** Copy puts only the notes on the clipboard. Save writes the pack to a `.md` file, warning and header included, because a saved file has to explain itself.
-
 UMI is a free app for your own memory. Your notes stay in one locked file on your
 computer. It turns them into three packs, so you can give any AI the context it needs
 without retyping it, or let a compatible AI tool read a pack over MCP, through a key
@@ -115,6 +110,11 @@ smoke-tested on Debian 13 only; it has not been run on Arch or Omarchy.
 To remove the app, run `./install-linux.sh --uninstall`. Your memory and its key
 stay where they are.
 </details>
+
+> **New · December 2026.**
+> - **Copy gives you the notes, not the envelope.** Copy About me, Copy About my work and Copy for every AI put the section text on the clipboard. The paste warning and the Pack, Date, version and Size header stay in the saved `.md` file, where they still make sense.
+> - **A build number in the corner.** A dim `v<version>` sits in the bottom right, so you can tell one build from the next.
+> - **Copy and Save, side by side.** Copy puts only the notes on the clipboard. Save writes the pack to a `.md` file, warning and header included, because a saved file has to explain itself.
 
 ## 🔑 First run
 
