@@ -225,6 +225,8 @@ Read `AGENTS.md`, `docs/PRINCIPLES.md` and `docs/CHECKS.md` before doing work.
 
 ## 📄 Licence
 
+**AGPL-3.0-or-later**
+
 [GNU Affero General Public License, version 3 or later](LICENSE).
 
 Copyright (c) 2026 Tristan Jenner-Parson.
