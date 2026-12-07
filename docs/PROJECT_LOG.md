@@ -258,7 +258,9 @@ Removed the personal email address from the licence note. Replaced personal name
 
 Two commits made in December 2026 carried the address `zeldris@users.noreply.github.com`. That address belongs to an unrelated GitHub user who happens to use the same name, so GitHub credited him with two commits he had nothing to do with. He has never contributed to UMI and has never had access to this repository.
 
-The commits were made by AI agents; Zeldris and Backup Zeldris are agent names, not people. Rather than remove the trace of that, the history was rewritten on 7 December 2026 so that every commit is attributed to the project owner. The commits that agents had made now carry an `Agent: Cursor Agent` trailer in the message instead of a personal agent name. No file contents changed, and the old commits were replaced. The README carries the same note under "A note on attribution".
+The commits were made by AI agents; Zeldris and Backup Zeldris are agent names, not people. On 7 December 2026 the history was rewritten: every commit on every branch and tag now carries the project owner's name and address. The commits that agents had made before the rewrite now carry an `Agent: Cursor Agent` line instead of a person's name, and some of their original messages also carry their own co-author lines, left as they were written. No file contents were changed by the rewrite. The only content change was this note.
+
+The old commits still exist in the repository's pull-request history. They were removed from the branches and tags, not from the repository. Some older branches and tags still contain earlier versions of these files, including an old contact address that has since been removed from the current files. The README carries the same note under "A note on attribution".
 
 ## 2026-12-07, hero line and em dashes
 
