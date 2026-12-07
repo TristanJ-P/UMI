@@ -8,7 +8,7 @@ A live check after look-plan: desktop Packs strip width locked at 22rem so pack 
 
 ## 2026-11-18, desk look-plan P1
 
-OG look/UX plan on main `27437fd`: Add form moved above the list with a first-run intro; Packs sit first below 960px and sticky on the right at desktop; Copy confirmation uses the copied popup; grant panel order is create → one-time key → list, with Advanced fold for MCP jargon and propose; pack paste lines follow grant scope; focus-visible, item overflow-wrap, and unlock failures disable edit/pack/delete with one error banner. Review extras: suggestion badge fold, pack item counts, quiet Edit/Delete, honest clipboard-history copy text. PRINCIPLES.md / M1.md / CHECKS.md untouched. New EN/JA strings pending native-speaker.
+Original look/UX plan on main `27437fd`: Add form moved above the list with a first-run intro; Packs sit first below 960px and sticky on the right at desktop; Copy confirmation uses the copied popup; grant panel order is create → one-time key → list, with Advanced fold for MCP jargon and propose; pack paste lines follow grant scope; focus-visible, item overflow-wrap, and unlock failures disable edit/pack/delete with one error banner. Review extras: suggestion badge fold, pack item counts, quiet Edit/Delete, honest clipboard-history copy text. PRINCIPLES.md / M1.md / CHECKS.md untouched. New EN/JA strings pending native-speaker.
 
 ## 2026-11-18, desk five-polish check
 
@@ -24,15 +24,15 @@ Desktop window look C: foam Memory editor canvas plus a dark umi pack/grant/copy
 
 ## 2026-11-17, CI builds all three parts plus Windows
 
-Charter CI now builds the library, the encryption crate (`umi-seal`), and the window on Linux, and adds a Windows run that does the same builds plus `cargo test`. The network-blocked probe stays Linux-only via `scripts/test-offline.sh`; on Windows that test prints `not proven on this OS` and does not fail. Product UI is unchanged. Stacked on the single-store tip.
+Charter CI now builds the library, the encryption crate (`umi-seal`), and the window on Linux, and adds a Windows run that does the same builds plus `cargo test`. The network-blocked probe stays Linux-only via `scripts/test-offline.sh`; on Windows that test prints `not proven on this OS` and does not fail. Product UI is unchanged. Stacked on the single-store change.
 
 ## 2026-11-17, one memory-file owner
 
-Only one process may hold a memory file at a time. Opening takes an exclusive lock beside the file; a second open gets `in_use`. The desktop window runs the MCP read server on that same open Session, so revoke in the window sticks for MCP. The no-window `mcp` command is for when the window is closed. Tests cover second-open refuse and shared-session revoke. Clippy rework: lock open sets `truncate(false)` so contents stay, and the MCP poke example matches the init writeln style. Stacked on the rustfmt tip. Japanese for the new and changed strings is pending a native-speaker check.
+Only one process may hold a memory file at a time. Opening takes an exclusive lock beside the file; a second open gets `in_use`. The desktop window runs the MCP read server on that same open Session, so revoke in the window sticks for MCP. The no-window `mcp` command is for when the window is closed. Tests cover second-open refuse and shared-session revoke. Clippy rework: lock open sets `truncate(false)` so contents stay, and the MCP example matches the init writeln style. Stacked on the rustfmt change. Japanese for the new and changed strings is pending a native-speaker check.
 
-## 2026-11-17, CI formatting on example pokes
+## 2026-11-17, CI formatting on example checks
 
-`cargo fmt --check` was failing on long lines in `examples/dpapi_windows_poke.rs` and `examples/mcp_windows_poke.rs`, so Charter CI stopped at formatting and never ran lint or tests on main. Product code is unchanged. This tip only wraps those lines so formatting passes.
+`cargo fmt --check` was failing on long lines in `examples/dpapi_windows_poke.rs` and `examples/mcp_windows_poke.rs`, so Charter CI stopped at formatting and never ran lint or tests on main. Product code is unchanged. This change only wraps those lines so formatting passes.
 
 ## 2026-11-17, clipboard + grants pack path
 
@@ -98,17 +98,17 @@ The same library can read a pack on stdio or on 127.0.0.1 when a live grant toke
 
 The headless command speaks MCP on stdio and on 127.0.0.1; a tool read still needs a live grant, the Origin, and the token, revoke refuses the next read, the Inspector check stays a placeholder, Japanese for the new words is pending a native-speaker check, and the file stays ordinary SQLite.
 
-## 2026-11-15, Windows poke notes
+## 2026-11-15, Windows check notes
 
 The window shows the memory file it opened, cargo run -- mcp uses that same path rule, the Windows icon file is already in the repo, Japanese for the new words is pending a native-speaker check, and this was not run on Windows.
 
 ## 2026-11-15, Japanese pass
 
-Every Japanese string in the catalog was rewritten in this tip so it says the same thing as the English, and the pending mark was cleared; a separate human native speaker has not signed the file, and the product name and the origin address stay the same characters in both languages because that is what they are.
+Every Japanese string in the catalog was rewritten in this change so it says the same thing as the English, and the pending mark was cleared; a separate human native speaker has not signed the file, and the product name and the origin address stay the same characters in both languages because that is what they are.
 
 ## 2026-11-15, native-check review FAIL
 
-A review failed change abcd7688e00911f3001a5830b5afd68593c1a707 because the marks said native-checked and no named human had signed; this tip puts every native_speaker_check back to pending, and checked still means a named person looked and is named in this log.
+A review failed change abcd7688e00911f3001a5830b5afd68593c1a707 because the marks said native-checked and no named human had signed; this change puts every native_speaker_check back to pending, and checked still means a named person looked and is named in this log.
 
 ## 2026-11-15, paste only
 
@@ -160,7 +160,7 @@ The window has a "Back up memory" button. It copies the memory file and the key 
 
 ## 2026-11-29, download docs and version 0.1.1
 
-The version is 0.1.1 in `Cargo.toml`, `umi-seal/Cargo.toml`, `window/Cargo.toml`, and `window/tauri.conf.json`. The version guard in `tests/desk.rs` now expects `0.1.1` instead of `0.0.0`, so the check still reads the two manifests and the test run passes. The two lockfiles were refreshed so only `umi`, `umi-seal`, and `umi-window` change; no third-party crate version moved. The README Install section now says a user downloads one Windows `.exe` from https://universalmemoryinjector.com/download, checks its SHA-256 checksum, and is warned that the file is unsigned. The one-file Linux AppImage is named as coming in the next release and is not built here. "Build from source" is now a separate developer section and lists the Ubuntu packages CI installs. `window/capabilities/default.json` now allows `allow-backup-memory`, which matches the command already registered in `window/build.rs`. Windows was not run for this job; the capability entry is the Linux-checkable fix. A release AppImage is not built in this tip.
+The version is 0.1.1 in `Cargo.toml`, `umi-seal/Cargo.toml`, `window/Cargo.toml`, and `window/tauri.conf.json`. The version guard in `tests/desk.rs` now expects `0.1.1` instead of `0.0.0`, so the check still reads the two manifests and the test run passes. The two lockfiles were refreshed so only `umi`, `umi-seal`, and `umi-window` change; no third-party crate version moved. The README Install section now says a user downloads one Windows `.exe` from https://universalmemoryinjector.com/download, checks its SHA-256 checksum, and is warned that the file is unsigned. The one-file Linux AppImage is named as coming in the next release and is not built here. "Build from source" is now a separate developer section and lists the Ubuntu packages CI installs. `window/capabilities/default.json` now allows `allow-backup-memory`, which matches the command already registered in `window/build.rs`. Windows was not run for this job; the capability entry is the Linux-checkable fix. A release AppImage is not built in this change.
 
 ## 2026-11-29, Linux AppImage build script
 
@@ -252,4 +252,4 @@ Checked: this computer has no Rust toolchain installed, so `cargo fmt --all -- -
 
 ## 2026-12-07, repo text audit
 
-Removed the personal email address from the licence note. Replaced personal names with "the project owner" and removed agent and colleague names from the repo text. Scrubbed chat and process wording from this log while keeping the dated technical entries. The commit rule now says that commits are authored under the project owner's name and email only, with no agent or bot co-author trailers. README now leads with what the reader gets, shows the clipboard example before the machinery, uses the short linked licence name with one plain sentence, and frames the unsigned Windows warning as care. The homepage pack tag now matches "For every AI". Charter test strings were updated to match. The test suite runs in CI.
+Removed the personal email address from the licence note. Replaced personal names with "the project owner" and removed agent and colleague names from the repo text. Scrubbed informal and process wording from this log while keeping the dated technical entries. The commit rule now says that commits are authored under the project owner's name and email only, with no agent or bot co-author trailers. README now leads with what the reader gets, shows the clipboard example before the machinery, uses the short linked licence name with one plain sentence, and frames the unsigned Windows warning as care. The homepage pack tag now matches "For every AI". Charter test strings were updated to match. The test suite runs in CI.
