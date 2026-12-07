@@ -246,23 +246,24 @@ Copyright (c) 2026 Tristan Jenner-Parson.
 
 ## A note on attribution
 
-Until December 2026 this repository was built by the project owner working with AI
-agents. Two of those agents were called Zeldris and Backup Zeldris. Those are agent
-names, not people.
+Until December 2026, I built this repository by working with AI agents. Two of
+those agents were called Zeldris and Backup Zeldris. They are agent names, not
+people.
 
-Two commits made in December 2026 carried the address
-`zeldris@users.noreply.github.com`. That address belongs to an unrelated GitHub user
-who happens to use the same name. GitHub therefore credited him with two commits he
-had nothing to do with. He has never contributed to UMI and has never had access to
-this repository.
+In December 2026, two commits carried the address
+`zeldris@users.noreply.github.com`. That address belongs to an unrelated GitHub
+user who happens to use the same name. GitHub credited him with two commits he
+had nothing to do with. He has never contributed to UMI. He has never had access
+to this repository. I'm sorry about that.
 
-On 7 December 2026 the history was rewritten: every commit on every branch and tag now
-carries the project owner's name and address. The commits that agents had made before the rewrite now
-carry an `Agent: Cursor Agent` line instead of a person's name, and some of their
-original messages also carry their own co-author lines, left as they were written. No
-file contents were changed by the rewrite. The only content change was this note.
+On 7 December 2026, I rewrote the history. Every commit on every branch and tag
+now carries my name and address. Commits the agents made before the rewrite now
+carry an `Agent: Cursor Agent` line instead of a person's name. Some of their
+original messages also carry their own co-author lines, left as they were
+written. No file contents changed in the rewrite. The only content change was
+this note.
 
-The old commits still exist in the repository's pull-request history. They were removed
-from the branches and tags, not from the repository. Some older branches and tags still
-contain earlier versions of these files, including an old contact address that has since
-been removed from the current files.
+The old commits still exist in the repository's pull-request history. The
+rewrite removed them from the branches and tags, not from the repository. Some
+older branches and tags still contain earlier versions of these files, including
+an old contact address that has since been removed from the current files.
