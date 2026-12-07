@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 420" width="1200" height="420" role="img" aria-labelledby="t d">
-  <title id="t">UMI — Universal Memory Injector</title>
+  <title id="t">UMI, Universal Memory Injector</title>
   <desc id="d">A cream banner. The Great Wave off Kanagawa by Hokusai, public domain, recoloured navy, rises at the left; a coral sun sits at the right; the word UMI and the line one memory, every model sit between them.</desc>
   <style>
     .glow { animation: glow 9s ease-in-out infinite; }

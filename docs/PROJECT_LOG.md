@@ -12,7 +12,7 @@ Original look/UX plan on main `27437fd`: Add form moved above the list with a fi
 
 ## 2026-11-18, desk five-polish check
 
-A live check after quiet desk: (1) pack preview follows `umi-lang` so EN hides the Japanese paste-warning line on the desk (clipboard/file packs stay bilingual per charter); (2) Edit opens that item’s own fields in place, not the Add form below; (3) Copied popup hides after 10 seconds; (4) tags read About me / About my work (JA 私について / 自分の仕事について, pending native-speaker); (5) topbar uses the landing WaveKanjiLogo ink mark (`window/ui/logo.js`) beside the UMI wordmark — local Shippori only, no wave texture, no https. PRINCIPLES.md / M1.md / CHECKS.md untouched.
+A live check after quiet desk: (1) pack preview follows `umi-lang` so EN hides the Japanese paste-warning line on the desk (clipboard/file packs stay bilingual per charter); (2) Edit opens that item’s own fields in place, not the Add form below; (3) Copied popup hides after 10 seconds; (4) tags read About me / About my work (JA 私について / 自分の仕事について, pending native-speaker); (5) topbar uses the landing WaveKanjiLogo ink mark (`window/ui/logo.js`) beside the UMI wordmark, local Shippori only, no wave texture, no https. PRINCIPLES.md / M1.md / CHECKS.md untouched.
 
 ## 2026-11-18, desk quiet locale 9/10 pass
 
@@ -259,3 +259,7 @@ Removed the personal email address from the licence note. Replaced personal name
 Two commits made in December 2026 carried the address `zeldris@users.noreply.github.com`. That address belongs to an unrelated GitHub user who happens to use the same name, so GitHub credited him with two commits he had nothing to do with. He has never contributed to UMI and has never had access to this repository.
 
 The commits were made by AI agents; Zeldris and Backup Zeldris are agent names, not people. Rather than remove the trace of that, the history is being rewritten on 7 December 2026 so that every commit is attributed to the project owner. The README carries the same note under "A note on attribution".
+
+## 2026-12-07, hero line and em dashes
+
+The README hero line now asks the question directly. Replaced every em dash in the repository with a comma. The en dash in `window/ui/app.css` that draws the fold arrow stays as it was.

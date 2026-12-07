@@ -16,10 +16,10 @@ The pull-request trigger is there because a manual run only works from a branch 
 
 ## What the build makes
 
-- `umi-window-<version>.exe` — the one-file Windows app.
-- `UMI_<version>_amd64.AppImage` — the one-file Linux app.
+- `umi-window-<version>.exe`, the one-file Windows app.
+- `UMI_<version>_amd64.AppImage`, the one-file Linux app.
 - A SHA-256 sidecar for each file.
-- `SHA256SUMS` — one combined file with `hash  filename` lines for both files.
+- `SHA256SUMS`, one combined file with `hash  filename` lines for both files.
 
 A tag with a leading `v` sets the version. Otherwise the version comes from `window/tauri.conf.json`, unless a manual run supplied one.
 

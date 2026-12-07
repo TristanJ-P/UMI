@@ -821,7 +821,7 @@ fn live_grant_propose_then_window_approve() {
     assert!(js.contains("grant_propose_refused_expired"));
     assert!(js.contains("grant_propose_refused_scope"));
     assert!(js.contains("could_not_propose"));
-    // Language preference only — never grant tokens or packs.
+    // Language preference only, never grant tokens or packs.
     assert!(js.contains("umi-lang"));
     assert!(js.contains("localStorage.getItem(LANG_KEY)"));
     assert!(js.contains("localStorage.setItem(LANG_KEY, lang)"));

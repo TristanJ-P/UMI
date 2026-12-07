@@ -2,7 +2,7 @@
   <a href="docs/brand/banner.svg"><img src="docs/brand/banner.svg" alt="UMI: Universal Memory Injector. One memory, every model." width="100%"></a>
 </p>
 
-<h3 align="center">Stop re-introducing yourself to every AI. Write your notes once, then paste them into any chat — or let a compatible AI tool read them over MCP, with a key you can switch off.</h3>
+<h3 align="center">Tired of telling every AI who you are? Write it once, paste it into any chat, or let a tool read it over MCP when you want.</h3>
 
 <p align="center">
   <a href="#-install">Install</a> •
@@ -27,7 +27,7 @@
 
 UMI is a free app for your own memory. Your notes stay in one locked file on your
 computer. It turns them into three packs, so you can give any AI the context it needs
-without retyping it — or let a compatible AI tool read a pack over MCP, through a key
+without retyping it, or let a compatible AI tool read a pack over MCP, through a key
 you can switch off.
 
 No account. No cloud. No telemetry. The list of addresses the app may contact is

@@ -1,4 +1,4 @@
-// Landing WaveKanjiLogo, ink fill only — local Shippori, no wave texture, no https.
+// Landing WaveKanjiLogo, ink fill only, local Shippori, no wave texture, no https.
 (function () {
   const GLYPH = "海";
   const FONT = '"Shippori Mincho"';

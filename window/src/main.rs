@@ -188,7 +188,7 @@ fn run_mcp() -> Result<(), String> {
     std::process::exit(0);
 }
 
-/// Same Session as the window buttons — revoke in the window sticks for MCP.
+/// Same Session as the window buttons, revoke in the window sticks for MCP.
 fn start_window_mcp(boot: Arc<Mutex<Boot>>) -> Result<(), String> {
     let (origin, listen, description, propose) = mcp_phrases()?;
     let bound = umi::network::Loopback::bind().map_err(|_| "bind".to_string())?;

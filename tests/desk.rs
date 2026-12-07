@@ -523,7 +523,7 @@ fn assert_temp_only(path: &Path) {
         );
     }
     // On Windows, Temp lives under LocalAppData. Refuse the real UMI data
-    // folder only — not every LocalAppData path.
+    // folder only, not every LocalAppData path.
     if let Some(local) = std::env::var_os("LOCALAPPDATA") {
         let umi = strip_verbatim(&PathBuf::from(local).join("UMI"));
         assert!(

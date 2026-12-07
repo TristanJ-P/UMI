@@ -39,7 +39,7 @@ fn main() {
     let exe = PathBuf::from("window/target/debug/umi-window.exe");
     assert!(
         exe.is_file(),
-        "missing {} — build with: cd window && cargo build",
+        "missing {}, build with: cd window && cargo build",
         exe.display()
     );
 

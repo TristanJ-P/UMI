@@ -10,7 +10,7 @@ Three actions look like the same action:
 - **Export all** writes **every note** as **plain text**.
 - **Back up memory** copies the **encrypted** memory file and its key.
 
-The difference that matters to a user — readable by anyone, or protected — is the part the labels hide. "Save", "export" and "back up" all land in one mental bucket.
+The difference that matters to a user, readable by anyone, or protected, is the part the labels hide. "Save", "export" and "back up" all land in one mental bucket.
 
 ## What changes
 
