@@ -256,6 +256,8 @@ who happens to use the same name. GitHub therefore credited him with two commits
 had nothing to do with. He has never contributed to UMI and has never had access to
 this repository.
 
-Rather than remove the trace of that, the history is being rewritten on 7 December 2026
-so that every commit is attributed to the project owner. This note stays as the record
-of what happened.
+Rather than remove the trace of that, the history was rewritten on 7 December 2026 so
+that every commit is attributed to the project owner. The commits that agents had made
+now carry an `Agent: Cursor Agent` trailer in the message instead of a personal agent
+name. No file contents changed, and the old commits were replaced. This note stays as
+the record of what happened.
