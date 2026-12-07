@@ -4,31 +4,31 @@ This is the dated log of what changed. Read it before a task. Write in plain wor
 
 ## 2026-11-18, desk strip lock + text viewer
 
-Tristan live poke after look-plan: desktop Packs strip width locked at 22rem so pack text no longer reflows on resize the way the top-right controls stay put; topbar Text viewer / Show packs button shifts the strip aside for a memory-only text view (preference umi-strip). PRINCIPLES.md / M1.md / CHECKS.md untouched. New EN/JA strings pending native-speaker. Cloud stayed parked; painted locally.
+A live check after look-plan: desktop Packs strip width locked at 22rem so pack text no longer reflows on resize the way the top-right controls stay put; topbar Text viewer / Show packs button shifts the strip aside for a memory-only text view (preference umi-strip). PRINCIPLES.md / M1.md / CHECKS.md untouched. New EN/JA strings pending native-speaker.
 
 ## 2026-11-18, desk look-plan P1
 
-OG look/UX plan on main `27437fd`: Add form moved above the list with a first-run intro; Packs sit first below 960px and sticky on the right at desktop; Copy confirmation uses the copied popup; grant panel order is create → one-time key → list, with Advanced fold for MCP jargon and propose; pack paste lines follow grant scope; focus-visible, item overflow-wrap, and unlock failures disable edit/pack/delete with one error banner. Chopper extras: suggestion badge fold, pack item counts, quiet Edit/Delete, honest clipboard-history copy text. PRINCIPLES.md / M1.md / CHECKS.md untouched. New EN/JA strings pending native-speaker. Cloud stayed parked; painted locally.
+OG look/UX plan on main `27437fd`: Add form moved above the list with a first-run intro; Packs sit first below 960px and sticky on the right at desktop; Copy confirmation uses the copied popup; grant panel order is create → one-time key → list, with Advanced fold for MCP jargon and propose; pack paste lines follow grant scope; focus-visible, item overflow-wrap, and unlock failures disable edit/pack/delete with one error banner. Review extras: suggestion badge fold, pack item counts, quiet Edit/Delete, honest clipboard-history copy text. PRINCIPLES.md / M1.md / CHECKS.md untouched. New EN/JA strings pending native-speaker.
 
-## 2026-11-18, desk five-polish poke
+## 2026-11-18, desk five-polish check
 
-Tristan’s live poke after quiet desk: (1) pack preview follows `umi-lang` so EN hides the Japanese paste-warning line on the desk (clipboard/file packs stay bilingual per charter); (2) Edit opens that item’s own fields in place, not the Add form below; (3) Copied popup hides after 10 seconds; (4) tags read About me / About my work (JA 私について / 自分の仕事について, pending native-speaker); (5) topbar uses the landing WaveKanjiLogo ink mark (`window/ui/logo.js`) beside the UMI wordmark — local Shippori only, no wave texture, no https. PRINCIPLES.md / M1.md / CHECKS.md untouched. Cloud stayed parked; painted locally.
+A live check after quiet desk: (1) pack preview follows `umi-lang` so EN hides the Japanese paste-warning line on the desk (clipboard/file packs stay bilingual per charter); (2) Edit opens that item’s own fields in place, not the Add form below; (3) Copied popup hides after 10 seconds; (4) tags read About me / About my work (JA 私について / 自分の仕事について, pending native-speaker); (5) topbar uses the landing WaveKanjiLogo ink mark (`window/ui/logo.js`) beside the UMI wordmark — local Shippori only, no wave texture, no https. PRINCIPLES.md / M1.md / CHECKS.md untouched.
 
 ## 2026-11-18, desk quiet locale 9/10 pass
 
-Desktop chrome now shows one locale at a time with a compact EN/JP toggle that persists as `umi-lang` (saved preference, else browser `ja*` → Japanese, else English). Help walls, path/file notes, pack notes, and MCP explainers sit behind collapsed “How this works” / section details. Grants and the grant log start collapsed; Packs stay primary with Copy first and Download quiet. Look C foam Memory + dark umi strip kept; local Manrope/Shippori woff2 only; no wave physics; no https fonts. New EN/JA strings: `how_this_works`, `mcp_help`, `packs_help`, `suggest_help`, `suggest_compose`, `status_ready_dpapi`, `status_ready_session` (JA pending native-speaker). PRINCIPLES.md / M1.md / CHECKS.md untouched. Cloud stayed parked; painted locally. Merge waits on Tristan.
+Desktop chrome now shows one locale at a time with a compact EN/JP toggle that persists as `umi-lang` (saved preference, else browser `ja*` → Japanese, else English). Help walls, path/file notes, pack notes, and MCP explainers sit behind collapsed “How this works” / section details. Grants and the grant log start collapsed; Packs stay primary with Copy first and Download quiet. Look C foam Memory + dark umi strip kept; local Manrope/Shippori woff2 only; no wave physics; no https fonts. New EN/JA strings: `how_this_works`, `mcp_help`, `packs_help`, `suggest_help`, `suggest_compose`, `status_ready_dpapi`, `status_ready_session` (JA pending native-speaker). PRINCIPLES.md / M1.md / CHECKS.md untouched.
 
 ## 2026-11-17, look C desk paint
 
-Desktop window look C: foam Memory editor canvas plus a dark umi pack/grant/copy strip. Landing tokens (umi, foam, vermilion, sumi) and Manrope body type; Shippori Mincho only on the UMI wordmark. Fonts ship as local woff2 under `window/ui/fonts` so the desk stays offline and CI-safe. No wave or marketing physics. Product paths unchanged. New EN/JA strings `memory_heading` and `packs_heading` (JA pending native-speaker). Cloud stayed parked; this tip was painted locally. Merge waits on Tristan.
+Desktop window look C: foam Memory editor canvas plus a dark umi pack/grant/copy strip. Landing tokens (umi, foam, vermilion, sumi) and Manrope body type; Shippori Mincho only on the UMI wordmark. Fonts ship as local woff2 under `window/ui/fonts` so the desk stays offline and CI-safe. No wave or marketing physics. Product paths unchanged. New EN/JA strings `memory_heading` and `packs_heading` (JA pending native-speaker).
 
 ## 2026-11-17, CI builds all three parts plus Windows
 
-Charter CI now builds the library, the encryption crate (`umi-seal`), and the window on Linux, and adds a Windows run that does the same builds plus `cargo test`. The network-blocked probe stays Linux-only via `scripts/test-offline.sh`; on Windows that test prints `not proven on this OS` and does not fail. Product UI is unchanged. Stacked on the single-store tip. Cloud models stay parked. Merge waits on Tristan.
+Charter CI now builds the library, the encryption crate (`umi-seal`), and the window on Linux, and adds a Windows run that does the same builds plus `cargo test`. The network-blocked probe stays Linux-only via `scripts/test-offline.sh`; on Windows that test prints `not proven on this OS` and does not fail. Product UI is unchanged. Stacked on the single-store tip.
 
 ## 2026-11-17, one memory-file owner
 
-Only one process may hold a memory file at a time. Opening takes an exclusive lock beside the file; a second open gets `in_use`. The desktop window runs the MCP read server on that same open Session, so revoke in the window sticks for MCP. The no-window `mcp` command is for when the window is closed. Tests cover second-open refuse and shared-session revoke. Clippy rework: lock open sets `truncate(false)` so contents stay, and the MCP poke example matches the init writeln style. Stacked on the rustfmt tip. Japanese for the new and changed strings is pending a native-speaker check. Cloud models stay parked. Merge waits on Tristan.
+Only one process may hold a memory file at a time. Opening takes an exclusive lock beside the file; a second open gets `in_use`. The desktop window runs the MCP read server on that same open Session, so revoke in the window sticks for MCP. The no-window `mcp` command is for when the window is closed. Tests cover second-open refuse and shared-session revoke. Clippy rework: lock open sets `truncate(false)` so contents stay, and the MCP poke example matches the init writeln style. Stacked on the rustfmt tip. Japanese for the new and changed strings is pending a native-speaker check.
 
 ## 2026-11-17, CI formatting on example pokes
 
@@ -36,17 +36,19 @@ Only one process may hold a memory file at a time. Opening takes an exclusive lo
 
 ## 2026-11-17, clipboard + grants pack path
 
-Copy is the normal pack path. Everyday Download is demoted to Save as a file. Export all stays for intentional backup. Grants are reworded in plain language (MCP allowed). Add or Save auto-copies the matching Me or Work pack and shows a copied popup; clipboard failure stays honest. `docs/specs/M1.md` matches. Japanese for the new and changed strings is pending a native-speaker check. Cloud models stay parked. Merge waits on Tristan.
+Copy is the normal pack path. Everyday Download is demoted to Save as a file. Export all stays for intentional backup. Grants are reworded in plain language (MCP allowed). Add or Save auto-copies the matching Me or Work pack and shows a copied popup; clipboard failure stays honest. `docs/specs/M1.md` matches. Japanese for the new and changed strings is pending a native-speaker check.
 
 ## 2026-11-16
 
-Added the PolyForm Noncommercial License 1.0.0 and a commercial side-door: noncommercial use under that license; commercial use needs a separate deal with Tristan Jenner-Parson via tjparson1000@gmail.com. `LICENSE` at the repo root; `license-file` on the three crates; README side-door line. No product code changed.
+Added the PolyForm Noncommercial License 1.0.0 and a commercial side-door: noncommercial use under that licence; commercial use needed a separate deal with the project owner. `LICENSE` at the repo root; `license-file` on the three crates; README side-door line. No product code changed.
+
+The licence moved to AGPL-3.0-or-later with 0.1.5 on 2026-12-05, so the noncommercial restriction and the commercial side-door no longer apply.
 
 This change is a draft pull request. It is not merged.
 
 ## 2026-11-15
 
-The rules now live in the repo: `AGENTS.md`, `.cursor/rules/`, `docs/PRINCIPLES.md`, and this log. The eight principles are in force. Only Tristan's own words can change them.
+The rules now live in the repo: `AGENTS.md`, `.cursor/rules/`, `docs/PRINCIPLES.md`, and this log. The eight principles are in force. Only the project owner's own words can change them.
 
 No product code was added. There is no memory store and no pack generator. The crate is a place for the checks to live. `src/network` is the only module allowed to open a socket, and it does not call out. The approved address list is empty. The English and Japanese string catalogs are empty.
 
@@ -64,7 +66,7 @@ This change is a draft pull request. It is not merged.
 
 ## 2026-11-15, later
 
-Tristan locked milestone 1 as a Tauri desktop app, Windows first. That is allowed by the charter: native tools, no Docker, Windows first. `docs/specs/M1.md` now describes that window, the store, and the three packs.
+The project owner locked milestone 1 as a Tauri desktop app, Windows first. That is allowed by the charter: native tools, no Docker, Windows first. `docs/specs/M1.md` now describes that window, the store, and the three packs.
 
 A command-line tool was not chosen. It has no window. Copy, download, and the later revoke-all control need a real button. A command is not a button.
 
@@ -104,9 +106,9 @@ The window shows the memory file it opened, cargo run -- mcp uses that same path
 
 Every Japanese string in the catalog was rewritten in this tip so it says the same thing as the English, and the pending mark was cleared; a separate human native speaker has not signed the file, and the product name and the origin address stay the same characters in both languages because that is what they are.
 
-## 2026-11-15, Chopper FAIL
+## 2026-11-15, native-check review FAIL
 
-Chopper failed tip abcd7688e00911f3001a5830b5afd68593c1a707 because the marks said native-checked and no named human had signed; this tip puts every native_speaker_check back to pending, and checked still means a named person looked and is named in this log.
+A review failed change abcd7688e00911f3001a5830b5afd68593c1a707 because the marks said native-checked and no named human had signed; this tip puts every native_speaker_check back to pending, and checked still means a named person looked and is named in this log.
 
 ## 2026-11-15, paste only
 
@@ -132,13 +134,13 @@ The window can hold a suggestion with a live grant token, and that call uses the
 
 Desk and memory temp-path asserts now compare without the Windows `\\?\` prefix, and the desk path reader unescapes JSON, so export-all, pack copy/download, and the shown memory path prove on Windows; product code is unchanged. MCP library tests already pass on this machine. The offline network probe still needs the Linux script.
 
-## 2026-11-16, Windows MCP live poke
+## 2026-11-16, Windows MCP check
 
-On this Windows machine, `umi-window mcp` was poked live: stdio initialize → tools/list → read_pack with a live grant returned the pack, then after revoke the next read_pack was refused. The same grant → read_pack → revoke → refuse path was also run through MCP Inspector CLI (`npx @modelcontextprotocol/inspector --cli`) against `window/target/debug/umi-window.exe mcp`. Helper: `cargo run --example mcp_windows_poke` (Windows only; needs that built exe). Product code is unchanged. The mcp-inspector check stays a placeholder because CI does not run Inspector. The desktop window UI was not clicked in this tip.
+On this Windows machine, `umi-window mcp` was run: stdio initialize → tools/list → read_pack with a live grant returned the pack, then after revoke the next read_pack was refused. The same grant → read_pack → revoke → refuse path was also run through MCP Inspector CLI (`npx @modelcontextprotocol/inspector --cli`) against `window/target/debug/umi-window.exe mcp`. Helper: `cargo run --example mcp_windows_poke` (Windows only; needs that built exe). Product code is unchanged. The mcp-inspector check stays a placeholder because CI does not run Inspector. The desktop window UI was not clicked in this change.
 
-## 2026-11-16, Windows DPAPI live poke
+## 2026-11-16, Windows DPAPI check
 
-On this Windows machine, the sealed memory path was poked live: DPAPI protect/unprotect round-trip, store seal writes a file that starts with `UMIENC1` and wrap id 1, the fixture sentence is absent from the file bytes, and reopen with no typed password returns that sentence. Helper: `cargo run --example dpapi_windows_poke` (Windows only). Product code is unchanged. Linux CI still does not call DPAPI and still does not prove it. The desktop window UI was not clicked in this tip.
+On this Windows machine, the sealed memory path was checked: DPAPI protect/unprotect round-trip, store seal writes a file that starts with `UMIENC1` and wrap id 1, the fixture sentence is absent from the file bytes, and reopen with no typed password returns that sentence. Helper: `cargo run --example dpapi_windows_poke` (Windows only). Product code is unchanged. Linux CI still does not call DPAPI and still does not prove it. The desktop window UI was not clicked in this change.
 
 ## 2026-11-27, Linux AppImage
 
@@ -247,3 +249,7 @@ Checked: the notes step run locally with `TAG=v0.1.5`, once with the file and on
 Version 0.1.5, so the next build carries the AGPL licence and the clipboard message that is true on Linux, and the release notes file added for 0.1.5 can name the release it belongs to. The number is bumped in `Cargo.toml`, `umi-console/Cargo.toml`, `umi-seal/Cargo.toml`, `window/Cargo.toml`, `window/tauri.conf.json`, the version guard in `tests/desk.rs`, and the `umi`, `umi-console`, `umi-seal` and `umi-window` entries in the two lockfiles. No third-party crate moved: `inout` stays at 0.1.4 and `tao-macros` stays at 0.1.4 in the window lockfile. The older 0.1.4 mentions in `.github/workflows/release-smoke.yml` stay because they set the boundary for builds that have no `--smoke` mode, and the 0.1.4 lines in this log and the other docs are the record of what was true then. No user-facing string changed, so no Japanese was needed. Nothing is tagged or released by this entry.
 
 Checked: this computer has no Rust toolchain installed, so `cargo fmt --all -- --check`, `cargo test --test desk` and `./scripts/test-offline.sh` run in the pull request's CI job instead. The pass counts are in the pull request.
+
+## 2026-12-07, repo text audit
+
+Removed the personal email address from the licence note. Replaced personal names with "the project owner" and removed agent and colleague names from the repo text. Scrubbed chat and process wording from this log while keeping the dated technical entries. The commit rule now says that commits are authored under the project owner's name and email only, with no agent or bot co-author trailers. README now leads with what the reader gets, shows the clipboard example before the machinery, uses the short linked licence name with one plain sentence, and frames the unsigned Windows warning as care. The homepage pack tag now matches "For every AI". Charter test strings were updated to match. The test suite runs in CI.
