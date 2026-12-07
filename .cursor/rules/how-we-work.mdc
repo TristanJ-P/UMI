@@ -1,23 +1,25 @@
 ---
-description: How we work on the UMI app. Tristan has the final say.
+description: How we work on the UMI app. The project owner has the final say.
 alwaysApply: true
 ---
 
 # How we work
 
-This repository is the UMI app. Do not edit the landing site repository `TristanJ-P/UMI`. Harry owns that.
+This repository is the UMI app. Do not edit the landing site repository.
 
-Tristan has the final say. Chopper checks every spec and every commit SHA. Zeldris, Chopper, and their backups can send work and checks. They do not approve merges. An agent's approval never counts.
+The project owner has the final say. Every spec and every commit SHA is checked. Teammates and their backups can send work and checks. They do not approve merges. An agent's approval never counts.
 
 Spec first. One branch and one pull request per change. Keep the pull request a draft until it is checked.
 
-Milestone 1 is a Tauri desktop app, Windows first. Tristan locked that. The memory file on disk is encrypted for the signed-in user, with no typed password. Linux CI does not prove Windows DPAPI. The spec is `docs/specs/M1.md`. Do not reopen a command-line milestone 1.
+Commits are authored under the project owner's name and email only. Do not commit as an agent, bot or coding assistant, and do not add agent or bot co-author trailers or third-party emails.
 
-Never merge, force-push, rebase or delete anything without Tristan's own words.
+Milestone 1 is a Tauri desktop app, Windows first. The project owner locked that. The memory file on disk is encrypted for the signed-in user, with no typed password. Linux CI does not prove Windows DPAPI. The spec is `docs/specs/M1.md`. Do not reopen a command-line milestone 1.
+
+Never merge, force-push, rebase or delete anything without the project owner's own words.
 
 Read docs/PRINCIPLES.md and docs/PROJECT_LOG.md before every task. Add a dated entry to `docs/PROJECT_LOG.md` when you change the repo. Write in plain words. Short sentences. If you use a technical word, explain it in one line.
 
-Secrets never go in git or in chat. `.env` stays out of git. Fake data only. Tests and demos use made-up fixtures. Do not ask for Tristan's real memory.
+Secrets never go in git or in chat. `.env` stays out of git. Fake data only. Tests and demos use made-up fixtures. Do not ask for the project owner's real memory.
 
 No Docker. Use native tools for build, run, and tests. Windows first.
 
