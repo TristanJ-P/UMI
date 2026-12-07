@@ -2,7 +2,7 @@
   <a href="docs/brand/banner.svg"><img src="docs/brand/banner.svg" alt="UMI: Universal Memory Injector. One memory, every model." width="100%"></a>
 </p>
 
-<h3 align="center">Your notes, in one encrypted file on your own computer. Any chat gets them by paste; a tool that speaks MCP gets them through a key you can revoke.</h3>
+<h3 align="center">Stop re-introducing yourself to every AI. Write your notes once, then paste them into any chat — or let a tool you trust read them for a while with a key you can switch off.</h3>
 
 <p align="center">
   <a href="#-install">Install</a> •
@@ -25,12 +25,27 @@
 > - **A build number in the corner.** A dim `v<version>` sits in the bottom right, so you can tell one build from the next.
 > - **Copy and Save, side by side.** Copy puts only the notes on the clipboard. Save writes the pack to a `.md` file, warning and header included, because a saved file has to explain itself.
 
-UMI is a free app for your own memory. Your notes live in one encrypted file on your
-computer. It builds three packs out of them, and you paste a pack into any AI chat,
-or let an MCP tool read one for a short time through a key you can turn off.
+UMI is a free app for your own memory. Your notes stay in one locked file on your
+computer. It turns them into three packs, so you can give any AI the context it needs
+without retyping it.
 
 No account. No cloud. No telemetry. The list of addresses the app may contact is
 empty, and a test fails if that changes.
+
+Here is the whole of what Copy puts on your clipboard. Your notes stay in the app;
+this is what you paste:
+
+```text
+## About me
+
+I am going to a business convention about AI engineering in Japan.
+
+## About my work
+
+I am building an app that gives every AI the same memory of me.
+```
+
+No header, no warning, nothing to delete before you paste.
 
 ## ✨ Highlights
 
@@ -41,7 +56,7 @@ empty, and a test fails if that changes.
   the same notes with the same headings every time.
 - **Copy, don't retype.** A pack goes onto the clipboard as plain text, ready to
   paste into any chat.
-- **Revocable reads.** A tool that speaks MCP reads a pack only through a grant you
+- **Revocable reads.** A compatible AI tool reads a pack only through a grant you
   create: a name, a scope and an expiry. Turn it off and the next read is refused.
 - **Every read is logged.** The app records which grant, which pack and when. Never
   what the notes said.
@@ -58,20 +73,7 @@ empty, and a test fails if that changes.
 | **About my work** | notes tagged `work` | briefing a tool on your project |
 | **For every AI** | both, About me first | a fresh chat with no setup |
 
-A pack is text:
-
-```text
-## About me
-
-I am going to a business convention about AI engineering in Japan.
-
-## About my work
-
-I am building an app that gives every AI the same memory of me.
-```
-
-That is the whole of what Copy puts on your clipboard: the headings and the notes.
-No warnings, no header, nothing to delete before you paste.
+Each pack is text: the section heading and the notes in that section.
 
 ## 📥 Install
 
@@ -79,14 +81,15 @@ UMI comes as one file. You do not need Rust to run it, and you do not build it
 yourself.
 
 **Windows (first).** Download the one UMI `.exe` from
-<https://universalmemoryinjector.com/download>. This code repository is private, so
-there is no download page on GitHub.
+<https://universalmemoryinjector.com/download>. To build it yourself, clone this
+repository.
 
 1. Check the file against the SHA-256 on the download page:
    `certutil -hashfile <file> SHA256`.
-2. The file is not code-signed, so Windows SmartScreen may say *"Windows protected
-   your PC"*. That is normal for an unsigned file. Run it only if you got it from
-   the site and the checksum matches.
+2. UMI is a one-person project, and the Windows build is not code-signed yet, so
+   Windows may show *"Windows protected your PC"*. That is expected. Check the
+   fingerprint against the download page, then choose "More info" and "Run anyway"
+   only if it matches.
 3. Double-click it. Your memory is `%LOCALAPPDATA%\UMI\memory.sqlite`, encrypted on
    disk, unlocked by your Windows sign-in.
 
@@ -117,7 +120,7 @@ stay where they are.
 1. **Add a note.** Tag it `me` or `work`.
 2. **Copy a pack.** Copy About me, Copy About my work, or Copy for every AI, then
    paste it where you want it.
-3. **Give an MCP tool a key.** Turn on a grant with a name, a scope and an expiry. The
+3. **Give a compatible tool a key.** Turn on a grant with a name, a scope and an expiry. The
    app shows the one-time key once. Give the tool the key, the origin and the pack name.
 4. **Turn it off when you are done.** Future reads are refused. Reads that already
    happened are not undone, and a pack already pasted can be kept.
@@ -136,8 +139,9 @@ stay where they are.
                                      └── every read is logged: grant, pack, time
 ```
 
-Two ways out, and only two. You copy text and paste it yourself, or you hand an MCP
-tool a temporary key. There is no third path, and no cloud server in the middle.
+Two ways out, and only two. You copy text and paste it yourself, or you hand a
+compatible AI tool a temporary key. There is no third path, and no cloud server in the
+middle. (MCP is the open protocol those tools use.)
 
 ## 🛟 Back up your memory
 
@@ -179,7 +183,7 @@ You need Rust 1.90.0 (see `rust-toolchain.toml`). The first build downloads crat
 that download belongs to the build, not to the app.
 
 **Windows:** install Rust 1.90.0 and the Microsoft C++ build tools with the
-"Desktop development with C++" workload, clone this private repository, then from
+"Desktop development with C++" workload, clone this repository, then from
 `window/`:
 
 ```bash
@@ -220,12 +224,15 @@ Read `AGENTS.md`, `docs/PRINCIPLES.md` and `docs/CHECKS.md` before doing work.
   approved address list is empty.
 - The user approves every write. An AI can only suggest.
 - One branch and one pull request per change.
-- Never merge, force-push, rebase or delete without Tristan's own words.
+- Never merge, force-push, rebase or delete without the project owner's own words.
 - Secrets never go in git or in chat.
 
 ## 📄 Licence
 
 **[AGPL-3.0-or-later](LICENSE)**
+
+This is free software: you can use it, share it and change it. If you run a changed
+version for other people over a network, you share your changes too.
 
 Copyright (c) 2026 Tristan Jenner-Parson.
 
@@ -233,5 +240,5 @@ Copyright (c) 2026 Tristan Jenner-Parson.
 
 - The real window has not been drawn on Windows in CI. DPAPI was poked on one
   Windows machine in November 2026.
-- MCP Inspector is not run in CI.
+- The official inspector client is not run in CI.
 - The backup folder path comes from the source, not from a run.
