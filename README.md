@@ -243,3 +243,19 @@ Copyright (c) 2026 Tristan Jenner-Parson.
   Windows machine in November 2026.
 - The official inspector client is not run in CI.
 - The backup folder path comes from the source, not from a run.
+
+## A note on attribution
+
+Until December 2026 this repository was built by the project owner working with AI
+agents. Two of those agents were called Zeldris and Backup Zeldris. Those are agent
+names, not people.
+
+Two commits made in December 2026 carried the address
+`zeldris@users.noreply.github.com`. That address belongs to an unrelated GitHub user
+who happens to use the same name. GitHub therefore credited him with two commits he
+had nothing to do with. He has never contributed to UMI and has never had access to
+this repository.
+
+Rather than remove the trace of that, the history is being rewritten on 7 December 2026
+so that every commit is attributed to the project owner. This note stays as the record
+of what happened.

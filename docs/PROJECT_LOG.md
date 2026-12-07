@@ -253,3 +253,9 @@ Checked: this computer has no Rust toolchain installed, so `cargo fmt --all -- -
 ## 2026-12-07, repo text audit
 
 Removed the personal email address from the licence note. Replaced personal names with "the project owner" and removed agent and colleague names from the repo text. Scrubbed informal and process wording from this log while keeping the dated technical entries. The commit rule now says that commits are authored under the project owner's name and email only, with no agent or bot co-author trailers. README now leads with what the reader gets, shows the clipboard example before the machinery, uses the short linked licence name with one plain sentence, and frames the unsigned Windows warning as care. The homepage pack tag now matches "For every AI". Charter test strings were updated to match. The test suite runs in CI.
+
+## 2026-12-07, a note on attribution
+
+Two commits made in December 2026 carried the address `zeldris@users.noreply.github.com`. That address belongs to an unrelated GitHub user who happens to use the same name, so GitHub credited him with two commits he had nothing to do with. He has never contributed to UMI and has never had access to this repository.
+
+The commits were made by AI agents; Zeldris and Backup Zeldris are agent names, not people. Rather than remove the trace of that, the history is being rewritten on 7 December 2026 so that every commit is attributed to the project owner. The README carries the same note under "A note on attribution".
