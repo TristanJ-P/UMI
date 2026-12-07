@@ -1,6 +1,6 @@
 # Copy only the notes
 
-Tristan asked on 2 Dec 2026 for the Copy buttons to put only the packets on the clipboard, not the whole pack text.
+The project owner asked on 2 Dec 2026 for the Copy buttons to put only the packets on the clipboard, not the whole pack text.
 
 ## What changes
 

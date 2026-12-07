@@ -115,8 +115,8 @@ fn principle_sentences_match() {
         "Everything reaches the free tier within 30 days, with no credits or usage limits.",
         "Use native tools for build, run and tests.",
         "Every user-facing string comes in English and Japanese, and the Japanese is marked for a native speaker to check.",
-        "Cloud agents never use or ask for Tristan's real memory, and nothing real is committed.",
-        "Only Tristan's own words can change them.",
+        "Cloud agents never use or ask for the project owner's real memory, and nothing real is committed.",
+        "Only the project owner's own words can change them.",
     ];
     let titles = [
         "No cloud servers for memory",
@@ -152,7 +152,7 @@ fn principle_sentences_match() {
         root.join(".cursor/rules/how-we-work.mdc"),
     ];
     let work_sentences = [
-        "Never merge, force-push, rebase or delete anything without Tristan's own words.",
+        "Never merge, force-push, rebase or delete anything without the project owner's own words.",
         "An agent's approval never counts.",
         "Read docs/PRINCIPLES.md and docs/PROJECT_LOG.md before every task.",
     ];
