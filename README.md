@@ -2,6 +2,10 @@
   <a href="docs/brand/banner.svg"><img src="docs/brand/banner.svg" alt="UMI: Universal Memory Injector. One memory, every model." width="100%"></a>
 </p>
 
+<p align="center">
+  <strong>English</strong> · <a href="README.ja.md"><strong>日本語 (Japanese)</strong></a>
+</p>
+
 <h3 align="center">Tired of telling every AI who you are? Write it once, paste it into any chat, or let a tool read it over MCP when you want.</h3>
 
 <p align="center">
