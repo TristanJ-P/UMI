@@ -20,9 +20,9 @@ mod tests {
 
     #[test]
     fn suite_network_is_blocked() {
-        // Linux network namespaces (unshare --net) do not exist on Windows.
+        // Linux network namespaces (unshare --net) exist only on Linux.
         // Failing here would be a lie; say so and leave the Linux script as the proof.
-        if cfg!(windows) {
+        if cfg!(windows) || cfg!(target_os = "macos") {
             eprintln!("not proven on this OS");
             return;
         }

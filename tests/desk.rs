@@ -34,9 +34,9 @@ fn window_calls_change_a_temp_file_and_build_the_three_packs() {
     assert!(page.contains("\"items\":[]"));
     #[cfg(windows)]
     assert!(page.contains("\"wrap\":\"dpapi\""));
-    #[cfg(target_os = "linux")]
+    #[cfg(unix)]
     assert!(page.contains("\"wrap\":\"file\""));
-    #[cfg(all(not(windows), not(target_os = "linux")))]
+    #[cfg(not(any(windows, unix)))]
     assert!(page.contains("\"wrap\":\"session\""));
 
     let added = session.add_json("me", "Likes short answers.");

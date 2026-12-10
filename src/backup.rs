@@ -16,7 +16,7 @@ use chrono::Local;
 
 use crate::{Error, ErrorKind};
 
-/// The key file that sits beside a memory file on Linux.
+/// The key file that sits beside a memory file on Linux and macOS.
 pub fn key_path(memory: &Path) -> PathBuf {
     let mut name = memory.file_name().unwrap_or_default().to_os_string();
     name.push(key_suffix());
@@ -37,7 +37,7 @@ pub struct Backup {
     pub key: Option<PathBuf>,
 }
 
-/// Copy the memory file, and its key file on Linux, into a new dated folder.
+/// Copy the memory file, and its key file on Linux and macOS, into a new dated folder.
 ///
 /// If the key file is missing, unreadable or the wrong size, this refuses
 /// before creating anything. If a copy fails part-way, the partial folder is

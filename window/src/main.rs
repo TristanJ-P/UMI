@@ -2,8 +2,9 @@
 //!
 //! This file opens the window and forwards button calls to the library.
 //! It does not store items and it does not build pack text.
-//! On Windows the file is under the local app data folder. On Linux it is
-//! under the XDG data folder.
+//! On Windows the file is under the local app data folder. On macOS it is
+//! under `~/Library/Application Support`. On Linux it is under
+//! `$XDG_DATA_HOME`, or `$HOME/.local/share` when that is unset.
 //! Set UMI_MEMORY_FILE to a full path to use a different file.
 //!
 //! `umi-window --smoke` runs a self-test with no window and no clicks. It
@@ -290,7 +291,8 @@ fn memory_path() -> Result<PathBuf, String> {
 
 /// The folder that holds the memory file when `UMI_MEMORY_FILE` is unset.
 ///
-/// Windows uses the local app data folder. Linux uses `$XDG_DATA_HOME`, or
+/// Windows uses the local app data folder. macOS uses
+/// `~/Library/Application Support`. Linux uses `$XDG_DATA_HOME`, or
 /// `$HOME/.local/share` when that is unset.
 fn default_memory_path() -> Result<PathBuf, String> {
     #[cfg(target_os = "windows")]
@@ -300,7 +302,17 @@ fn default_memory_path() -> Result<PathBuf, String> {
         };
         Ok(memory_file(std::path::Path::new(&base)))
     }
-    #[cfg(not(target_os = "windows"))]
+    #[cfg(target_os = "macos")]
+    {
+        let Some(home) = std::env::var_os("HOME").filter(|home| !home.is_empty()) else {
+            return Err("no_data_dir".to_string());
+        };
+        let base = PathBuf::from(home)
+            .join("Library")
+            .join("Application Support");
+        Ok(memory_file(&base))
+    }
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
     {
         let base = std::env::var_os("XDG_DATA_HOME")
             .map(PathBuf::from)
