@@ -265,3 +265,7 @@ The old commits still exist in the repository's pull-request history. They were 
 ## 2026-12-07, hero line and em dashes
 
 The README hero line now asks the question directly. Replaced every em dash in the repository with a comma. The en dash in `window/ui/app.css` that draws the fold arrow stays as it was.
+
+## 2026-12-10, version 0.1.6
+
+Version 0.1.6: the first release with a macOS preview app and the new UMI kanji icon on every platform. The release workflow now also builds `UMI_<version>_macos.zip` on `macos-15`, smoke-tests both chips (`macos-15` and `macos-15-intel`), and attaches the zip after the release goes live, so a Mac problem cannot hold back the Windows and Linux files. Release notes are in `docs/releases/0.1.6.md`.

@@ -1,12 +1,17 @@
 name: Release
 
-# Build the one-file Windows exe and the one-file Linux AppImage.
+# Build the one-file Windows exe and the one-file Linux AppImage, and a
+# preview macOS app zip.
 #
 # A version tag such as v0.1.1 creates the GitHub Release as a draft and
 # attaches the files. The release smoke workflow then tests those same files
 # on Windows and on Linux: SHA-256, `--smoke` and the real window. Only when
 # both pass, and the draft's files match SHA256SUMS, is the draft published.
 # If anything fails, the release stays a draft and nobody can download it.
+# The macOS zip is built and smoke-tested beside this, on one Apple Silicon and
+# one Intel runner. It is attached after the release goes live, so a macOS
+# problem never holds back the Windows and Linux files. It is not in
+# SHA256SUMS; it has its own .sha256 file.
 # A release that already exists and is published is turned back into a draft
 # before its files are replaced, so it goes through the same gate.
 #
@@ -316,6 +321,124 @@ jobs:
           path: dist/SHA256SUMS
           if-no-files-found: error
 
+  macos:
+    name: macOS app (preview)
+    needs:
+      - version
+    # One standard Apple Silicon runner, free on a public repository. The
+    # larger sizes are billed, so none is used. The script builds both chips
+    # into one universal app.
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v4
+
+      - name: Install the Rust toolchain
+        uses: dtolnay/rust-toolchain@1.90.0
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+
+      - name: Build the macOS app zip
+        shell: bash
+        run: |
+          set -euo pipefail
+          chmod +x scripts/build-macos-app.sh
+          ./scripts/build-macos-app.sh
+
+      - name: Check the zip, then unpack and check the app
+        shell: bash
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          cd window/target/macos-release
+          ls -l
+          [ -f "UMI_${VERSION}_macos.zip" ] || { echo "Expected UMI_${VERSION}_macos.zip." >&2; exit 1; }
+          shasum -a 256 -c "UMI_${VERSION}_macos.zip.sha256"
+          work="$RUNNER_TEMP/macos-check"
+          rm -rf "$work"
+          mkdir -p "$work"
+          ditto -x -k "UMI_${VERSION}_macos.zip" "$work"
+          bundle="$work/UMI_${VERSION}_macos"
+          app="$bundle/UMI.app"
+          test -d "$app" || { echo "No UMI.app in the unpacked zip." >&2; exit 1; }
+          test -f "$bundle/READ ME FIRST.txt" || { echo "No read-me in the unpacked zip." >&2; exit 1; }
+          archs="$(lipo -archs "$app/Contents/MacOS/umi-window")"
+          echo "lipo -archs: $archs"
+          case "$archs" in *arm64*) ;; *) echo "No arm64 slice." >&2; exit 1 ;; esac
+          case "$archs" in *x86_64*) ;; *) echo "No x86_64 slice." >&2; exit 1 ;; esac
+          codesign --verify --deep --strict --verbose=2 "$app"
+          plutil -lint "$app/Contents/Info.plist"
+
+      - name: Run --smoke on the arm64 slice
+        shell: bash
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          app="$RUNNER_TEMP/macos-check/UMI_${VERSION}_macos/UMI.app"
+          code=0
+          arch -arm64 "$app/Contents/MacOS/umi-window" --smoke > smoke-arm64.txt 2>&1 || code=$?
+          cat smoke-arm64.txt
+          echo "exit code: $code"
+          [ "$code" -eq 0 ] || { echo "--smoke failed with exit code $code." >&2; exit 1; }
+          grep -q '^PASS smoke' smoke-arm64.txt || { echo "--smoke did not print its final PASS line." >&2; exit 1; }
+
+      - name: Upload the macOS zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-release
+          path: |
+            window/target/macos-release/UMI_*_macos.zip
+            window/target/macos-release/UMI_*_macos.zip.sha256
+          if-no-files-found: error
+
+  macos-intel-smoke:
+    name: macOS Intel smoke
+    needs:
+      - macos
+    runs-on: macos-15-intel
+    timeout-minutes: 20
+    steps:
+      - name: Download the macOS zip
+        uses: actions/download-artifact@v4
+        with:
+          name: macos-release
+          path: dl
+
+      - name: Check the SHA-256
+        shell: bash
+        run: |
+          set -euo pipefail
+          ( cd dl && shasum -a 256 -c ./*.sha256 )
+
+      - name: Unpack, check the app, and run --smoke on the Intel slice
+        shell: bash
+        run: |
+          set -euo pipefail
+          machine="$(uname -m)"
+          echo "uname -m: $machine"
+          [ "$machine" = "x86_64" ] || { echo "This job must run on an Intel Mac, but uname -m says $machine." >&2; exit 1; }
+          zip="$(ls dl/UMI_*_macos.zip | head -n 1)"
+          version="$(basename "$zip" .zip | sed 's/^UMI_//; s/_macos$//')"
+          work="$RUNNER_TEMP/macos-intel-check"
+          rm -rf "$work"
+          mkdir -p "$work"
+          ditto -x -k "$zip" "$work"
+          app="$work/UMI_${version}_macos/UMI.app"
+          test -d "$app" || { echo "No UMI.app in the unpacked zip." >&2; exit 1; }
+          archs="$(lipo -archs "$app/Contents/MacOS/umi-window")"
+          echo "lipo -archs: $archs"
+          case "$archs" in *x86_64*) ;; *) echo "No x86_64 slice." >&2; exit 1 ;; esac
+          codesign --verify --deep --strict --verbose=2 "$app"
+          code=0
+          arch -x86_64 "$app/Contents/MacOS/umi-window" --smoke > smoke-x86_64.txt 2>&1 || code=$?
+          cat smoke-x86_64.txt
+          echo "exit code: $code"
+          [ "$code" -eq 0 ] || { echo "--smoke failed with exit code $code." >&2; exit 1; }
+          grep -q '^PASS smoke' smoke-x86_64.txt || { echo "--smoke did not print its final PASS line." >&2; exit 1; }
+
   publish:
     name: Publish the GitHub Release
     needs:
@@ -547,3 +670,68 @@ jobs:
               --title "UMI $TAG" \
               --notes-file release-notes.md
           fi
+
+  # The macOS file is attached after go-live on purpose. Apple runner capacity
+  # is tight, and a slow or failed macOS job must never hold back the Windows
+  # and Linux release. If this job does not run, the release is still live
+  # without a Mac file and the notes do not mention macOS.
+  publish-macos:
+    name: Attach the macOS zip to the live release
+    needs:
+      - version
+      - go-live
+      - macos
+      - macos-intel-smoke
+    if: ${{ always() && startsWith(github.ref, 'refs/tags/v') && needs.go-live.result == 'success' && needs.macos.result == 'success' && needs.macos-intel-smoke.result == 'success' }}
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - name: Download the macOS zip
+        uses: actions/download-artifact@v4
+        with:
+          name: macos-release
+          path: dist
+
+      - name: Check the SHA-256, then attach the files
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.version.outputs.tag }}
+        run: |
+          set -euo pipefail
+          version="${TAG#v}"
+          cd dist
+          [ -f "UMI_${version}_macos.zip" ] || { echo "Expected UMI_${version}_macos.zip." >&2; exit 1; }
+          sha256sum -c "UMI_${version}_macos.zip.sha256"
+          gh release upload "$TAG" "UMI_${version}_macos.zip" "UMI_${version}_macos.zip.sha256" --clobber
+
+      - name: Add the macOS section to the release notes
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.version.outputs.tag }}
+        run: |
+          set -euo pipefail
+          version="${TAG#v}"
+          gh release view "$TAG" --json body -q .body > notes.md
+          if grep -q '^macOS (preview)' notes.md; then
+            echo "The notes already have a macOS section."
+            exit 0
+          fi
+          sed -i '1s/ for Windows and Linux\./ for Windows, Linux and macOS./' notes.md
+          {
+            echo
+            echo "macOS (preview): download \`UMI_${version}_macos.zip\`. One app covers Apple Silicon and Intel Macs on macOS 11 or newer."
+            echo
+            echo "The app is not notarized by Apple, so macOS blocks the first launch. Unzip it, drag UMI.app into Applications, double-click it once and close the message, then open System Settings, Privacy & Security, and press Open Anyway. Or run this once in Terminal:"
+            echo
+            echo '    xattr -dr com.apple.quarantine /Applications/UMI.app'
+            echo
+            echo "The zip also holds a READ ME FIRST.txt with the same steps. It was tested on GitHub's test Macs, not yet on many real ones. To check the hash, compare it with the \`.sha256\` file next to it:"
+            echo
+            echo '    shasum -a 256 -c UMI_*_macos.zip.sha256'
+          } >> notes.md
+          gh release edit "$TAG" --notes-file notes.md

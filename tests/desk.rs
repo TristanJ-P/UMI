@@ -406,8 +406,8 @@ fn shell_does_not_rebuild_store_or_pack_text() {
 
     let library = fs::read_to_string(root.join("Cargo.toml")).unwrap();
     let window = fs::read_to_string(root.join("window/Cargo.toml")).unwrap();
-    assert!(library.contains("version = \"0.1.5\""));
-    assert!(window.contains("version = \"0.1.5\""));
+    assert!(library.contains("version = \"0.1.6\""));
+    assert!(window.contains("version = \"0.1.6\""));
 }
 
 /// Every command the window registers must be named in `window/build.rs` and

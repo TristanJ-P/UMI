@@ -59,6 +59,12 @@ Do not put a certificate or a key in this repository. Add the values in the repo
 
 If `vars.RELEASES_REPO` and `secrets.RELEASES_TOKEN` are both set, a tag run also copies the files to that repository, after both smoke tests pass and the draft is published. If either is missing, the copy is skipped and the run still succeeds.
 
+## The macOS preview
+
+A tag run also builds a macOS app on one `macos-15` (Apple Silicon) runner with `scripts/build-macos-app.sh`, then runs `--smoke` on the Apple Silicon slice there and on the Intel slice on a `macos-15-intel` runner. Both are standard runners, free on a public repository; no larger billed size is used. The result is `UMI_<version>_macos.zip` with its own `.sha256` file. It is ad hoc signed and not notarized, so macOS blocks the first launch and the notes tell the user how to open it.
+
+The Mac zip is attached after the release goes live, by the `publish-macos` job. That way a slow or failed Mac job never holds back the Windows and Linux files. If it fails, the release stays live without a Mac file and the notes do not mention macOS. The Mac zip is not in `SHA256SUMS`. A manual run and a pull request build and test it but never attach it.
+
 ## What the release is not
 
 This repository is private until the 10 December 2026 demo. A GitHub Release here is not a public download. This page does not give a public download address.
