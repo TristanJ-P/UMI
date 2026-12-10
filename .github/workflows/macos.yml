@@ -1,0 +1,344 @@
+name: macOS
+
+# Two standard GitHub macOS runners only: macos-15 is Apple Silicon and
+# macos-15-intel is Intel. The movable latest label is not used, so the chip
+# type cannot change under us. Larger runner sizes are billed even on public
+# repositories, so this file never asks for one.
+#
+# Apple's macOS capacity is tight, so the Apple Silicon job does the tests,
+# the build and the arm64 smoke on one machine. The Intel job is small and
+# only unpacks the finished zip and runs the Intel slice.
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/macos.yml
+      - scripts/build-macos-app.sh
+      - umi-seal/**
+      - src/**
+      - window/**
+      - i18n/**
+      - Cargo.toml
+      - Cargo.lock
+      - tests/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: macOS build and arm64 smoke
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v4
+
+      - name: Install the Rust toolchain
+        uses: dtolnay/rust-toolchain@1.90.0
+        with:
+          components: clippy, rustfmt
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+
+      - name: Fetch locked crates
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo fetch --locked
+
+      - name: Check formatting
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo fmt --all -- --check
+
+      - name: Run the network lint
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo clippy --locked --all-targets -- -D warnings
+
+      - name: Build the library
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo build --locked --all-targets
+
+      - name: Build the encryption crate
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo build --manifest-path umi-seal/Cargo.toml
+
+      - name: Run the library tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo test --locked --all-targets
+
+      - name: Build the macOS app zip
+        shell: bash
+        run: |
+          set -euo pipefail
+          chmod +x scripts/build-macos-app.sh
+          ./scripts/build-macos-app.sh
+
+      - name: Work out the version
+        id: ver
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1], encoding="utf-8"))["version"])' window/tauri.conf.json)"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Check the zip, then unpack and check the app
+        shell: bash
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          set -euo pipefail
+          cd window/target/macos-release
+          shasum -a 256 -c "UMI_${VERSION}_macos.zip.sha256"
+          work="$RUNNER_TEMP/macos-check"
+          rm -rf "$work"
+          mkdir -p "$work"
+          ditto -x -k "UMI_${VERSION}_macos.zip" "$work"
+          bundle="$work/UMI_${VERSION}_macos"
+          app="$bundle/UMI.app"
+          test -d "$app" || { echo "No UMI.app in the unpacked zip." >&2; exit 1; }
+          test -f "$bundle/READ ME FIRST.txt" || { echo "No read-me in the unpacked zip." >&2; exit 1; }
+          archs="$(lipo -archs "$app/Contents/MacOS/umi-window")"
+          echo "lipo -archs: $archs"
+          case "$archs" in
+            *arm64*) ;;
+            *) echo "The app binary has no arm64 slice." >&2; exit 1 ;;
+          esac
+          case "$archs" in
+            *x86_64*) ;;
+            *) echo "The app binary has no x86_64 slice." >&2; exit 1 ;;
+          esac
+          codesign --verify --deep --strict --verbose=2 "$app"
+          plutil -lint "$app/Contents/Info.plist"
+
+      - name: Run --smoke on the arm64 slice
+        shell: bash
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          app="$RUNNER_TEMP/macos-check/UMI_${VERSION}_macos/UMI.app"
+          code=0
+          arch -arm64 "$app/Contents/MacOS/umi-window" --smoke > out/smoke-arm64.txt 2> out/smoke-arm64-err.txt || code=$?
+          cat out/smoke-arm64.txt
+          cat out/smoke-arm64-err.txt
+          echo "exit code: $code"
+          if [ "$code" -ne 0 ]; then
+            echo "--smoke failed with exit code $code." >&2
+            exit 1
+          fi
+          grep -q '^PASS smoke' out/smoke-arm64.txt || { echo "--smoke did not print its final PASS line." >&2; exit 1; }
+
+      # Informational only. GitHub runners have no person at the screen, so a
+      # window that does not draw here proves nothing about a real Mac. This
+      # step never fails the job.
+      - name: Open the window and take a screenshot (informational)
+        timeout-minutes: 3
+        continue-on-error: true
+        shell: bash
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          set +e
+          set -u
+          mkdir -p out
+          app="$RUNNER_TEMP/macos-check/UMI_${VERSION}_macos/UMI.app"
+          export UMI_MEMORY_FILE="$RUNNER_TEMP/umi-gui/memory.sqlite"
+          mkdir -p "$RUNNER_TEMP/umi-gui"
+          "$app/Contents/MacOS/umi-window" > out/live-arm64-app.txt 2>&1 &
+          pid=$!
+          sleep 15
+          alive=false
+          if kill -0 "$pid" 2>/dev/null; then alive=true; fi
+          screencapture -x out/window-macos-arm64.png
+          title="$(osascript -e 'tell application "System Events" to get name of every window of every process whose background only is false' 2>/dev/null)"
+          echo "alive=$alive title='$title' pid=$pid" | tee out/live-arm64.txt
+          kill "$pid" 2>/dev/null
+          pkill -f umi-window 2>/dev/null
+          {
+            echo "### macOS arm64 window check"
+            echo
+            echo "The process stayed alive for 15 seconds: \`$alive\`."
+            echo "This check is informational. It does not prove the window drew, because no person is at the runner screen."
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit 0
+
+      - name: Upload the macOS release zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-release
+          path: |
+            window/target/macos-release/UMI_*_macos.zip
+            window/target/macos-release/UMI_*_macos.zip.sha256
+          if-no-files-found: error
+
+      - name: Upload the arm64 smoke notes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-macos-arm64
+          path: out/
+          if-no-files-found: ignore
+
+  smoke-intel:
+    name: macOS Intel smoke
+    runs-on: macos-15-intel
+    timeout-minutes: 20
+    needs: build
+    steps:
+      - name: Download the macOS release zip
+        uses: actions/download-artifact@v4
+        with:
+          name: macos-release
+          path: dl
+
+      - name: Check the SHA-256
+        shell: bash
+        run: |
+          set -euo pipefail
+          ls -l dl
+          ( cd dl && shasum -a 256 -c ./*.sha256 )
+
+      - name: Check the runner is Intel, then unpack and check the app
+        shell: bash
+        run: |
+          set -euo pipefail
+          machine="$(uname -m)"
+          echo "uname -m: $machine"
+          if [ "$machine" != "x86_64" ]; then
+            echo "This job must run on an Intel Mac, but uname -m says $machine." >&2
+            exit 1
+          fi
+          zip="$(ls dl/UMI_*_macos.zip | head -n 1)"
+          version="$(basename "$zip" .zip | sed 's/^UMI_//; s/_macos$//')"
+          echo "Version: $version"
+          work="$RUNNER_TEMP/macos-intel-check"
+          rm -rf "$work"
+          mkdir -p "$work"
+          ditto -x -k "$zip" "$work"
+          bundle="$work/UMI_${version}_macos"
+          app="$bundle/UMI.app"
+          test -d "$app" || { echo "No UMI.app in the unpacked zip." >&2; exit 1; }
+          test -f "$bundle/READ ME FIRST.txt" || { echo "No read-me in the unpacked zip." >&2; exit 1; }
+          archs="$(lipo -archs "$app/Contents/MacOS/umi-window")"
+          echo "lipo -archs: $archs"
+          case "$archs" in
+            *arm64*) ;;
+            *) echo "The app binary has no arm64 slice." >&2; exit 1 ;;
+          esac
+          case "$archs" in
+            *x86_64*) ;;
+            *) echo "The app binary has no x86_64 slice." >&2; exit 1 ;;
+          esac
+          codesign --verify --deep --strict --verbose=2 "$app"
+          plutil -lint "$app/Contents/Info.plist"
+
+      - name: Run --smoke on the x86_64 slice
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          zip="$(ls dl/UMI_*_macos.zip | head -n 1)"
+          version="$(basename "$zip" .zip | sed 's/^UMI_//; s/_macos$//')"
+          app="$RUNNER_TEMP/macos-intel-check/UMI_${version}_macos/UMI.app"
+          code=0
+          arch -x86_64 "$app/Contents/MacOS/umi-window" --smoke > out/smoke-x86_64.txt 2> out/smoke-x86_64-err.txt || code=$?
+          cat out/smoke-x86_64.txt
+          cat out/smoke-x86_64-err.txt
+          echo "exit code: $code"
+          if [ "$code" -ne 0 ]; then
+            echo "--smoke failed with exit code $code." >&2
+            exit 1
+          fi
+          grep -q '^PASS smoke' out/smoke-x86_64.txt || { echo "--smoke did not print its final PASS line." >&2; exit 1; }
+
+      # Informational only. A rejection from spctl is the expected result for
+      # an app with no Apple signature and is not an error here.
+      - name: Try the quarantine flag (informational)
+        timeout-minutes: 3
+        continue-on-error: true
+        shell: bash
+        run: |
+          set +e
+          set -u
+          mkdir -p out
+          zip="$(ls dl/UMI_*_macos.zip | head -n 1)"
+          version="$(basename "$zip" .zip | sed 's/^UMI_//; s/_macos$//')"
+          app="$RUNNER_TEMP/macos-intel-check/UMI_${version}_macos/UMI.app"
+          xattr -w com.apple.quarantine "0083;$(printf '%x' "$(date +%s)");Safari;" "$app"
+          write_code=$?
+          spctl --assess --type execute -vv "$app" > out/spctl-x86_64.txt 2>&1
+          spctl_code=$?
+          xattr -dr com.apple.quarantine "$app"
+          clear_code=$?
+          after_code=0
+          arch -x86_64 "$app/Contents/MacOS/umi-window" --smoke > out/smoke-after-quarantine-x86_64.txt 2>&1 || after_code=$?
+          {
+            echo "xattr write exit code: $write_code"
+            echo "spctl exit code: $spctl_code (a rejection is expected)"
+            echo "spctl output:"
+            cat out/spctl-x86_64.txt
+            echo "xattr clear exit code: $clear_code"
+            echo "smoke after clearing the flag exit code: $after_code"
+          } | tee out/quarantine-x86_64.txt
+          {
+            echo "### macOS Intel quarantine check"
+            echo
+            echo "Run by hand on the runner and informational only. spctl exit code: \`$spctl_code\`. A rejection is expected and is not an error."
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit 0
+
+      # Informational only, as in the Apple Silicon job.
+      - name: Open the window and take a screenshot (informational)
+        timeout-minutes: 3
+        continue-on-error: true
+        shell: bash
+        run: |
+          set +e
+          set -u
+          mkdir -p out
+          zip="$(ls dl/UMI_*_macos.zip | head -n 1)"
+          version="$(basename "$zip" .zip | sed 's/^UMI_//; s/_macos$//')"
+          app="$RUNNER_TEMP/macos-intel-check/UMI_${version}_macos/UMI.app"
+          export UMI_MEMORY_FILE="$RUNNER_TEMP/umi-gui/memory.sqlite"
+          mkdir -p "$RUNNER_TEMP/umi-gui"
+          "$app/Contents/MacOS/umi-window" > out/live-x86_64-app.txt 2>&1 &
+          pid=$!
+          sleep 15
+          alive=false
+          if kill -0 "$pid" 2>/dev/null; then alive=true; fi
+          screencapture -x out/window-macos-x86_64.png
+          title="$(osascript -e 'tell application "System Events" to get name of every window of every process whose background only is false' 2>/dev/null)"
+          echo "alive=$alive title='$title' pid=$pid" | tee out/live-x86_64.txt
+          kill "$pid" 2>/dev/null
+          pkill -f umi-window 2>/dev/null
+          {
+            echo "### macOS Intel window check"
+            echo
+            echo "The process stayed alive for 15 seconds: \`$alive\`."
+            echo "This check is informational. It does not prove the window drew, because no person is at the runner screen."
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit 0
+
+      - name: Upload the Intel smoke notes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-macos-x86_64
+          path: out/
+          if-no-files-found: ignore
