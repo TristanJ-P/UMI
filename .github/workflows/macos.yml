@@ -79,7 +79,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          cargo test --locked --all-targets
+          cargo test --locked --all-targets --no-fail-fast
 
       - name: Build the macOS app zip
         shell: bash
