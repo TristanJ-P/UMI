@@ -18,13 +18,14 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux-2f6199?style=flat-square" alt="Windows and Linux">
+  <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-2f6199?style=flat-square" alt="Windows, Linux, and macOS">
   <img src="https://img.shields.io/badge/licence-AGPL--3.0--or--later-663399?style=flat-square" alt="AGPL-3.0-or-later">
   <img src="https://img.shields.io/badge/cloud-none-5a5a64?style=flat-square" alt="No cloud">
   <img src="https://img.shields.io/badge/telemetry-none-5a5a64?style=flat-square" alt="No telemetry">
 </p>
 
-UMI is a free app for your own memory. Your notes stay in one locked file on your
+UMI is a free app for your own memory. It runs on **Windows**, **Linux**, and **macOS**.
+Your notes stay in one locked file on your
 computer. It turns them into three packs, so you can give any AI the context it needs
 without retyping it, or let a compatible AI tool read a pack over MCP, through a key
 you can switch off.
@@ -50,7 +51,7 @@ No header, no warning, nothing to delete before you paste.
 ## ✨ Highlights
 
 - **One file, encrypted.** `memory.sqlite`, encrypted on disk. On Windows the key
-  comes from your sign-in, so there is no password to type. On Linux it is a key
+  comes from your sign-in, so there is no password to type. On Linux and macOS it is a key
   file beside the memory file, kept private to you.
 - **Three packs, one click.** About me, About my work, and For every AI, built from
   the same notes with the same headings every time.
@@ -62,7 +63,7 @@ No header, no warning, nothing to delete before you paste.
   what the notes said.
 - **AI writes wait for you.** An AI can only suggest an addition. Nothing enters
   your memory until you approve it in the window.
-- **Yours to take away.** Export everything, back up the memory file (and on Linux
+- **Yours to take away.** Export everything, back up the memory file (and on Linux and macOS
   its key file), or delete it all.
 
 ## 📦 The three packs
@@ -80,7 +81,7 @@ Each pack is text: the section heading and the notes in that section.
 UMI comes as one file. You do not need Rust to run it, and you do not build it
 yourself.
 
-**Windows (first).** Download the one UMI `.exe` from
+**Windows.** Download the one UMI `.exe` from
 <https://universalmemoryinjector.com/download>. To build it yourself, clone this
 repository.
 
@@ -114,6 +115,24 @@ smoke-tested on Debian 13 only; it has not been run on Arch or Omarchy.
 To remove the app, run `./install-linux.sh --uninstall`. Your memory and its key
 stay where they are.
 </details>
+
+**macOS.** Download `UMI_<version>_macos.zip` from
+<https://universalmemoryinjector.com/download> or from the GitHub Releases page. It is one
+app for Apple Silicon and Intel Macs, on macOS 11 or newer.
+
+1. Check the file: `shasum -a 256 UMI_<version>_macos.zip`. Compare it with the
+   `.sha256` file next to it, or with the SHA-256 on the download page.
+2. Unzip it, then drag `UMI.app` into `Applications`.
+3. The first time you open it, macOS blocks it. UMI is ad hoc signed and not notarized
+   by Apple yet. Close the message, open **System Settings → Privacy & Security**,
+   scroll down, and press **Open Anyway**. On macOS 14 or older, right-click → Open
+   also works. `READ ME FIRST.txt` in the zip has the same steps, plus a Terminal
+   command.
+4. Your memory is `~/Library/Application Support/UMI/memory.sqlite`, with
+   `memory.sqlite.key` beside it.
+
+The Mac build is a preview. It has been tested on GitHub's test Macs, not yet on many
+real ones.
 
 > **New · December 2026.**
 > - **Copy gives you the notes, not the envelope.** Copy About me, Copy About my work and Copy for every AI put the section text on the clipboard. The paste warning and the Pack, Date, version and Size header stay in the saved `.md` file, where they still make sense.
@@ -150,12 +169,14 @@ middle. (MCP is the open protocol those tools use.)
 
 ## 🛟 Back up your memory
 
-Back up the memory file, and on Linux its key file with it. Losing the key means the
-notes cannot be opened.
+Back up the memory file, and on Linux and macOS its key file with it. Losing the key
+means the notes cannot be opened.
 
 - **Windows:** back up the memory file. Its key is inside it.
 - **Linux:** back up `memory.sqlite` *and* `memory.sqlite.key`. The memory file alone
   does not open.
+- **macOS:** back up `memory.sqlite` *and* `memory.sqlite.key` from
+  `~/Library/Application Support/UMI/`. The memory file alone does not open.
 - The **Back up memory** button copies them into a dated folder under
   `~/UMI backups/`. If the key is missing or unreadable, the backup refuses and
   writes nothing.
@@ -171,9 +192,12 @@ notes cannot be opened.
 - A pasted pack can be kept by whoever receives it. UMI cannot revoke a pasted pack.
 - Revoking a grant stops future reads. It cannot make an AI forget what it already
   read.
-- CI builds and tests the code on Linux and Windows, and the release smoke check
-  opens the real window on both and takes a screenshot. What that cannot prove is
-  SmartScreen, or that the file runs on a particular person's machine.
+- CI builds and tests the code on Windows, Linux and macOS (Apple Silicon and Intel),
+  and the release smoke check opens the real window on Windows and Linux and takes a
+  screenshot. On Macs it takes a screenshot too, but a runner has nobody at the screen,
+  so that proves little. What none of this can prove is SmartScreen or Gatekeeper, or
+  that the file runs on a particular person's machine. The Mac app is not notarized by Apple yet, so
+  macOS blocks it on first launch until you allow it.
 - Japanese text is pending a native-speaker check.
 - No pack size limit is set yet.
 
@@ -182,7 +206,7 @@ notes cannot be opened.
 For developers. A normal user installs the file above and never needs this.
 
 <details>
-<summary>Windows and Linux builds</summary>
+<summary>Windows, Linux, and macOS builds</summary>
 
 You need Rust 1.90.0 (see `rust-toolchain.toml`). The first build downloads crates;
 that download belongs to the build, not to the app.
@@ -219,6 +243,19 @@ Then, from `window/`: `cargo fetch --locked` and `cargo run`.
 
 Build it on `ubuntu-22.04`. The AppImage does not bundle glibc, so one built on a
 newer Ubuntu will not start on older desktops. It needs no Docker.
+
+**macOS**
+
+Build the app on a Mac with the Xcode command line tools:
+
+```bash
+./scripts/build-macos-app.sh
+```
+
+It builds Apple Silicon and Intel slices, joins them into one universal app with
+`lipo`, signs it ad hoc, and writes `UMI_<version>_macos.zip` and its `.sha256` under
+`window/target/macos-release/`. The `.github/workflows/macos.yml` workflow runs the
+same script on GitHub's Mac runners.
 </details>
 
 ## 🤖 For AI agents

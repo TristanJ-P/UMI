@@ -16,13 +16,14 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux-2f6199?style=flat-square" alt="WindowsとLinux">
+  <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-2f6199?style=flat-square" alt="Windows、Linux、macOS">
   <img src="https://img.shields.io/badge/licence-AGPL--3.0--or--later-663399?style=flat-square" alt="AGPL-3.0-or-later">
   <img src="https://img.shields.io/badge/cloud-none-5a5a64?style=flat-square" alt="クラウドなし">
   <img src="https://img.shields.io/badge/telemetry-none-5a5a64?style=flat-square" alt="テレメトリーなし">
 </p>
 
-UMIは、あなた自身の記憶のための無料アプリです。メモは、あなたのコンピューター上の
+UMIは、あなた自身の記憶のための無料アプリです。**Windows**・**Linux**・**macOS**で
+動きます。メモは、あなたのコンピューター上の
 暗号化された1つのファイルに保存されます。UMIはそのメモから3つのパックを作るので、
 打ち直さなくても、どのAIにも必要な情報を渡せます。対応するAIツールに、オフにできる
 鍵を通して、MCPでパックを読ませることもできます。
@@ -49,7 +50,7 @@ UMIは、あなた自身の記憶のための無料アプリです。メモは�
 
 - **1つのファイルで、暗号化済み。** `memory.sqlite` は、ディスク上で暗号化されています。
   Windowsでは鍵をサインイン情報から得るので、パスワードを入力する必要はありません。
-  Linuxでは、メモリファイルの隣にある鍵ファイルで、あなただけが読めるように
+  LinuxとmacOSでは、メモリファイルの隣にある鍵ファイルで、あなただけが読めるように
   保たれます。
 - **3つのパックを、ワンクリックで。** 「私について」「自分の仕事について」「すべてのAIに」を、
   同じメモから、毎回同じ見出しで作ります。
@@ -62,7 +63,7 @@ UMIは、あなた自身の記憶のための無料アプリです。メモは�
 - **AIによる書き込みは、あなたの承認待ち。** AIができるのは追加の提案だけです。
   ウィンドウであなたが承認するまで、記憶には何も入りません。
 - **データは自分で持ち出せる。** すべてのメモをテキストで書き出す、メモリファイル
-  （Linuxでは鍵ファイルも）をバックアップする、またはすべて削除することができます。
+  （LinuxとmacOSでは鍵ファイルも）をバックアップする、またはすべて削除することができます。
 
 ## 📦 3つのパック
 
@@ -79,7 +80,7 @@ UMIは、あなた自身の記憶のための無料アプリです。メモは�
 UMIは1つのファイルで配布されます。実行にRustは不要で、自分でビルドする必要も
 ありません。
 
-**Windows（まずはこちら）。**
+**Windows。**
 <https://universalmemoryinjector.com/download> から、UMIの `.exe` を1つ
 ダウンロードします。自分でビルドする場合は、このリポジトリをクローンしてください。
 
@@ -113,6 +114,24 @@ Debian 13でのみ行っており、ArchやOmarchyでは実行していません
 アプリを削除するには、`./install-linux.sh --uninstall` を実行します。メモリと
 その鍵は、そのまま残ります。
 </details>
+
+**macOS。** <https://universalmemoryinjector.com/download> またはGitHubの
+Releasesページから、`UMI_<version>_macos.zip` をダウンロードします。Apple Siliconと
+Intelの両方のMacで動く1つのアプリで、macOS 11以降に対応しています。
+
+1. ファイルを確認します: `shasum -a 256 UMI_<version>_macos.zip`。隣にある
+   `.sha256` ファイル、またはダウンロードページのSHA-256と照合してください。
+2. zipを展開し、`UMI.app` を `Applications` にドラッグします。
+3. 初めて開くと、macOSが止めます。UMIはアドホック署名で、まだAppleの公証を
+   受けていないためです。メッセージを閉じ、**システム設定 → プライバシーとセキュリティ** を
+   開き、下にスクロールして **「このまま開く」** を押します。macOS 14以前では、
+   右クリック →「開く」でも開けます。zipの中の `READ ME FIRST.txt` に同じ手順と、
+   ターミナルのコマンドがあります。
+4. メモリは `~/Library/Application Support/UMI/memory.sqlite` にあり、その隣に
+   `memory.sqlite.key` があります。
+
+Mac版はプレビューです。GitHubのテスト用のMacで確認していて、まだ多くの
+実際のMacでは試していません。
 
 > **新着 · 2026年12月。**
 > - **コピーで渡るのはメモ本文で、付属情報ではありません。** 「私について」をコピー、「自分の仕事について」をコピー、「すべてのAIにコピー」は、セクションの本文をクリップボードに入れます。貼り付け時の警告と、「パック名」「年月日」「UMIバージョン」「大きさ」のヘッダーは、保存した `.md` ファイルに残ります。そこでは、それらにもまだ意味があります。
@@ -150,12 +169,14 @@ Debian 13でのみ行っており、ArchやOmarchyでは実行していません
 
 ## 🛟 メモリのバックアップ
 
-メモリファイルをバックアップしてください。Linuxでは、その鍵ファイルも一緒に
+メモリファイルをバックアップしてください。LinuxとmacOSでは、その鍵ファイルも一緒に
 バックアップしてください。鍵を失うと、メモは開けなくなります。
 
 - **Windows:** メモリファイルをバックアップします。鍵はその中にあります。
 - **Linux:** `memory.sqlite` *と* `memory.sqlite.key` をバックアップします。
   メモリファイルだけでは開けません。
+- **macOS:** `~/Library/Application Support/UMI/` にある `memory.sqlite` *と*
+  `memory.sqlite.key` をバックアップします。メモリファイルだけでは開けません。
 - **「暗号化メモリをバックアップ…」** ボタンは、それらを `~/UMI backups/` の下の
   日付付きフォルダーにコピーします。鍵が見つからないか読めない場合、
   バックアップは拒否され、何も書き込みません。
@@ -172,9 +193,13 @@ Debian 13でのみ行っており、ArchやOmarchyでは実行していません
 - 貼り付けた相手は、その内容を手元に残せます。UMIは、貼り付け済みのパックを取り消せません。
 - 許可をオフにすると、これ以降の読み取りは止まります。すでに読んだ内容を、AIに
   忘れさせることはできません。
-- CIはLinuxとWindowsでコードをビルドし、テストします。リリースのスモークチェックは、
-  両方で実際のウィンドウを開き、スクリーンショットを撮ります。それでも証明できないのは、
-  SmartScreenのことと、そのファイルが特定の人のマシンで動くかどうかです。
+- CIはWindows、Linux、macOS（Apple SiliconとIntel）でコードをビルドし、テストします。
+  リリースのスモークチェックは、WindowsとLinuxで実際のウィンドウを開き、
+  スクリーンショットを撮ります。Macでもスクリーンショットを撮りますが、テスト用の
+  マシンには画面の前に人がいないので、それだけでは多くを証明できません。それでも
+  証明できないのは、SmartScreenやGatekeeperのことと、そのファイルが特定の人の
+  マシンで動くかどうかです。Mac版はまだAppleの公証を受けていないため、あなたが
+  許可するまで、macOSは最初の起動を止めます。
 - 日本語の文章は、ネイティブスピーカーによる確認待ちです。
 - パックのサイズ上限は、まだ設定されていません。
 
@@ -184,7 +209,7 @@ Debian 13でのみ行っており、ArchやOmarchyでは実行していません
 必要ありません。
 
 <details>
-<summary>WindowsとLinuxのビルド</summary>
+<summary>Windows、Linux、macOSのビルド</summary>
 
 Rust 1.90.0 が必要です（`rust-toolchain.toml` を参照）。最初のビルドでは
 クレートをダウンロードします。そのダウンロードはビルドのためのもので、アプリの
@@ -221,6 +246,20 @@ sudo apt-get install libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2
 
 `ubuntu-22.04` でビルドしてください。AppImageはglibcを同梱しないので、新しい
 Ubuntuでビルドしたものは古いデスクトップでは起動しません。Dockerは不要です。
+
+**macOS**
+
+Xcodeコマンドラインツールが入ったMacで、アプリをビルドします:
+
+```bash
+./scripts/build-macos-app.sh
+```
+
+Apple Silicon用とIntel用の2つをビルドし、`lipo` で1つのユニバーサルアプリに
+まとめ、アドホック署名をして、`window/target/macos-release/` に
+`UMI_<version>_macos.zip` と `.sha256` を書き出します。
+`.github/workflows/macos.yml` のワークフローは、GitHubのMacランナーで同じ
+スクリプトを実行します。
 </details>
 
 ## 🤖 AIエージェント向け
