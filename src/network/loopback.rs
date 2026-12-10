@@ -42,6 +42,8 @@ impl Loopback {
         F: FnOnce(McpCall) -> Result<McpDone, Error>,
     {
         let (mut stream, peer) = self.listener.accept()?;
+        // macOS gives the accepted socket the listener's non-blocking mode. Make it blocking.
+        stream.set_nonblocking(false)?;
         if peer.ip() != Ipv4Addr::LOCALHOST {
             return Err(std::io::Error::new(
                 std::io::ErrorKind::PermissionDenied,
@@ -79,6 +81,8 @@ impl Loopback {
                 }
             }
         };
+        // macOS gives the accepted socket the listener's non-blocking mode. Make it blocking.
+        server.set_nonblocking(false)?;
         self.listener.set_nonblocking(false)?;
         if peer.ip() != Ipv4Addr::LOCALHOST {
             return Err(std::io::Error::new(
